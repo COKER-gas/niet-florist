@@ -11,6 +11,29 @@ import {
 
 const WA = '6287821201690'
 const TABLE_ID = '6b23e6100025fb240297'
+const CONTENT_TABLE_ID = 'konten_website'
+
+const DEFAULT_CONTENT = {
+  announcement: 'A LITTLE FLOWER, A LOT OF MEANING  ✿  MADE WITH LOVE SINCE 2023',
+  navHome: 'Beranda',
+  navCatalog: 'Katalog',
+  navStory: 'Cerita Kami',
+  navContact: 'Kontak',
+  homeEyebrow: 'THE ART OF GIVING FLOWERS',
+  homeTitle: 'Flowers that\\nsay it all.',
+  homeText: 'Setiap rangkaian punya cerita. Temukan bunga yang tepat untuk menyampaikan rasa yang sulit diucapkan.',
+  homeButton: 'Jelajahi koleksi',
+  catalogEyebrow: 'FIND YOUR FLOWER',
+  catalogTitle: 'A bouquet for\\nevery feeling.',
+  catalogText: 'Dari kejutan kecil sampai momen yang tak terlupakan, pilih rangkaian yang paling mewakili ceritamu.',
+  storyEyebrow: 'A LITTLE STORY ABOUT US',
+  storyTitle: "More than flowers,\\nit's a feeling.",
+  storyBody: 'Berawal dari kecintaan pada seni merangkai bunga, Niet Florist hadir untuk membantu setiap orang menyampaikan perasaan melalui rangkaian yang dibuat dengan sepenuh hati.\\n\\nSetiap detail dipilih dengan cermat, karena kami percaya hadiah sederhana bisa menjadi kenangan yang istimewa.',
+  contactEyebrow: 'MADE JUST FOR YOU',
+  contactTitle: 'Have something\\nspecial in mind?',
+  contactText: 'Ceritakan bunga impianmu. Kami bantu wujudkan rangkaian yang personal dan berkesan.',
+  whatsapp: '6287821201690'
+}
 
 const sampleProducts = [
   {name:'Citrus Bloom',size:'M',price:110000,tag:'Best seller',color:'sun'},
@@ -81,6 +104,41 @@ function parsePrice(value) {
   return cleaned ? Number(cleaned) : NaN
 }
 
+function normalizeText(value) {
+  return String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
+}
+
+function productIdentity(product) {
+  return JSON.stringify([
+    normalizeText(product.nama ?? product.Nama ?? product.name),
+    normalizeText(product.ukuran ?? product.Ukuran ?? product.size),
+    Number(product.harga ?? product.Harga ?? product.price) || 0,
+    normalizeText((product.kategori ?? product.Kategori ?? product.category) || 'Artificial Flowers')
+  ])
+}
+
+async function listAllProductRows() {
+  const allRows = []
+  const pageSize = 100
+  let offset = 0
+
+  while (true) {
+    const result = await tablesDB.listRows({
+      databaseId: DATABASE_ID,
+      tableId: TABLE_ID,
+      queries: [`limit(${pageSize})`, `offset(${offset})`]
+    })
+
+    const page = result.rows || []
+    allRows.push(...page)
+
+    if (page.length < pageSize) break
+    offset += pageSize
+  }
+
+  return allRows
+}
+
 function BouquetArt({tone='pink'}) {
   return (
     <div className={`bouquet-art ${tone}`} aria-label="Ilustrasi rangkaian bunga">
@@ -148,6 +206,58 @@ function LoginPanel({onLogin,onClose}) {
   )
 }
 
+const CONTENT_SECTIONS = {
+  beranda: {
+    title: 'Beranda',
+    description: 'Atur teks utama dan pengumuman di bagian paling atas website.',
+    fields: [
+      ['announcement','Teks pengumuman atas','input'],
+      ['homeEyebrow','Label kecil','input'],
+      ['homeTitle','Judul utama (gunakan baris baru untuk pindah baris)','textarea'],
+      ['homeText','Deskripsi beranda','textarea'],
+      ['homeButton','Teks tombol katalog','input']
+    ]
+  },
+  katalog: {
+    title: 'Katalog',
+    description: 'Atur judul dan deskripsi halaman katalog.',
+    fields: [
+      ['catalogEyebrow','Label kecil','input'],
+      ['catalogTitle','Judul katalog (gunakan baris baru untuk pindah baris)','textarea'],
+      ['catalogText','Deskripsi katalog','textarea']
+    ]
+  },
+  cerita: {
+    title: 'Cerita Kami',
+    description: 'Atur cerita dan profil Niet Florist.',
+    fields: [
+      ['storyEyebrow','Label kecil','input'],
+      ['storyTitle','Judul cerita (gunakan baris baru untuk pindah baris)','textarea'],
+      ['storyBody','Isi cerita','textarea']
+    ]
+  },
+  kontak: {
+    title: 'Kontak',
+    description: 'Atur ajakan konsultasi dan nomor WhatsApp toko.',
+    fields: [
+      ['contactEyebrow','Label kecil','input'],
+      ['contactTitle','Judul kontak (gunakan baris baru untuk pindah baris)','textarea'],
+      ['contactText','Deskripsi kontak','textarea'],
+      ['whatsapp','Nomor WhatsApp (format 62...)','input']
+    ]
+  },
+  navigasi: {
+    title: 'Menu Header',
+    description: 'Ubah label menu yang tampil di header website.',
+    fields: [
+      ['navHome','Label menu Beranda','input'],
+      ['navCatalog','Label menu Katalog','input'],
+      ['navStory','Label menu Cerita Kami','input'],
+      ['navContact','Label menu Kontak','input']
+    ]
+  }
+}
+
 function AdminPanel({user,onLogout,onClose}) {
   const [rows,setRows] = useState([])
   const [busy,setBusy] = useState(true)
@@ -155,16 +265,19 @@ function AdminPanel({user,onLogout,onClose}) {
   const [importing,setImporting] = useState(false)
   const [importMessage,setImportMessage] = useState('')
   const [progress,setProgress] = useState(0)
+  const [statusFilter,setStatusFilter] = useState('semua')
+  const [adminTab,setAdminTab] = useState('produk')
+  const [contentForm,setContentForm] = useState(DEFAULT_CONTENT)
+  const [contentRows,setContentRows] = useState([])
+  const [contentBusy,setContentBusy] = useState(false)
+  const [contentMessage,setContentMessage] = useState('')
 
   async function load() {
     setBusy(true)
     setError('')
     try {
-      const result = await tablesDB.listRows({
-        databaseId:DATABASE_ID,
-        tableId:TABLE_ID
-      })
-      setRows(result.rows || [])
+      const result = await listAllProductRows()
+      setRows(result)
     } catch(e) {
       setError(e?.message || 'Tidak bisa membaca tabel Produk.')
     } finally {
@@ -215,17 +328,10 @@ function AdminPanel({user,onLogout,onClose}) {
       const failed = []
       const skipped = []
 
-      // Cek nama yang sudah ada agar import ulang tidak membuat duplikat.
-      const existingResult = await tablesDB.listRows({
-        databaseId: DATABASE_ID,
-        tableId: TABLE_ID,
-        queries: []
-      })
-      const existingNames = new Set(
-        (existingResult.rows || []).map(row =>
-          String(row.nama || '').trim().toLowerCase()
-        )
-      )
+      // Cek seluruh data yang sudah ada. Duplikat hanya jika
+      // nama + ukuran + harga + kategori sama persis.
+      const existingRows = await listAllProductRows()
+      const existingProducts = new Set(existingRows.map(productIdentity))
 
       for (let i = 0; i < records.length; i++) {
         const r = records[i]
@@ -238,12 +344,6 @@ function AdminPanel({user,onLogout,onClose}) {
           continue
         }
 
-        if (existingNames.has(nama.toLowerCase())) {
-          skipped.push(`Baris ${i + 2}: ${nama} (sudah ada)`)
-          setProgress(Math.round(((i + 1) / records.length) * 100))
-          continue
-        }
-
         const data = {
           nama,
           harga: Math.round(harga),
@@ -251,10 +351,16 @@ function AdminPanel({user,onLogout,onClose}) {
           stok: Math.max(0, parseInt(r.stok, 10) || 0),
           kategori: String(r.kategori || 'Artificial Flowers'),
           foto: String(r.foto || ''),
-          aktif: ['true', '1', 'yes', 'ya', 'aktif'].includes(
-            String(r.aktif || '').trim().toLowerCase()
-          ),
+          // Produk hasil import baru otomatis aktif.
+          aktif: true,
           ukuran: String(r.ukuran || '-')
+        }
+
+        const identity = productIdentity(data)
+        if (existingProducts.has(identity)) {
+          skipped.push(`Baris ${i + 2}: ${nama} · ${data.ukuran} · ${money(data.harga)} (data sama)`)
+          setProgress(Math.round(((i + 1) / records.length) * 100))
+          continue
         }
 
         try {
@@ -265,7 +371,7 @@ function AdminPanel({user,onLogout,onClose}) {
             data
           })
           success++
-          existingNames.add(nama.toLowerCase())
+          existingProducts.add(identity)
         } catch (err) {
           failed.push(
             `Baris ${i + 2} (${nama}): ${err?.message || 'Error tidak diketahui'}`
@@ -302,8 +408,136 @@ function AdminPanel({user,onLogout,onClose}) {
     }
   }
 
+  async function toggleProduct(row) {
+    const nextActive = !Boolean(row.aktif)
+    setBusy(true)
+    setError('')
+    try {
+      await tablesDB.updateRow({
+        databaseId: DATABASE_ID,
+        tableId: TABLE_ID,
+        rowId: row.$id,
+        data: { aktif: nextActive }
+      })
+      setRows(current => current.map(item =>
+        item.$id === row.$id ? { ...item, aktif: nextActive } : item
+      ))
+    } catch (e) {
+      setError(`Gagal mengubah status ${row.nama || row.Nama || 'produk'}: ${e?.message || 'Coba lagi.'}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function setAllProductsActive(active) {
+    const targets = rows.filter(row => Boolean(row.aktif) !== active)
+    if (!targets.length) {
+      setImportMessage(active ? 'Semua produk sudah aktif.' : 'Semua produk sudah nonaktif.')
+      return
+    }
+
+    const action = active ? 'mengaktifkan' : 'menonaktifkan'
+    if (!window.confirm(`Yakin ${action} ${targets.length} produk sekaligus?`)) return
+
+    setBusy(true)
+    setError('')
+    let changed = 0
+    const failed = []
+
+    for (const row of targets) {
+      try {
+        await tablesDB.updateRow({
+          databaseId: DATABASE_ID,
+          tableId: TABLE_ID,
+          rowId: row.$id,
+          data: { aktif: active }
+        })
+        changed++
+      } catch (e) {
+        failed.push(`${row.nama || row.Nama || row.$id}: ${e?.message || 'gagal'}`)
+      }
+    }
+
+    await load()
+    setBusy(false)
+    setImportMessage(
+      `${changed} produk berhasil ${active ? 'diaktifkan' : 'dinonaktifkan'}.` +
+      (failed.length ? ` ${failed.length} gagal: ${failed.slice(0, 3).join('; ')}` : '')
+    )
+  }
+
+  async function loadContent() {
+    setContentBusy(true)
+    setContentMessage('')
+    try {
+      const result = await tablesDB.listRows({
+        databaseId: DATABASE_ID,
+        tableId: CONTENT_TABLE_ID,
+        queries: ['limit(100)']
+      })
+      const rows = result.rows || []
+      setContentRows(rows)
+      const next = { ...DEFAULT_CONTENT }
+      rows.forEach(row => {
+        const key = row.Key ?? row.key
+        const value = row.Value ?? row.value
+        if (key && Object.prototype.hasOwnProperty.call(next, key)) {
+          next[key] = String(value ?? '')
+        }
+      })
+      setContentForm(next)
+    } catch (e) {
+      setContentMessage(
+        `Konten website belum bisa dibaca. Pastikan tabel "${CONTENT_TABLE_ID}" sudah dibuat di Appwrite. Detail: ${e?.message || 'Unknown error'}`
+      )
+    } finally {
+      setContentBusy(false)
+    }
+  }
+
+  async function saveContentSection(sectionKey) {
+    const section = CONTENT_SECTIONS[sectionKey]
+    if (!section) return
+    setContentBusy(true)
+    setContentMessage('Menyimpan perubahan...')
+    try {
+      const latest = await tablesDB.listRows({
+        databaseId: DATABASE_ID,
+        tableId: CONTENT_TABLE_ID,
+        queries: ['limit(100)']
+      })
+      const rows = latest.rows || []
+      for (const [key] of section.fields) {
+        const existing = rows.find(row => (row.Key ?? row.key) === key)
+        const data = { Key: key, Value: String(contentForm[key] ?? '') }
+        if (existing) {
+          await tablesDB.updateRow({
+            databaseId: DATABASE_ID,
+            tableId: CONTENT_TABLE_ID,
+            rowId: existing.$id,
+            data: { Value: data.Value }
+          })
+        } else {
+          await tablesDB.createRow({
+            databaseId: DATABASE_ID,
+            tableId: CONTENT_TABLE_ID,
+            rowId: ID.unique(),
+            data
+          })
+        }
+      }
+      await loadContent()
+      setContentMessage(`Perubahan bagian ${section.title} berhasil disimpan.`)
+    } catch (e) {
+      setContentMessage(`Gagal menyimpan konten: ${e?.message || 'Periksa kolom tabel Konten Website.'}`)
+    } finally {
+      setContentBusy(false)
+    }
+  }
+
   useEffect(()=>{
     load()
+    loadContent()
   },[])
 
   return (
@@ -315,9 +549,34 @@ function AdminPanel({user,onLogout,onClose}) {
             <h2>Dashboard Admin</h2>
             <small>Login sebagai {user.name||user.email}</small>
           </div>
-          <button className="icon-btn" onClick={onClose}><X/></button>
+          <div style={{display:'flex',alignItems:'center',gap:8}}>
+            <button className="admin-logout" onClick={onLogout}>
+              <LogOut size={15}/> Keluar
+            </button>
+            <button className="icon-btn" onClick={onClose}><X/></button>
+          </div>
         </div>
 
+        <div className="admin-toolbar" style={{justifyContent:'flex-start',gap:8,flexWrap:'wrap',marginTop:18}}>
+          {[
+            ['produk','Produk'],
+            ['beranda','Beranda'],
+            ['katalog','Katalog'],
+            ['cerita','Cerita Kami'],
+            ['kontak','Kontak'],
+            ['navigasi','Menu Header']
+          ].map(([key,label])=>(
+            <button
+              key={key}
+              className={adminTab===key?'filter active':'filter'}
+              onClick={()=>setAdminTab(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {adminTab==='produk' ? <>
         <div className="admin-toolbar">
           <button className="add-btn" onClick={load} disabled={busy||importing}>
             <RefreshCw size={15}/> Refresh produk
@@ -338,8 +597,23 @@ function AdminPanel({user,onLogout,onClose}) {
             />
           </label>
 
-          <button className="admin-logout" onClick={onLogout}>
-            <LogOut size={15}/> Keluar
+        </div>
+
+        <div className="admin-toolbar" style={{justifyContent:'flex-start',gap:8,flexWrap:'wrap',marginTop:12}}>
+          <button className="filter" onClick={()=>setStatusFilter('semua')} disabled={busy}>
+            Semua ({rows.length})
+          </button>
+          <button className="filter" onClick={()=>setStatusFilter('aktif')} disabled={busy}>
+            Aktif ({rows.filter(row=>Boolean(row.aktif)).length})
+          </button>
+          <button className="filter" onClick={()=>setStatusFilter('nonaktif')} disabled={busy}>
+            Nonaktif ({rows.filter(row=>!row.aktif).length})
+          </button>
+          <button className="add-btn" onClick={()=>setAllProductsActive(true)} disabled={busy||importing}>
+            Aktifkan semua
+          </button>
+          <button className="add-btn" onClick={()=>setAllProductsActive(false)} disabled={busy||importing}>
+            Nonaktifkan semua
           </button>
         </div>
 
@@ -381,30 +655,96 @@ function AdminPanel({user,onLogout,onClose}) {
           <p className="empty">Belum ada produk di tabel Produk.</p>
         ) : (
           <div className="admin-product-list">
-            {rows.map(r=>(
-              <div className="admin-product-row" key={r.$id}>
-                <div>
-                  <b>{r.nama}</b>
-                  <small>
-                    {r.kategori||'Tanpa kategori'} ·
-                    Size {r.ukuran||'-'} ·
-                    Stok {r.stok??0}
-                  </small>
+            {rows
+              .filter(r =>
+                statusFilter === 'semua' ||
+                (statusFilter === 'aktif' ? Boolean(r.aktif) : !r.aktif)
+              )
+              .map(r=>(
+                <div className="admin-product-row" key={r.$id}>
+                  <div>
+                    <b>{r.nama || r.Nama}</b>
+                    <small>
+                      {r.kategori||r.Kategori||'Tanpa kategori'} ·
+                      Size {r.ukuran||r.Ukuran||'-'} ·
+                      Stok {r.stok??r.Stok??0}
+                    </small>
+                  </div>
+                  <strong>{money(r.harga ?? r.Harga)}</strong>
+                  <span className={r.aktif?'status-on':'status-off'}>
+                    {r.aktif?'Aktif':'Nonaktif'}
+                  </span>
+                  <button
+                    className="add-btn"
+                    style={{padding:'8px 12px',fontSize:12,whiteSpace:'nowrap'}}
+                    onClick={()=>toggleProduct(r)}
+                    disabled={busy||importing}
+                  >
+                    {r.aktif?'Nonaktifkan':'Aktifkan'}
+                  </button>
                 </div>
-                <strong>{money(r.harga)}</strong>
-                <span className={r.aktif?'status-on':'status-off'}>
-                  {r.aktif?'Aktif':'Nonaktif'}
-                </span>
-              </div>
-            ))}
+              ))}
           </div>
         )}
 
         <p className="admin-hint">
           Import katalog menggunakan file CSV. Produk akan tersimpan
-          langsung ke database Niet Florist. Jangan import file yang sama
-          berulang kali karena akan membuat produk duplikat.
+          langsung ke database Niet Florist. Duplikat hanya dilewati jika
+          nama, ukuran, harga, dan kategori sama.
         </p>
+        </> : (
+          <div className="admin-content-editor">
+            {(() => {
+              const section = CONTENT_SECTIONS[adminTab]
+              return (
+                <>
+                  <div className="section-head" style={{marginTop:24}}>
+                    <div>
+                      <p className="eyebrow">NIET FLORIST · WEBSITE CMS</p>
+                      <h3>{section.title}</h3>
+                    </div>
+                  </div>
+                  <p className="admin-hint">{section.description}</p>
+                  {section.fields.map(([key,label,type])=>(
+                    <label key={key} className="cms-field" style={{display:'block',margin:'16px 0'}}>
+                      <span style={{display:'block',fontSize:13,marginBottom:7,fontWeight:600}}>{label}</span>
+                      {type==='textarea' ? (
+                        <textarea
+                          value={contentForm[key] ?? ''}
+                          onChange={e=>setContentForm(old=>({...old,[key]:e.target.value}))}
+                          rows={key==='storyBody'?7:3}
+                          style={{width:'100%',padding:12,border:'1px solid #d9cec7',borderRadius:4,background:'#fffdf9',font:'inherit',resize:'vertical'}}
+                        />
+                      ) : (
+                        <input
+                          value={contentForm[key] ?? ''}
+                          onChange={e=>setContentForm(old=>({...old,[key]:e.target.value}))}
+                          style={{width:'100%',padding:12,border:'1px solid #d9cec7',borderRadius:4,background:'#fffdf9',font:'inherit'}}
+                        />
+                      )}
+                    </label>
+                  ))}
+                  <button
+                    className="primary-btn"
+                    onClick={()=>saveContentSection(adminTab)}
+                    disabled={contentBusy}
+                  >
+                    {contentBusy?'Menyimpan...':'Simpan perubahan'}
+                  </button>
+                  <button
+                    className="add-btn"
+                    style={{marginLeft:8}}
+                    onClick={loadContent}
+                    disabled={contentBusy}
+                  >
+                    Muat ulang
+                  </button>
+                  {contentMessage && <p className="admin-hint">{contentMessage}</p>}
+                </>
+              )
+            })()}
+          </div>
+        )}
       </section>
     </div>
   )
@@ -419,6 +759,7 @@ function App() {
   const [adminMode,setAdminMode] = useState('closed')
   const [adminUser,setAdminUser] = useState(null)
   const [products,setProducts] = useState(sampleProducts)
+  const [siteContent,setSiteContent] = useState(DEFAULT_CONTENT)
 
   const count = cart.reduce((a,b)=>a+b.qty,0)
   const total = cart.reduce((a,b)=>a+b.price*b.qty,0)
@@ -426,25 +767,63 @@ function App() {
   useEffect(()=>{
     (async()=>{
       try {
-        const result = await tablesDB.listRows({
-          databaseId:DATABASE_ID,
-          tableId:TABLE_ID,
-          queries:[]
+        const contentResult = await tablesDB.listRows({
+          databaseId: DATABASE_ID,
+          tableId: CONTENT_TABLE_ID,
+          queries: ['limit(100)']
         })
-        const active = (result.rows||[])
-          .filter(r=>r.aktif)
+        const nextContent = { ...DEFAULT_CONTENT }
+        ;(contentResult.rows || []).forEach(row => {
+          const key = row.Key ?? row.key
+          if (key && Object.prototype.hasOwnProperty.call(nextContent, key)) {
+            nextContent[key] = String(row.Value ?? row.value ?? '')
+          }
+        })
+        setSiteContent(nextContent)
+      } catch(e) {
+        console.info('Website uses default content until the Konten Website table is configured.', e.message)
+      }
+    })()
+
+    (async()=>{
+      try {
+        const allRows = await listAllProductRows()
+        const active = allRows
+          .filter(r=>Boolean(r.aktif))
           .map(r=>({
-            name:r.nama,
-            size:r.ukuran||'-',
-            price:r.harga,
+            name:r.nama || r.Nama,
+            size:r.ukuran || r.Ukuran || '-',
+            price:r.harga ?? r.Harga,
             tag:'Niet Florist',
             color:'pink'
           }))
-        if (active.length) setProducts(active)
+        setProducts(active)
       } catch(e) {
         console.info('Catalog uses preview products until table read permissions are configured.',e.message)
       }
     })()
+  },[])
+
+  useEffect(()=>{
+    const style = document.createElement('style')
+    style.setAttribute('data-niet-sticky-header','true')
+    style.textContent = `
+      .header {
+        position: sticky !important;
+        top: 0 !important;
+        z-index: 1000 !important;
+        background: rgba(250,247,241,.97) !important;
+        backdrop-filter: blur(12px);
+        box-shadow: 0 5px 18px rgba(65,45,38,.07);
+      }
+      .admin-content-editor { padding-bottom: 28px; }
+      .cms-field input:focus, .cms-field textarea:focus {
+        outline: 2px solid #b68d83;
+        border-color: #b68d83 !important;
+      }
+    `
+    document.head.appendChild(style)
+    return ()=>style.remove()
   },[])
 
   const filtered = useMemo(
@@ -490,7 +869,7 @@ function App() {
     ).join('\n')
 
     window.open(
-      `https://wa.me/${WA}?text=${encodeURIComponent(
+      `https://wa.me/${(siteContent.whatsapp || WA).replace(/\\D/g,'')}?text=${encodeURIComponent(
         'Halo Niet Florist, saya ingin memesan:\n'+
         lines+'\nTotal: '+money(total)
       )}`,
@@ -501,8 +880,7 @@ function App() {
   return (
     <div className="site">
       <div className="announcement">
-        A little flower, a lot of meaning <span>✿</span>
-        Made with love since 2023
+        {siteContent.announcement}
       </div>
 
       <header className="header">
@@ -520,10 +898,10 @@ function App() {
         </a>
 
         <nav className={menu?'nav open':'nav'}>
-          <a href="#home" onClick={()=>setMenu(false)}>Beranda</a>
-          <a href="#shop" onClick={()=>setMenu(false)}>Katalog</a>
-          <a href="#story" onClick={()=>setMenu(false)}>Cerita Kami</a>
-          <a href="#contact" onClick={()=>setMenu(false)}>Kontak</a>
+          <a href="#home" onClick={()=>setMenu(false)}>{siteContent.navHome}</a>
+          <a href="#shop" onClick={()=>setMenu(false)}>{siteContent.navCatalog}</a>
+          <a href="#story" onClick={()=>setMenu(false)}>{siteContent.navStory}</a>
+          <a href="#contact" onClick={()=>setMenu(false)}>{siteContent.navContact}</a>
         </nav>
 
         <div className="header-actions">
@@ -547,14 +925,11 @@ function App() {
       <main>
         <section className="hero" id="home">
           <div className="hero-copy">
-            <p className="eyebrow">THE ART OF GIVING FLOWERS</p>
-            <h1>Flowers that<br/><i>say it all.</i></h1>
-            <p className="hero-text">
-              Setiap rangkaian punya cerita. Temukan bunga yang tepat
-              untuk menyampaikan rasa yang sulit diucapkan.
-            </p>
+            <p className="eyebrow">{siteContent.homeEyebrow}</p>
+            <h1>{siteContent.homeTitle.split('\\n').map((line,index)=><React.Fragment key={index}>{index>0&&<br/>}{index===siteContent.homeTitle.split('\\n').length-1?<i>{line}</i>:line}</React.Fragment>)}</h1>
+            <p className="hero-text">{siteContent.homeText}</p>
             <a className="primary-btn" href="#shop">
-              Jelajahi koleksi <ArrowUpRight size={17}/>
+              {siteContent.homeButton} <ArrowUpRight size={17}/>
             </a>
             <div className="hero-note">
               <span>✳</span> Thoughtfully arranged, just for you.
@@ -583,13 +958,10 @@ function App() {
         <section className="shop section" id="shop">
           <div className="section-head">
             <div>
-              <p className="eyebrow">FIND YOUR FLOWER</p>
-              <h2>A bouquet for<br/><i>every feeling.</i></h2>
+              <p className="eyebrow">{siteContent.catalogEyebrow}</p>
+              <h2>{siteContent.catalogTitle.split('\\n').map((line,index)=><React.Fragment key={index}>{index>0&&<br/>}{index===siteContent.catalogTitle.split('\\n').length-1?<i>{line}</i>:line}</React.Fragment>)}</h2>
             </div>
-            <p className="section-desc">
-              Dari kejutan kecil sampai momen yang tak terlupakan,
-              pilih rangkaian yang paling mewakili ceritamu.
-            </p>
+            <p className="section-desc">{siteContent.catalogText}</p>
           </div>
 
           <div className="shop-tools">
@@ -651,18 +1023,9 @@ function App() {
             <span className="story-seal">SINCE<br/>2023</span>
           </div>
           <div className="story-copy">
-            <p className="eyebrow">A LITTLE STORY ABOUT US</p>
-            <h2>More than flowers,<br/><i>it's a feeling.</i></h2>
-            <p>
-              Berawal dari kecintaan pada seni merangkai bunga,
-              Niet Florist hadir untuk membantu setiap orang
-              menyampaikan perasaan melalui rangkaian yang dibuat
-              dengan sepenuh hati.
-            </p>
-            <p>
-              Setiap detail dipilih dengan cermat, karena kami percaya
-              hadiah sederhana bisa menjadi kenangan yang istimewa.
-            </p>
+            <p className="eyebrow">{siteContent.storyEyebrow}</p>
+            <h2>{siteContent.storyTitle.split('\\n').map((line,index)=><React.Fragment key={index}>{index>0&&<br/>}{index===siteContent.storyTitle.split('\\n').length-1?<i>{line}</i>:line}</React.Fragment>)}</h2>
+            {siteContent.storyBody.split('\\n').filter(Boolean).map((paragraph,index)=><p key={index}>{paragraph}</p>)}
             <a href="#contact" className="text-link">
               Kenali Niet Florist <ArrowUpRight size={16}/>
             </a>
@@ -670,15 +1033,12 @@ function App() {
         </section>
 
         <section className="custom" id="contact">
-          <p className="eyebrow">MADE JUST FOR YOU</p>
-          <h2>Have something<br/><i>special in mind?</i></h2>
-          <p>
-            Ceritakan bunga impianmu. Kami bantu wujudkan
-            rangkaian yang personal dan berkesan.
-          </p>
+          <p className="eyebrow">{siteContent.contactEyebrow}</p>
+          <h2>{siteContent.contactTitle.split('\\n').map((line,index)=><React.Fragment key={index}>{index>0&&<br/>}{index===siteContent.contactTitle.split('\\n').length-1?<i>{line}</i>:line}</React.Fragment>)}</h2>
+          <p>{siteContent.contactText}</p>
           <a
             className="light-btn"
-            href={`https://wa.me/${WA}?text=${encodeURIComponent('Halo Niet Florist, saya ingin konsultasi custom bouquet.')}`}
+            href={`https://wa.me/${(siteContent.whatsapp || WA).replace(/\\D/g,'')}?text=${encodeURIComponent('Halo Niet Florist, saya ingin konsultasi custom bouquet.')}`}
             target="_blank"
             rel="noreferrer"
           >
@@ -694,7 +1054,7 @@ function App() {
           <span>niet florist<small>FLOWERS WITH A STORY</small></span>
         </a>
         <p>Small things, beautiful meanings.</p>
-        <a href={`https://wa.me/${WA}`} target="_blank" rel="noreferrer">
+        <a href={`https://wa.me/${(siteContent.whatsapp || WA).replace(/\\D/g,'')}`} target="_blank" rel="noreferrer">
           <MessageCircle size={16}/> +62 878-2120-1690
         </a>
         <span className="copyright">© 2026 Niet Florist</span>
