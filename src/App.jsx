@@ -689,6 +689,15 @@ function AdminPanel({user,onLogout,onClose}) {
 
   return (
     <div className="overlay">
+      <button
+        type="button"
+        onClick={closeAdminToHome}
+        title="Kembali ke website"
+        aria-label="Kembali ke website"
+        style={{position:'fixed',top:14,right:22,zIndex:100000,display:'inline-flex',alignItems:'center',gap:8,background:'#59483f',color:'#fffaf5',border:'1px solid #59483f',borderRadius:3,padding:'12px 16px',fontSize:14,fontWeight:600,boxShadow:'0 3px 12px rgba(0,0,0,.18)',cursor:'pointer'}}
+      >
+        <ArrowUpRight size={16}/> Kembali ke Website
+      </button>
       <section className="admin-drawer">
         <div className="drawer-head" style={{position:'sticky',top:0,zIndex:100,background:'#fbf8f2',padding:'14px 0 16px',borderBottom:'1px solid #e6ddd4'}}>
 
@@ -700,15 +709,6 @@ function AdminPanel({user,onLogout,onClose}) {
           <div style={{display:'flex',alignItems:'center',gap:8}}>
             <button className="admin-logout" onClick={onLogout}>
               <LogOut size={15}/> Keluar
-            </button>
-            <button
-              type="button"
-              onClick={closeAdminToHome}
-              className="add-btn"
-              style={{display:'inline-flex',alignItems:'center',gap:7,whiteSpace:'nowrap',background:'#59483f',color:'#fffaf5',border:'1px solid #59483f',padding:'10px 14px'}}
-              title="Kembali ke halaman Beranda"
-            >
-              <X size={16}/> Kembali ke Beranda
             </button>
           </div>
         </div>
