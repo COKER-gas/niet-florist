@@ -28,27 +28,32 @@ const money = n =>
     maximumFractionDigits:0
   }).format(Number(n)||0)
 
-// Membaca file CSV
+// Membaca CSV dengan delimiter koma atau titik koma
 function parseCSV(text) {
+  const firstLine = text.split(/\r?\n/).find(line => line.trim()) || ''
+  const commas = (firstLine.match(/,/g) || []).length
+  const semicolons = (firstLine.match(/;/g) || []).length
+  const delimiter = semicolons > commas ? ';' : ','
+
   const rows = []
   let row = []
   let field = ''
   let quoted = false
 
-  for (let i=0; i<text.length; i++) {
+  for (let i = 0; i < text.length; i++) {
     const char = text[i]
 
-    if (char === '"' && quoted && text[i+1] === '"') {
+    if (char === '"' && quoted && text[i + 1] === '"') {
       field += '"'
       i++
     } else if (char === '"') {
       quoted = !quoted
-    } else if (char === ',' && !quoted) {
+    } else if (char === delimiter && !quoted) {
       row.push(field)
       field = ''
     } else if (char === '\n' && !quoted) {
       row.push(field)
-      if (row.some(v=>v.trim())) rows.push(row)
+      if (row.some(value => value.trim())) rows.push(row)
       row = []
       field = ''
     } else if (char !== '\r') {
@@ -57,15 +62,23 @@ function parseCSV(text) {
   }
 
   row.push(field)
-  if (row.some(v=>v.trim())) rows.push(row)
+  if (row.some(value => value.trim())) rows.push(row)
+  if (!rows.length) return []
 
-  const headers = rows.shift().map(h =>
-    h.trim().replace(/^\uFEFF/,'').toLowerCase()
+  const headers = rows.shift().map(header =>
+    header.trim().replace(/^\uFEFF/, '').toLowerCase()
   )
 
   return rows.map(values =>
-    Object.fromEntries(headers.map((h,i)=>[h,values[i]??'']))
+    Object.fromEntries(
+      headers.map((header, index) => [header, (values[index] ?? '').trim()])
+    )
   )
+}
+
+function parsePrice(value) {
+  const cleaned = String(value ?? '').trim().replace(/[^\d-]/g, '')
+  return cleaned ? Number(cleaned) : NaN
 }
 
 function BouquetArt({tone='pink'}) {
@@ -188,70 +201,100 @@ function AdminPanel({user,onLogout,onClose}) {
       const records = parseCSV(text)
 
       if (!records.length) {
-        throw new Error('File CSV kosong atau format tidak sesuai.')
+        throw new Error('File CSV kosong atau format tidak terbaca.')
+      }
+
+      const headers = Object.keys(records[0])
+      if (!headers.includes('nama') || !headers.includes('harga')) {
+        throw new Error(
+          `Header wajib "nama" dan "harga" tidak ditemukan. Header terbaca: ${headers.join(', ')}`
+        )
       }
 
       let success = 0
       const failed = []
+      const skipped = []
 
-      for (let i=0; i<records.length; i++) {
-        const r = records[i]
-        const nama = (r.nama || '').trim()
-        const harga = Number(
-          String(r.harga || '').replace(/[^\d.-]/g,'')
+      // Cek nama yang sudah ada agar import ulang tidak membuat duplikat.
+      const existingResult = await tablesDB.listRows({
+        databaseId: DATABASE_ID,
+        tableId: TABLE_ID,
+        queries: []
+      })
+      const existingNames = new Set(
+        (existingResult.rows || []).map(row =>
+          String(row.nama || '').trim().toLowerCase()
         )
+      )
+
+      for (let i = 0; i < records.length; i++) {
+        const r = records[i]
+        const nama = String(r.nama || '').trim()
+        const harga = parsePrice(r.harga)
 
         if (!nama || !Number.isFinite(harga)) {
-          failed.push(i+2)
+          failed.push(`Baris ${i + 2}: nama atau harga tidak valid`)
+          setProgress(Math.round(((i + 1) / records.length) * 100))
+          continue
+        }
+
+        if (existingNames.has(nama.toLowerCase())) {
+          skipped.push(`Baris ${i + 2}: ${nama} (sudah ada)`)
+          setProgress(Math.round(((i + 1) / records.length) * 100))
           continue
         }
 
         const data = {
           nama,
-          harga:Math.round(harga),
-          deskripsi:r.deskripsi || '',
-          stok:Math.max(0,Number(r.stok)||0),
-          kategori:r.kategori || 'Artificial Flowers',
-          foto:r.foto || '',
-          aktif:['true','1','yes','ya','aktif'].includes(
-            String(r.aktif).trim().toLowerCase()
+          harga: Math.round(harga),
+          deskripsi: String(r.deskripsi || ''),
+          stok: Math.max(0, parseInt(r.stok, 10) || 0),
+          kategori: String(r.kategori || 'Artificial Flowers'),
+          foto: String(r.foto || ''),
+          aktif: ['true', '1', 'yes', 'ya', 'aktif'].includes(
+            String(r.aktif || '').trim().toLowerCase()
           ),
-          ukuran:r.ukuran || '-'
+          ukuran: String(r.ukuran || '-')
         }
 
         try {
           await tablesDB.createRow({
-            databaseId:DATABASE_ID,
-            tableId:TABLE_ID,
-            rowId:ID.unique(),
+            databaseId: DATABASE_ID,
+            tableId: TABLE_ID,
+            rowId: ID.unique(),
             data
           })
           success++
-        } catch(err) {
-          failed.push(i+2)
+          existingNames.add(nama.toLowerCase())
+        } catch (err) {
+          failed.push(
+            `Baris ${i + 2} (${nama}): ${err?.message || 'Error tidak diketahui'}`
+          )
         }
 
-        setProgress(Math.round(((i+1)/records.length)*100))
+        setProgress(Math.round(((i + 1) / records.length) * 100))
         setImportMessage(
-          `Memproses ${i+1} dari ${records.length} produk...`
+          `Memproses ${i + 1} dari ${records.length} produk... Berhasil: ${success}, gagal: ${failed.length}`
         )
       }
 
       await load()
 
-      setImportMessage(
-        `Selesai! ${success} produk berhasil diimport. ${failed.length} baris gagal.`
-      )
+      let message =
+        `Selesai! ${success} produk berhasil diimport. ${skipped.length} duplikat dilewati. ${failed.length} baris gagal.`
 
-      if (failed.length) {
-        setImportMessage(old =>
-          old + ` Nomor baris gagal: ${failed.join(', ')}`
-        )
+      if (skipped.length) {
+        message += '\n\nDuplikat yang dilewati (maks. 8):\n' + skipped.slice(0, 8).join('\n')
       }
 
-    } catch(err) {
+      if (failed.length) {
+        message += '\n\nDetail 8 kegagalan pertama:\n' + failed.slice(0, 8).join('\n')
+      }
+
+      setImportMessage(message)
+    } catch (err) {
       setImportMessage(
-        'Import gagal: '+(err?.message || 'Periksa file CSV.')
+        'Import gagal: ' + (err?.message || 'Periksa file CSV.')
       )
     } finally {
       setImporting(false)
@@ -406,8 +449,8 @@ function App() {
 
   const filtered = useMemo(
     ()=>products.filter(p=>
-      (category==='Semua'||p.size===category) &&
-      (p.nama || p.name || '').toLowerCase().includes(query.toLowerCase())
+      (category==='Semua'||String(p.size || '-').toUpperCase()===category) &&
+      String(p.nama || p.name || '').toLowerCase().includes(query.toLowerCase())
     ),
     [query,category,products]
   )
