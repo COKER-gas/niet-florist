@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react'
-import { Flower2, Search, ShoppingBag, Menu, ArrowUpRight, Instagram, MessageCircle, Plus, Minus, X, Heart } from 'lucide-react'
+import { Flower2, Search, ShoppingBag, Menu, ArrowUpRight, MessageCircle, Plus, Minus, X, Heart } from 'lucide-react'
 
 const WA = '6287821201690'
 const products = [
