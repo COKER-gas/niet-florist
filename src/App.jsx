@@ -109,6 +109,18 @@ function normalizeText(value) {
   return String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
 }
 
+function normalizeSize(value) {
+  const raw = String(value ?? '').trim().toUpperCase()
+  const compact = raw.replace(/[^A-Z]/g, '')
+  if (['S','SMALL'].includes(compact)) return 'S'
+  if (['M','MEDIUM'].includes(compact)) return 'M'
+  if (['L','LARGE'].includes(compact)) return 'L'
+  if (['XL','EXTRALARGE','XTRALARGE'].includes(compact)) return 'XL'
+  if (['G','GIANT'].includes(compact)) return 'G'
+  if (['MINI'].includes(compact)) return 'MINI'
+  return raw || '-'
+}
+
 function productIdentity(product) {
   return JSON.stringify([
     normalizeText(product.nama ?? product.Nama ?? product.name),
@@ -793,8 +805,9 @@ function App() {
           .filter(r=>Boolean(r.aktif))
           .map(r=>({
             name:r.nama || r.Nama,
-            size:r.ukuran || r.Ukuran || '-',
-            price:r.harga ?? r.Harga,
+            size:normalizeSize(r.ukuran ?? r.Ukuran ?? r.size ?? r.Size),
+            price:r.harga ?? r.Harga ?? r.price,
+            foto:r.foto ?? r.Foto ?? r.photo ?? '',
             tag:'Niet Florist',
             color:'pink'
           }))
@@ -809,10 +822,20 @@ function App() {
     const style = document.createElement('style')
     style.setAttribute('data-niet-sticky-header','true')
     style.textContent = `
-      .header {
+      .site {
+        overflow: visible !important;
+      }
+      .site-topbar {
         position: sticky !important;
         top: 0 !important;
         z-index: 1000 !important;
+        width: 100%;
+        isolation: isolate;
+      }
+      .site-topbar .header {
+        position: relative !important;
+        top: auto !important;
+        z-index: 1 !important;
         background: rgba(250,247,241,.97) !important;
         backdrop-filter: blur(12px);
         box-shadow: 0 5px 18px rgba(65,45,38,.07);
@@ -829,7 +852,7 @@ function App() {
 
   const filtered = useMemo(
     ()=>products.filter(p=>
-      (category==='Semua'||String(p.size || '-').toUpperCase()===category) &&
+      (category==='Semua'||normalizeSize(p.size)===category) &&
       String(p.nama || p.name || '').toLowerCase().includes(query.toLowerCase())
     ),
     [query,category,products]
@@ -880,11 +903,12 @@ function App() {
 
   return (
     <div className="site">
-      <div className="announcement">
-        {siteContent.announcement}
-      </div>
+      <div className="site-topbar">
+        <div className="announcement">
+          {siteContent.announcement}
+        </div>
 
-      <header className="header">
+        <header className="header">
         <button
           className="icon-btn mobile-menu"
           onClick={()=>setMenu(!menu)}
@@ -921,7 +945,8 @@ function App() {
             Admin ↗
           </button>
         </div>
-      </header>
+        </header>
+      </div>
 
       <main>
         <section className="hero" id="home">
@@ -967,7 +992,7 @@ function App() {
 
           <div className="shop-tools">
             <div className="filters">
-              {['Semua','S','M','L','XL'].map(c=>(
+              {['Semua','Mini','S','M','L','XL','G'].map(c=>(
                 <button
                   key={c}
                   className={category===c?'filter active':'filter'}
@@ -992,7 +1017,9 @@ function App() {
             {filtered.map(p=>(
               <article className="product" key={p.name}>
                 <div className="product-image">
-                  <BouquetArt tone={p.color}/>
+                  {/^https?:\/\//i.test(String(p.foto || ''))
+                    ? <img src={p.foto} alt={p.name} loading="lazy" style={{width:'100%',height:'100%',objectFit:'cover'}}/>
+                    : <BouquetArt tone={p.color}/>}
                   <button className="heart" aria-label="Favorit">
                     <Heart size={17}/>
                   </button>
