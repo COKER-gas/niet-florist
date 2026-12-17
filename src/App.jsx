@@ -509,13 +509,13 @@ function AdminPanel({user,onLogout,onClose}) {
       const rows = latest.rows || []
       for (const [key] of section.fields) {
         const existing = rows.find(row => (row.Key ?? row.key) === key)
-        const data = { Key: key, Value: String(contentForm[key] ?? '') }
+        const data = { key: key, value: String(contentForm[key] ?? '') }
         if (existing) {
           await tablesDB.updateRow({
             databaseId: DATABASE_ID,
             tableId: CONTENT_TABLE_ID,
             rowId: existing.$id,
-            data: { Value: data.Value }
+            data: { value: data.value }
           })
         } else {
           await tablesDB.createRow({
