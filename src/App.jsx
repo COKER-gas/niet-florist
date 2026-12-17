@@ -1,5 +1,6 @@
 
 import React, { useEffect, useMemo, useState } from 'react'
+import { Query } from 'appwrite'
 import {
   Flower2, Search, ShoppingBag, Menu, ArrowUpRight,
   MessageCircle, Plus, Minus, X, Heart, LogOut,
@@ -126,7 +127,7 @@ async function listAllProductRows() {
     const result = await tablesDB.listRows({
       databaseId: DATABASE_ID,
       tableId: TABLE_ID,
-      queries: [`limit(${pageSize})`, `offset(${offset})`]
+      queries: [Query.limit(pageSize), Query.offset(offset)]
     })
 
     const page = result.rows || []
@@ -473,7 +474,7 @@ function AdminPanel({user,onLogout,onClose}) {
       const result = await tablesDB.listRows({
         databaseId: DATABASE_ID,
         tableId: CONTENT_TABLE_ID,
-        queries: ['limit(100)']
+        queries: [Query.limit(100)]
       })
       const rows = result.rows || []
       setContentRows(rows)
@@ -504,7 +505,7 @@ function AdminPanel({user,onLogout,onClose}) {
       const latest = await tablesDB.listRows({
         databaseId: DATABASE_ID,
         tableId: CONTENT_TABLE_ID,
-        queries: ['limit(100)']
+        queries: [Query.limit(100)]
       })
       const rows = latest.rows || []
       for (const [key] of section.fields) {
@@ -770,7 +771,7 @@ function App() {
         const contentResult = await tablesDB.listRows({
           databaseId: DATABASE_ID,
           tableId: CONTENT_TABLE_ID,
-          queries: ['limit(100)']
+          queries: [Query.limit(100)]
         })
         const nextContent = { ...DEFAULT_CONTENT }
         ;(contentResult.rows || []).forEach(row => {
@@ -783,7 +784,7 @@ function App() {
       } catch(e) {
         console.info('Website uses default content until the Konten Website table is configured.', e.message)
       }
-    })()
+    })();
 
     (async()=>{
       try {
