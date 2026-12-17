@@ -439,11 +439,34 @@ function AdminPanel({user,onLogout,onClose}) {
     }
   }
 
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
+
+  function isRateLimitError(err) {
+    const message = String(err?.message || '').toLowerCase()
+    return err?.code === 429 || err?.status === 429 ||
+      message.includes('rate limit') || message.includes('too many requests') ||
+      message.includes('429')
+  }
+
+  async function withRateLimitRetry(action, label) {
+    const delays = [2500, 5000, 10000, 16000, 22000]
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await action()
+      } catch (err) {
+        if (!isRateLimitError(err) || attempt >= delays.length) throw err
+        const delay = delays[attempt]
+        setPhotoMessage(`${label}: Appwrite sedang membatasi request. Mencoba ulang otomatis dalam ${Math.ceil(delay/1000)} detik (percobaan ${attempt+1}/${delays.length})...`)
+        await wait(delay)
+      }
+    }
+  }
+
   async function handlePhotoBulkUpload(e) {
     const files = Array.from(e.target.files || [])
     if (!files.length) return
     const confirmed = window.confirm(
-      `Upload ${files.length} foto produk ke Appwrite dan cocokkan otomatis berdasarkan nama + kategori? Foto lama untuk produk yang sama akan diganti.`
+      `Proses ${files.length} foto produk? Foto yang sudah berhasil terhubung akan dilewati. Foto yang gagal akan dicoba ulang otomatis dengan jeda agar tidak terkena rate limit.`
     )
     if (!confirmed) { e.target.value=''; return }
 
@@ -455,7 +478,7 @@ function AdminPanel({user,onLogout,onClose}) {
       fresh:'Fresh Flowers',
       'vase-box':'Flowers Vase & Box'
     }
-    let uploaded=0, linked=0, skipped=0
+    let uploaded=0, linked=0, skipped=0, alreadyDone=0
     const failed=[]
 
     try {
@@ -480,20 +503,33 @@ function AdminPanel({user,onLogout,onClose}) {
           continue
         }
 
+        // Resume aman: jangan upload ulang jika seluruh varian produk sudah memiliki foto.
+        if (targets.every(row => Boolean(row.foto ?? row.Foto))) {
+          alreadyDone++
+          setPhotoProgress(Math.round(((i+1)/files.length)*100))
+          setPhotoMessage(`Memeriksa ${i+1}/${files.length} foto · ${linked} produk baru terhubung · ${alreadyDone} sudah selesai sebelumnya`)
+          continue
+        }
+
         try {
-          const uploadedFile=await storage.createFile({
-            bucketId:BUCKET_ID,
-            fileId:ID.unique(),
-            file
-          })
+          // Maksimal sekitar 50 request/menit per endpoint untuk menghindari rate limit.
+          await wait(1200)
+          const uploadedFile=await withRateLimitRetry(
+            () => storage.createFile({bucketId:BUCKET_ID,fileId:ID.unique(),file}),
+            file.name
+          )
           uploaded++
           for (const row of targets) {
-            await tablesDB.updateRow({
-              databaseId:DATABASE_ID,
-              tableId:TABLE_ID,
-              rowId:row.$id,
-              data:{foto:uploadedFile.$id}
-            })
+            await wait(1200)
+            await withRateLimitRetry(
+              () => tablesDB.updateRow({
+                databaseId:DATABASE_ID,
+                tableId:TABLE_ID,
+                rowId:row.$id,
+                data:{foto:uploadedFile.$id}
+              }),
+              `Menghubungkan ${row.nama || row.Nama || file.name}`
+            )
             row.foto=uploadedFile.$id
             linked++
           }
@@ -501,11 +537,11 @@ function AdminPanel({user,onLogout,onClose}) {
           failed.push(`${file.name}: ${err?.message || 'gagal upload/link'}`)
         }
         setPhotoProgress(Math.round(((i+1)/files.length)*100))
-        setPhotoMessage(`Memproses ${i+1}/${files.length} foto · ${uploaded} terupload · ${linked} produk terhubung`)
+        setPhotoMessage(`Memproses ${i+1}/${files.length} foto · ${uploaded} file baru diupload · ${linked} produk terhubung · ${alreadyDone} sudah ada · ${failed.length} gagal`)
       }
       setRows(currentRows)
-      setPhotoMessage(`Selesai! ${uploaded} file foto diupload, ${linked} baris produk terhubung, ${skipped} file tidak cocok dilewati, ${failed.length} gagal.` +
-        (failed.length ? ` Detail: ${failed.slice(0,5).join(' | ')}` : ''))
+      setPhotoMessage(`Selesai! ${uploaded} file baru diupload, ${linked} baris produk terhubung, ${alreadyDone} foto yang sudah terhubung dilewati, ${skipped} file tidak cocok dilewati, ${failed.length} gagal.` +
+        (failed.length ? `\n\nDetail kegagalan (maks. 8):\n${failed.slice(0,8).join('\n')}` : ''))
     } catch(err) {
       setPhotoMessage(`Upload foto gagal: ${err?.message || 'Periksa Storage Bucket dan permission.'}`)
     } finally {
@@ -646,26 +682,16 @@ function AdminPanel({user,onLogout,onClose}) {
     loadContent()
   },[])
 
+  function closeAdminToHome() {
+    window.location.hash = '#home'
+    onClose()
+  }
+
   return (
     <div className="overlay">
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label="Tutup dashboard admin dan kembali ke website"
-        title="Tutup Admin dan kembali ke website"
-        style={{
-          position:'fixed', top:16, right:20, zIndex:99999,
-          display:'inline-flex', alignItems:'center', justifyContent:'center', gap:8,
-          minHeight:42, padding:'9px 15px', border:'1px solid #d8cbc2',
-          borderRadius:4, background:'#fffaf5', color:'#59483f',
-          boxShadow:'0 3px 14px rgba(45,32,26,.18)', cursor:'pointer',
-          fontSize:13, fontWeight:600
-        }}
-      >
-        <X size={17}/> Tutup Admin
-      </button>
       <section className="admin-drawer">
-        <div className="drawer-head">
+        <div className="drawer-head" style={{position:'sticky',top:0,zIndex:100,background:'#fbf8f2',padding:'14px 0 16px',borderBottom:'1px solid #e6ddd4'}}>
+
           <div>
             <p className="eyebrow">NIET FLORIST · CMS</p>
             <h2>Dashboard Admin</h2>
@@ -675,7 +701,15 @@ function AdminPanel({user,onLogout,onClose}) {
             <button className="admin-logout" onClick={onLogout}>
               <LogOut size={15}/> Keluar
             </button>
-            <button className="icon-btn" onClick={onClose}><X/></button>
+            <button
+              type="button"
+              onClick={closeAdminToHome}
+              className="add-btn"
+              style={{display:'inline-flex',alignItems:'center',gap:7,whiteSpace:'nowrap',background:'#59483f',color:'#fffaf5',border:'1px solid #59483f',padding:'10px 14px'}}
+              title="Kembali ke halaman Beranda"
+            >
+              <X size={16}/> Kembali ke Beranda
+            </button>
           </div>
         </div>
 
@@ -824,7 +858,7 @@ function AdminPanel({user,onLogout,onClose}) {
               </div>
             </div>
             <p className="admin-hint">
-              Pilih semua file JPG dari folder hasil ekstrak ZIP. Nama file sudah disiapkan agar sistem mencocokkan foto ke produk berdasarkan nama dan kategori. Produk dengan varian ukuran yang sama akan memakai foto yang sama.
+              Pilih semua file JPG dari folder hasil ekstrak ZIP. Sistem mencocokkan foto berdasarkan nama dan kategori. Jika upload terhenti karena rate limit, pilih kembali semua foto: foto yang sudah terhubung akan dilewati, sedangkan sisanya dicoba ulang otomatis dengan jeda.
             </p>
             <label className="add-btn" style={{display:'inline-flex',cursor:photoBusy?'not-allowed':'pointer',marginTop:12}}>
               <Upload size={16}/>{photoBusy?'Mengupload foto...':'Pilih semua foto (JPG)'}
