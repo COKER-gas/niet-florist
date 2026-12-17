@@ -1,5 +1,6 @@
 
 import React, { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Query } from 'appwrite'
 import {
   Flower2, Search, ShoppingBag, Menu, ArrowUpRight,
@@ -689,15 +690,18 @@ function AdminPanel({user,onLogout,onClose}) {
 
   return (
     <div className="overlay">
-      <button
-        type="button"
-        onClick={closeAdminToHome}
-        title="Kembali ke website"
-        aria-label="Kembali ke website"
-        style={{position:'fixed',top:14,right:22,zIndex:100000,display:'inline-flex',alignItems:'center',gap:8,background:'#59483f',color:'#fffaf5',border:'1px solid #59483f',borderRadius:3,padding:'12px 16px',fontSize:14,fontWeight:600,boxShadow:'0 3px 12px rgba(0,0,0,.18)',cursor:'pointer'}}
-      >
-        <ArrowUpRight size={16}/> Kembali ke Website
-      </button>
+      {createPortal(
+        <button
+          type="button"
+          onClick={closeAdminToHome}
+          title="Kembali ke website"
+          aria-label="Kembali ke website"
+          style={{position:'fixed',top:16,right:20,zIndex:2147483647,display:'inline-flex',alignItems:'center',gap:8,background:'#59483f',color:'#fffaf5',border:'2px solid #fffaf5',borderRadius:4,padding:'13px 18px',fontSize:14,fontWeight:700,boxShadow:'0 4px 18px rgba(0,0,0,.35)',cursor:'pointer',pointerEvents:'auto'}}
+        >
+          <ArrowUpRight size={16}/> Kembali ke Website
+        </button>,
+        document.body
+      )}
       <section className="admin-drawer">
         <div className="drawer-head" style={{position:'sticky',top:0,zIndex:100,background:'#fbf8f2',padding:'14px 0 16px',borderBottom:'1px solid #e6ddd4'}}>
 
