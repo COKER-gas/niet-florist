@@ -7,12 +7,13 @@ import {
   RefreshCw, Package, Upload
 } from 'lucide-react'
 import {
-  account, tablesDB, DATABASE_ID, ADMIN_USER_ID, ID
+  account, tablesDB, storage, DATABASE_ID, ADMIN_USER_ID, ID
 } from './lib/appwrite'
 
 const WA = '6287821201690'
 const TABLE_ID = '6b23e6100025fb240297'
 const CONTENT_TABLE_ID = 'konten_website'
+const BUCKET_ID = 'produk-foto'
 
 const DEFAULT_CONTENT = {
   announcement: 'A LITTLE FLOWER, A LOT OF MEANING  ✿  MADE WITH LOVE SINCE 2023',
@@ -119,6 +120,20 @@ function normalizeSize(value) {
   if (['G','GIANT'].includes(compact)) return 'G'
   if (['MINI'].includes(compact)) return 'MINI'
   return raw || '-'
+}
+
+function slugifyProductName(value) {
+  return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')
+}
+
+function getProductPhotoUrl(fileId) {
+  if (!fileId) return ''
+  try {
+    return storage.getFileView({bucketId:BUCKET_ID,fileId}).toString()
+  } catch (e) {
+    return ''
+  }
 }
 
 function productIdentity(product) {
@@ -284,6 +299,9 @@ function AdminPanel({user,onLogout,onClose}) {
   const [contentRows,setContentRows] = useState([])
   const [contentBusy,setContentBusy] = useState(false)
   const [contentMessage,setContentMessage] = useState('')
+  const [photoBusy,setPhotoBusy] = useState(false)
+  const [photoMessage,setPhotoMessage] = useState('')
+  const [photoProgress,setPhotoProgress] = useState(0)
 
   async function load() {
     setBusy(true)
@@ -421,6 +439,81 @@ function AdminPanel({user,onLogout,onClose}) {
     }
   }
 
+  async function handlePhotoBulkUpload(e) {
+    const files = Array.from(e.target.files || [])
+    if (!files.length) return
+    const confirmed = window.confirm(
+      `Upload ${files.length} foto produk ke Appwrite dan cocokkan otomatis berdasarkan nama + kategori? Foto lama untuk produk yang sama akan diganti.`
+    )
+    if (!confirmed) { e.target.value=''; return }
+
+    setPhotoBusy(true)
+    setPhotoProgress(0)
+    setPhotoMessage('Menyiapkan foto dan mencocokkan produk...')
+    const categoryByPrefix = {
+      artificial:'Artificial Flowers',
+      fresh:'Fresh Flowers',
+      'vase-box':'Flowers Vase & Box'
+    }
+    let uploaded=0, linked=0, skipped=0
+    const failed=[]
+
+    try {
+      const currentRows = await listAllProductRows()
+      for (let i=0;i<files.length;i++) {
+        const file=files[i]
+        const match=file.name.match(/^(artificial|fresh|vase-box)__([a-z0-9-]+)__p\d+__\d+\.jpe?g$/i)
+        if (!match) {
+          skipped++
+          setPhotoProgress(Math.round(((i+1)/files.length)*100))
+          continue
+        }
+        const category=categoryByPrefix[match[1].toLowerCase()]
+        const productSlug=match[2].toLowerCase()
+        const targets=currentRows.filter(row =>
+          slugifyProductName(row.nama ?? row.Nama)===productSlug &&
+          normalizeText(row.kategori ?? row.Kategori)===normalizeText(category)
+        )
+        if (!targets.length) {
+          skipped++
+          setPhotoProgress(Math.round(((i+1)/files.length)*100))
+          continue
+        }
+
+        try {
+          const uploadedFile=await storage.createFile({
+            bucketId:BUCKET_ID,
+            fileId:ID.unique(),
+            file
+          })
+          uploaded++
+          for (const row of targets) {
+            await tablesDB.updateRow({
+              databaseId:DATABASE_ID,
+              tableId:TABLE_ID,
+              rowId:row.$id,
+              data:{foto:uploadedFile.$id}
+            })
+            row.foto=uploadedFile.$id
+            linked++
+          }
+        } catch(err) {
+          failed.push(`${file.name}: ${err?.message || 'gagal upload/link'}`)
+        }
+        setPhotoProgress(Math.round(((i+1)/files.length)*100))
+        setPhotoMessage(`Memproses ${i+1}/${files.length} foto · ${uploaded} terupload · ${linked} produk terhubung`)
+      }
+      setRows(currentRows)
+      setPhotoMessage(`Selesai! ${uploaded} file foto diupload, ${linked} baris produk terhubung, ${skipped} file tidak cocok dilewati, ${failed.length} gagal.` +
+        (failed.length ? ` Detail: ${failed.slice(0,5).join(' | ')}` : ''))
+    } catch(err) {
+      setPhotoMessage(`Upload foto gagal: ${err?.message || 'Periksa Storage Bucket dan permission.'}`)
+    } finally {
+      setPhotoBusy(false)
+      e.target.value=''
+    }
+  }
+
   async function toggleProduct(row) {
     const nextActive = !Boolean(row.aktif)
     setBusy(true)
@@ -555,6 +648,22 @@ function AdminPanel({user,onLogout,onClose}) {
 
   return (
     <div className="overlay">
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Tutup dashboard admin dan kembali ke website"
+        title="Tutup Admin dan kembali ke website"
+        style={{
+          position:'fixed', top:16, right:20, zIndex:99999,
+          display:'inline-flex', alignItems:'center', justifyContent:'center', gap:8,
+          minHeight:42, padding:'9px 15px', border:'1px solid #d8cbc2',
+          borderRadius:4, background:'#fffaf5', color:'#59483f',
+          boxShadow:'0 3px 14px rgba(45,32,26,.18)', cursor:'pointer',
+          fontSize:13, fontWeight:600
+        }}
+      >
+        <X size={17}/> Tutup Admin
+      </button>
       <section className="admin-drawer">
         <div className="drawer-head">
           <div>
@@ -573,6 +682,7 @@ function AdminPanel({user,onLogout,onClose}) {
         <div className="admin-toolbar" style={{justifyContent:'flex-start',gap:8,flexWrap:'wrap',marginTop:18}}>
           {[
             ['produk','Produk'],
+            ['foto','Foto Produk'],
             ['beranda','Beranda'],
             ['katalog','Katalog'],
             ['cerita','Cerita Kami'],
@@ -705,7 +815,36 @@ function AdminPanel({user,onLogout,onClose}) {
           langsung ke database Niet Florist. Duplikat hanya dilewati jika
           nama, ukuran, harga, dan kategori sama.
         </p>
-        </> : (
+        </> : adminTab==='foto' ? (
+          <div className="admin-content-editor" style={{paddingBottom:28}}>
+            <div className="section-head" style={{marginTop:24}}>
+              <div>
+                <p className="eyebrow">NIET FLORIST · STORAGE</p>
+                <h3>Upload Foto Produk</h3>
+              </div>
+            </div>
+            <p className="admin-hint">
+              Pilih semua file JPG dari folder hasil ekstrak ZIP. Nama file sudah disiapkan agar sistem mencocokkan foto ke produk berdasarkan nama dan kategori. Produk dengan varian ukuran yang sama akan memakai foto yang sama.
+            </p>
+            <label className="add-btn" style={{display:'inline-flex',cursor:photoBusy?'not-allowed':'pointer',marginTop:12}}>
+              <Upload size={16}/>{photoBusy?'Mengupload foto...':'Pilih semua foto (JPG)'}
+              <input type="file" accept="image/jpeg,.jpg,.jpeg" multiple disabled={photoBusy}
+                onChange={handlePhotoBulkUpload} style={{display:'none'}}/>
+            </label>
+            {photoMessage && <div className="admin-hint" style={{whiteSpace:'pre-wrap',marginTop:16}}>
+              {photoMessage}
+              {(photoBusy || photoProgress>0) && <div style={{height:7,background:'#e8ddd7',borderRadius:10,marginTop:10,overflow:'hidden'}}>
+                <div style={{width:`${photoProgress}%`,height:'100%',background:'#aa8176',transition:'width .2s'}}/>
+              </div>}
+            </div>}
+            <div className="admin-stat" style={{marginTop:18}}>
+              <Package/><div><b>{rows.filter(r=>Boolean(r.foto)).length}</b><small>Baris produk sudah memiliki ID foto</small></div>
+            </div>
+            <p className="admin-hint">
+              Jika muncul error bucket tidak ditemukan, buat Storage Bucket dengan ID <b>produk-foto</b>. Bucket harus mengizinkan Read untuk Any dan Create untuk Users agar foto dapat dilihat publik dan diunggah setelah admin login.
+            </p>
+          </div>
+        ) : (
           <div className="admin-content-editor">
             {(() => {
               const section = CONTENT_SECTIONS[adminTab]
@@ -807,7 +946,7 @@ function App() {
             name:r.nama || r.Nama,
             size:normalizeSize(r.ukuran ?? r.Ukuran ?? r.size ?? r.Size),
             price:r.harga ?? r.Harga ?? r.price,
-            foto:r.foto ?? r.Foto ?? r.photo ?? '',
+            foto:getProductPhotoUrl(r.foto ?? r.Foto ?? r.photo ?? ''),
             tag:'Niet Florist',
             color:'pink'
           }))
@@ -852,7 +991,7 @@ function App() {
 
   const filtered = useMemo(
     ()=>products.filter(p=>
-      (category==='Semua'||normalizeSize(p.size)===category) &&
+      (category==='Semua'||normalizeSize(p.size)===normalizeSize(category)) &&
       String(p.nama || p.name || '').toLowerCase().includes(query.toLowerCase())
     ),
     [query,category,products]
@@ -1017,7 +1156,7 @@ function App() {
             {filtered.map(p=>(
               <article className="product" key={p.name}>
                 <div className="product-image">
-                  {/^https?:\/\//i.test(String(p.foto || ''))
+                  {p.foto
                     ? <img src={p.foto} alt={p.name} loading="lazy" style={{width:'100%',height:'100%',objectFit:'cover'}}/>
                     : <BouquetArt tone={p.color}/>}
                   <button className="heart" aria-label="Favorit">
