@@ -407,7 +407,7 @@ function App() {
   const filtered = useMemo(
     ()=>products.filter(p=>
       (category==='Semua'||p.size===category) &&
-      p.name.toLowerCase().includes(query.toLowerCase())
+      (p.nama || p.name || '').toLowerCase().includes(query.toLowerCase())
     ),
     [query,category,products]
   )
