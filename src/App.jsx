@@ -383,7 +383,7 @@ function AdminPanel({user,onLogout,onClose}) {
         tablesDB.listRows({databaseId:DATABASE_ID,tableId:ORDERS_TABLE_ID,queries:[Query.limit(100)]})
       ])
       const paidRows=(paidResult.rows||[]).map(row=>({...row,__sourceTable:'payment_orders'}))
-      const paidPhones=new Set(paidRows.map(row=>String(row.whatsapp||'').replace(/\D/g,'').replace(/^0/,'62'))).filter(Boolean)
+      const paidPhones=new Set(paidRows.map(row=>String(row.whatsapp||'').replace(/\D/g,'').replace(/^0/,'62')).filter(Boolean))
       const consultRows=(consultResult.rows||[]).filter(row=>!paidPhones.has(String(row.whatsapp||'').replace(/\D/g,'').replace(/^0/,'62'))).map(row=>({
         ...row,__sourceTable:ORDERS_TABLE_ID,
         nama_pemesan:row.nama_pelanggan, total_pembayaran:Number(row.total||0),
@@ -2023,96 +2023,73 @@ function App() {
 
   async function waOrder() {
     if (!cart.length) return
-    setCheckoutError('')
-    setCheckoutOpen(true)
-  }
 
-  async function submitCheckout(e) {
-    e.preventDefault()
-    if (!checkoutForm.nama.trim() || !checkoutForm.telepon.trim() || !checkoutForm.tanggalPengiriman) {
-      setCheckoutError('Nama, nomor WhatsApp, dan tanggal pengiriman wajib diisi.')
-      return
-    }
-    const customerPhone = checkoutForm.telepon.replace(/\D/g,'')
-    if (customerPhone.length < 9) {
-      setCheckoutError('Nomor WhatsApp tampaknya belum valid. Periksa kembali nomor yang dimasukkan.')
-      return
-    }
-
-    setCheckoutBusy(true)
-    setCheckoutError('')
-    const baseItemLines = cart.map((x,i) =>
-      `${i+1}. ${x.name} (Ukuran ${x.size}) x${x.qty} — ${money(x.price*x.qty)}`
-    ).join('\n')
-    const extraPrice = ({
-      'Boneka Wisuda':55000,
-      'Silverqueen 58gr':25000,
-      'Silverqueen 25gr':20000,
-      'Dairy Milk 62gr':25000,
-      'Holder Besi':5000,
-      'Holder Plastik':4000
-    }[checkoutForm.addItem] || 0)
-    const greetingPrice = checkoutForm.greeting==='Pakai' ? 5000 : 0
-    const extraLines = [
-      checkoutForm.addItem!=='Tidak Pakai'
-        ? `Add Items: ${checkoutForm.addItem} — ${money(extraPrice)}`
-        : 'Add Items: Tidak ada',
-      checkoutForm.greeting==='Pakai'
-        ? `Greeting Card: Pakai — ${money(greetingPrice)}\nDear: ${checkoutForm.dear || '-'}\nPesan: ${checkoutForm.isiPesan || '-'}\nFrom: ${checkoutForm.from || '-'}`
-        : 'Greeting Card: Tidak pakai'
-    ].join('\n')
+    const consultationNo = `NF-K-${Date.now()}`
+    const itemLines = cart.map((item, index) => {
+      const qtyText = Number(item.qty || 1) > 1 ? `\nJumlah: ${item.qty}` : ''
+      return `${index + 1}. ${item.name}\nUkuran: ${item.size}\nHarga: ${money(Number(item.price || 0))}${qtyText}`
+    }).join('\n\n')
 
     const message = [
       'Halo Niet Florist! 🌷',
       '',
-      'Saya ingin mengajukan pesanan dengan detail berikut:',
+      'Saya tertarik dengan produk berikut:',
       '',
-      '*DATA PEMESAN*',
-      `Nama: ${checkoutForm.nama.trim()}`,
-      `WhatsApp: ${checkoutForm.telepon.trim()}`,
-      `Alamat / detail pengiriman: ${checkoutForm.alamat.trim() || '-'}`,
+      itemLines,
       '',
-      '*DETAIL PESANAN*',
-      baseItemLines || '-',
-      extraLines,
+      'Saya ingin konsultasi terlebih dahulu mengenai ketersediaan produk, pilihan bunga, dan jadwal pemesanan.',
       '',
-      '*JADWAL & PENGIRIMAN*',
-      `Tanggal pengiriman: ${checkoutForm.tanggalPengiriman}`,
-      `Ekspektasi waktu: ${checkoutForm.waktuPengiriman || 'Fleksibel / mengikuti antrean'}`,
-      `Opsi pengiriman: ${checkoutForm.opsiPengiriman}`,
-      `Catatan tambahan: ${checkoutForm.catatan.trim() || '-'}`,
-      '',
-      `Estimasi harga produk: ${money(total)}`,
-      '(Belum termasuk ongkir dan masih menunggu konfirmasi ketersediaan dari Niet Florist.)',
-      '',
-      'Mohon konfirmasi ketersediaan bunga/bahan, detail pesanan, dan total akhir melalui WhatsApp ini. Terima kasih! 💐'
+      'Terima kasih! 💙'
     ].join('\n')
 
     const waUrl = `https://wa.me/${WA}?text=${encodeURIComponent(message)}`
+    // Open the WhatsApp tab synchronously so browser popup blockers do not stop it.
+    const waWindow = window.open('about:blank', '_blank')
+
     try {
-      const consultationNo=`NF-K-${Date.now()}`
-      const consultationItems=cart.map(item=>({jenis_produk:'produk',nama_produk:item.name,ukuran:item.size,jumlah:Number(item.qty||1),harga_estimasi:Number(item.price||0)}))
-      if(checkoutForm.addItem!=='Tidak Pakai') consultationItems.push({jenis_produk:'add_item',nama_produk:checkoutForm.addItem,jumlah:1})
-      if(checkoutForm.greeting==='Pakai') consultationItems.push({jenis_produk:'greeting_card',nama_produk:'Greeting Card',jumlah:1,dear:checkoutForm.dear||'',isi:checkoutForm.isiPesan||'',from:checkoutForm.from||''})
-      await tablesDB.createRow({databaseId:DATABASE_ID,tableId:ORDERS_TABLE_ID,rowId:ID.unique(),data:{
-        nomor_pesanan:consultationNo,nama_pelanggan:checkoutForm.nama.trim(),whatsapp:checkoutForm.telepon.trim(),
-        items:JSON.stringify(consultationItems),total:Math.round(total),status:'Konsultasi',alamat:(checkoutForm.alamat.trim()||'-').slice(0,500),
-        catatan:[checkoutForm.catatan.trim(),`Tanggal pengiriman: ${checkoutForm.tanggalPengiriman}`,`Waktu: ${checkoutForm.waktuPengiriman||'-'}`,`Pengiriman: ${checkoutForm.opsiPengiriman}`].filter(Boolean).join(' | ').slice(0,1000),
-        tanggal_pesanan:new Date().toISOString()
-      }})
-      window.open(waUrl, '_blank', 'noopener,noreferrer')
+      const consultationItems = cart.map(item => ({
+        jenis_produk: 'produk',
+        nama_produk: item.name,
+        ukuran: item.size,
+        jumlah: Number(item.qty || 1),
+        harga_estimasi: Number(item.price || 0)
+      }))
+
+      const itemsJson = JSON.stringify(consultationItems)
+      if (itemsJson.length > 2000) {
+        if (waWindow && !waWindow.closed) waWindow.close()
+        alert('Detail keranjang terlalu panjang untuk disimpan. Kurangi jumlah/variasi produk lalu coba lagi.')
+        return
+      }
+
+      await tablesDB.createRow({
+        databaseId: DATABASE_ID,
+        tableId: ORDERS_TABLE_ID,
+        rowId: ID.unique(),
+        data: {
+          nomor_pesanan: consultationNo,
+          nama_pelanggan: customerUser?.name || 'Menunggu konfirmasi via WhatsApp',
+          whatsapp: 'Belum diisi',
+          items: itemsJson,
+          total: Math.round(cart.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.qty || 1), 0)),
+          status: 'Konsultasi',
+          alamat: '-',
+          catatan: 'Pengajuan konsultasi dari keranjang. Detail kontak dan pengiriman akan dikonfirmasi melalui WhatsApp.',
+          tanggal_pesanan: new Date().toISOString()
+        }
+      })
+
       setCart([])
       setShowCart(false)
-      setCheckoutOpen(false)
-      setCheckoutForm({
-        nama:'',telepon:'',alamat:'',catatan:'',tanggalPengiriman:'',
-        waktuPengiriman:'',opsiPengiriman:'Gosend Instant',greeting:'Tidak Pakai',
-        dear:'',isiPesan:'',from:'',addItem:'Tidak Pakai'
-      })
-    } catch(err) {
-      setCheckoutError('WhatsApp belum dapat dibuka. Coba lagi atau hubungi Niet Florist melalui tombol WhatsApp.')
-    } finally {
-      setCheckoutBusy(false)
+      if (waWindow) {
+        waWindow.location.href = waUrl
+      } else {
+        window.location.href = waUrl
+      }
+    } catch (err) {
+      if (waWindow && !waWindow.closed) waWindow.close()
+      console.error('Gagal menyimpan pengajuan konsultasi:', err)
+      alert('Pengajuan belum tersimpan. Coba lagi, atau hubungi Niet Florist melalui WhatsApp.')
     }
   }
 
@@ -2448,41 +2425,11 @@ function App() {
                   <b>{money(total)}</b>
                 </div>
                 <button className="primary-btn full" onClick={waOrder}>
-                  Ajukan Pesanan <ArrowUpRight size={17}/>
+                  Konsultasi via WhatsApp <ArrowUpRight size={17}/>
                 </button>
               </>
             )}
           </aside>
-        </div>
-      )}
-
-      {checkoutOpen&&(
-        <div className="overlay" onClick={()=>!checkoutBusy&&setCheckoutOpen(false)} style={{zIndex:20000}}>
-          <form className="admin-modal" onSubmit={submitCheckout} onClick={e=>e.stopPropagation()} style={{position:'relative',maxWidth:540,width:'min(94vw,540px)',padding:28,maxHeight:'90vh',overflowY:'auto'}}>
-            <button type="button" className="close-modal" onClick={()=>setCheckoutOpen(false)} disabled={checkoutBusy} aria-label="Tutup checkout"><X/></button>
-            <p className="eyebrow">NIET FLORIST · AJUKAN PESANAN</p>
-            <h2 style={{marginTop:8}}>Tahap 1 · Form Pengajuan</h2>
-            <p className="admin-hint">Isi detail pesanan terlebih dahulu. Admin akan mengecek ketersediaan bunga dan bahan, lalu menghubungi Anda melalui WhatsApp untuk finalisasi produk, harga, dan pembayaran. <b>Belum perlu membayar sekarang.</b></p>
-            <label className="cms-field" style={{display:'block',marginTop:14}}><span>Atas nama pemesanan *</span><input required value={checkoutForm.nama} onChange={e=>setCheckoutForm(v=>({...v,nama:e.target.value}))}/></label>
-            <label className="cms-field" style={{display:'block',marginTop:12}}><span>Nomor WhatsApp *</span><input required type="tel" placeholder="08xxxxxxxxxx / 628xxxxxxxxxx" value={checkoutForm.telepon} onChange={e=>setCheckoutForm(v=>({...v,telepon:e.target.value}))}/></label>
-            <label className="cms-field" style={{display:'block',marginTop:12}}><span>Alamat / detail pengiriman</span><textarea rows={2} value={checkoutForm.alamat} onChange={e=>setCheckoutForm(v=>({...v,alamat:e.target.value}))}/></label>
-            <label className="cms-field" style={{display:'block',marginTop:12}}><span>Tanggal pengiriman *</span><input required type="date" min={new Date().toISOString().slice(0,10)} value={checkoutForm.tanggalPengiriman} onChange={e=>setCheckoutForm(v=>({...v,tanggalPengiriman:e.target.value}))}/></label>
-            <label className="cms-field" style={{display:'block',marginTop:12}}><span>Ekspektasi waktu pengiriman</span><input type="time" value={checkoutForm.waktuPengiriman} onChange={e=>setCheckoutForm(v=>({...v,waktuPengiriman:e.target.value}))}/><small>Untuk pesanan sameday, waktu mengikuti antrean pesanan.</small></label>
-            <label className="cms-field" style={{display:'block',marginTop:12}}><span>Opsi pengiriman *</span><select required value={checkoutForm.opsiPengiriman} onChange={e=>setCheckoutForm(v=>({...v,opsiPengiriman:e.target.value}))}><option>Gosend Instant</option><option>Gosend Sameday</option><option>Self Pick Up</option><option>Other</option></select></label>
-            <label className="cms-field" style={{display:'block',marginTop:12}}><span>Greeting card *</span><select value={checkoutForm.greeting} onChange={e=>setCheckoutForm(v=>({...v,greeting:e.target.value}))}><option>Tidak Pakai</option><option>Pakai</option></select></label>
-            {checkoutForm.greeting==='Pakai'&&<div style={{padding:12,background:'#faf5ef',marginTop:10}}>
-              <label className="cms-field" style={{display:'block'}}><span>Dear</span><input value={checkoutForm.dear} onChange={e=>setCheckoutForm(v=>({...v,dear:e.target.value}))}/></label>
-              <label className="cms-field" style={{display:'block',marginTop:10}}><span>Isi pesan (maksimal 5 baris)</span><textarea rows={3} value={checkoutForm.isiPesan} onChange={e=>setCheckoutForm(v=>({...v,isiPesan:e.target.value}))}/></label>
-              <label className="cms-field" style={{display:'block',marginTop:10}}><span>From</span><input value={checkoutForm.from} onChange={e=>setCheckoutForm(v=>({...v,from:e.target.value}))}/></label>
-              <small>Greeting card dikenakan biaya Rp5.000.</small>
-            </div>}
-            <label className="cms-field" style={{display:'block',marginTop:12}}><span>Add Items</span><select value={checkoutForm.addItem} onChange={e=>setCheckoutForm(v=>({...v,addItem:e.target.value}))}><option>Tidak Pakai</option><option>Boneka Wisuda</option><option>Silverqueen 58gr</option><option>Silverqueen 25gr</option><option>Dairy Milk 62gr</option><option>Holder Besi</option><option>Holder Plastik</option></select><small>Tambahan akan dimasukkan ke estimasi dan dikonfirmasi admin.</small></label>
-            <label className="cms-field" style={{display:'block',marginTop:12}}><span>Catatan / notes tambahan</span><textarea rows={3} value={checkoutForm.catatan} onChange={e=>setCheckoutForm(v=>({...v,catatan:e.target.value}))}/></label>
-            <div style={{background:'#f4ece6',padding:14,marginTop:16,borderRadius:4,display:'flex',justifyContent:'space-between'}}><b>Estimasi pesanan</b><b>{money(total)}</b></div>
-            <p className="admin-hint">Estimasi belum termasuk ongkir dan dapat berubah setelah admin mengecek ketersediaan serta kebutuhan bahan.</p>
-            {checkoutError&&<p className="error-text" style={{whiteSpace:'pre-wrap'}}>{checkoutError}</p>}
-            <button className="primary-btn full" type="submit" disabled={checkoutBusy} style={{marginTop:16}}>{checkoutBusy?'Mengirim pengajuan...':'Kirim Pengajuan Pesanan'} <ArrowUpRight size={16}/></button>
-          </form>
         </div>
       )}
 
