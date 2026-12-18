@@ -1319,19 +1319,38 @@ function PaymentOrderPage() {
       }
       const order=await tablesDB.createRow({databaseId:DATABASE_ID,tableId:'payment_orders',rowId:ID.unique(),data:payload})
       const orderNo=order.$id
+      const itemLines=itemData.map((item,index)=>[
+        `${index+1}. ${item.nama_produk}`,
+        `   Jenis: ${item.jenis_bunga} | Ukuran: ${item.ukuran || '-'}`,
+        `   Jumlah: ${item.jumlah}`
+      ].join('\n'))
+      const extraLines=Object.entries(extras).filter(([,qty])=>Number(qty)>0).map(([name,qty])=>
+        `- ${name}: ${qty} pcs`
+      )
       const message=[
         'Halo Niet Florist! 🌷','',
         '*PAYMENT & ORDER DETAILS*',
         `Nomor transaksi: ${orderNo}`,
         `Nama: ${form.nama}`,
         `WhatsApp: ${form.whatsapp}`,
-        `Total pembayaran: ${moneyFmt(total)}`,
+        `Alamat: ${form.alamat}`,
+        '',
+        '*DETAIL PESANAN*',
+        ...itemLines,
+        ...(extraLines.length?['','*ADD ITEMS*',...extraLines]:[]),
+        ...(greeting?['','*GREETING CARD*',`Dear: ${form.dear || '-'}`,`Pesan: ${form.isi || '-'}`,`From: ${form.from || '-'}`]:[]),
+        '',
+        `Total produk: ${moneyFmt(productTotal)}`,
+        `Total add items: ${moneyFmt(extrasTotal)}`,
+        `Greeting card: ${moneyFmt(greetingTotal)}`,
+        `*TOTAL PEMBAYARAN: ${moneyFmt(total)}*`,
         `Metode pembayaran: ${form.metodeBayar}`,
         `Tanggal pengiriman: ${form.tanggal}`,
         `Waktu: ${payload.waktu_pengiriman}`,
         `Pengiriman: ${form.metode}`,
+        `Catatan: ${form.catatan.trim() || '-'}`,
         '',
-        'Data pesanan dan bukti pembayaran akan saya kirimkan melalui WhatsApp ini.',
+        'Bukti pembayaran saya lampirkan pada pesan ini.',
         'Terima kasih!'
       ].join('\n')
       const shareData={files:[proof],title:'Bukti Pembayaran Niet Florist',text:message}
@@ -1373,7 +1392,7 @@ function PaymentOrderPage() {
           <label>Jenis produk<select style={inputStyle} value={r.type} onChange={e=>updateRow(i,{type:e.target.value,product:'',price:0})}><option value="catalog">Produk katalog</option><option value="custom">Custom Product</option></select></label>
           <label>Ukuran<select style={inputStyle} value={r.size} onChange={e=>updateRow(i,{size:e.target.value})}><option>S</option><option>M</option><option>L</option><option>XL</option><option>Custom</option></select></label>
           {r.size==='Custom'&&<label>Detail ukuran<input style={inputStyle} value={r.customSize} onChange={e=>updateRow(i,{customSize:e.target.value})}/></label>}
-          {r.type==='catalog'?<><label>Cari produk katalog<input type="search" style={inputStyle} value={catalogSearches[i]||''} onChange={e=>setCatalogSearches(old=>({...old,[i]:e.target.value}))} placeholder="Ketik nama produk / keyword..."/></label><label>Produk katalog<select required style={inputStyle} value={r.product} onChange={e=>{const p=products.find(x=>x.nama===e.target.value);updateRow(i,{product:e.target.value,price:Number(p?.harga||0)})}}><option value="">Pilih produk</option>{products.filter(p=>(String(p.kategori||'').toLowerCase().includes(r.flower==='Fresh Flower'?'fresh':'artificial') || !p.kategori) && String(p.nama||'').toLowerCase().includes((catalogSearches[i]||'').trim().toLowerCase())).map(p=><option key={p.$id} value={p.nama}>{p.nama} — {moneyFmt(p.harga)}</option>)}</select></label></>:<><label>Nama / deskripsi custom<input required style={inputStyle} value={r.customName} onChange={e=>updateRow(i,{customName:e.target.value})}/></label><label>Harga sesuai kesepakatan admin (Rp)<input required type="text" inputMode="numeric" style={inputStyle} value={r.price?Number(r.price).toLocaleString('id-ID'):''} onChange={e=>{const digits=e.target.value.replace(/\D/g,'');updateRow(i,{price:digits?Number(digits):0})}} placeholder="Contoh: 500.000"/></label></>}
+          {r.type==='catalog'?<><label>Produk katalog (cari nama / keyword)<input required type="search" list={`catalog-options-${i}`} style={inputStyle} value={catalogSearches[i]??r.product} onChange={e=>{const value=e.target.value;setCatalogSearches(old=>({...old,[i]:value}));const p=products.find(x=>String(x.nama||'').toLowerCase()===value.trim().toLowerCase());if(p)updateRow(i,{product:p.nama,price:Number(p.harga||0)});else updateRow(i,{product:'',price:0})}} placeholder="Ketik untuk mencari lalu pilih produk..."/><datalist id={`catalog-options-${i}`}>{products.filter(p=>(String(p.kategori||'').toLowerCase().includes(r.flower==='Fresh Flower'?'fresh':'artificial') || !p.kategori) && String(p.nama||'').toLowerCase().includes((catalogSearches[i]||'').trim().toLowerCase())).map(p=><option key={p.$id} value={p.nama}>{moneyFmt(p.harga)}</option>)}</datalist></label>{r.product&&<small>Harga katalog: <b>{moneyFmt(r.price)}</b></small>}</>:<><label>Nama / deskripsi custom<input required style={inputStyle} value={r.customName} onChange={e=>updateRow(i,{customName:e.target.value})}/></label><label>Harga sesuai kesepakatan admin (Rp)<input required type="text" inputMode="numeric" style={inputStyle} value={r.price?Number(r.price).toLocaleString('id-ID'):''} onChange={e=>{const digits=e.target.value.replace(/\D/g,'');updateRow(i,{price:digits?Number(digits):0})}} placeholder="Contoh: 500.000"/></label></>}
           <label>Jumlah <div style={{display:'flex',alignItems:'center',gap:12}}><button type="button" onClick={()=>updateRow(i,{qty:Math.max(1,r.qty-1)})}>−</button><b>{r.qty}</b><button type="button" onClick={()=>updateRow(i,{qty:r.qty+1})}>+</button></div></label>
           <b>Subtotal: {moneyFmt(r.price*r.qty)}</b>
         </div>)}
