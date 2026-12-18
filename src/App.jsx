@@ -368,6 +368,8 @@ function AdminPanel({user,onLogout,onClose}) {
   const [ordersBusy,setOrdersBusy] = useState(false)
   const [ordersError,setOrdersError] = useState('')
   const [ordersSearch,setOrdersSearch] = useState('')
+  const [ordersDateFrom,setOrdersDateFrom] = useState('')
+  const [ordersDateTo,setOrdersDateTo] = useState('')
   const [ordersStatus,setOrdersStatus] = useState('semua')
   const [savingOrderId,setSavingOrderId] = useState('')
   const [expandedOrderId,setExpandedOrderId] = useState('')
@@ -971,103 +973,96 @@ function AdminPanel({user,onLogout,onClose}) {
     onClose()
   }
 
+  const navItems=[
+    ['beranda','⌂','Beranda CMS'],['produk','▣','Kelola Produk'],['pesanan','🛒','Pesanan'],
+    ['katalog','▤','Katalog'],['cerita','▧','Cerita Kami'],['kontak','✉','Kontak'],['navigasi','☷','Menu Header']
+  ]
+  const selectedOrder=paymentOrders.find(order=>order.$id===expandedOrderId)
+  const orderItems=order=>{try{return JSON.parse(order?.items||'[]')}catch{return []}}
+  const orderGreeting=order=>{try{return order?.greeting_card?JSON.parse(order.greeting_card):null}catch{return null}}
+  const totalProductUnits=paymentOrders.reduce((sum,o)=>sum+orderItems(o).filter(i=>i.jenis_produk!=='add_item').reduce((n,i)=>n+Number(i.jumlah||0),0),0)
+  const totalAddonUnits=paymentOrders.reduce((sum,o)=>sum+orderItems(o).filter(i=>i.jenis_produk==='add_item').reduce((n,i)=>n+Number(i.jumlah||0),0),0)
+  const totalRevenue=paymentOrders.reduce((sum,o)=>sum+Number(o.total_pembayaran||0),0)
+  const filteredOrders=paymentOrders.filter(o=>{
+    const hay=[o.$id,o.nama_pemesan,o.whatsapp].join(' ').toLowerCase()
+    const created=o.$createdAt?new Date(o.$createdAt):null
+    const fromOk=!ordersDateFrom||(created&&created>=new Date(ordersDateFrom+'T00:00:00'))
+    const toOk=!ordersDateTo||(created&&created<=new Date(ordersDateTo+'T23:59:59'))
+    return (!ordersSearch||hay.includes(ordersSearch.toLowerCase()))&&fromOk&&toOk
+  })
+  const openWhatsApp=order=>`https://wa.me/${String(order?.whatsapp||'').replace(/\D/g,'').replace(/^0/,'62')}`
+
   return (
-    <div className="overlay" style={{position:'fixed',inset:0,zIndex:3000,width:'100vw',height:'100dvh',minHeight:'100vh',overflowY:'auto',overflowX:'hidden',background:'#fbf8f2',display:'block',padding:0,margin:0}}>
-      <section className="admin-drawer" style={{position:'relative',width:'100%',maxWidth:'none',minWidth:0,minHeight:'100vh',height:'auto',maxHeight:'none',margin:0,borderRadius:0,boxSizing:'border-box',padding:'clamp(16px, 3vw, 40px)',overflow:'visible',background:'#fbf8f2',boxShadow:'none'}}>
-        <div className="drawer-head" style={{position:'sticky',top:0,zIndex:100,background:'#fbf8f2',padding:'14px 0 16px',borderBottom:'1px solid #e6ddd4'}}>
-          <div style={{minWidth:0}}>
-            <p className="eyebrow">NIET FLORIST · CMS</p>
-            <h2>Dashboard Admin</h2>
-            <small style={{display:'block',marginTop:5}}>Login sebagai {user.name||user.email}</small>
-            <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap',width:'100%',marginTop:12}}>
-              <button
-                type="button"
-                onClick={closeAdminToHome}
-                title="Kembali ke beranda website"
-                aria-label="Kembali ke beranda website"
-                style={{display:'inline-flex',alignItems:'center',justifyContent:'center',gap:7,minHeight:38,padding:'8px 14px',background:'#59483f',color:'#fffaf5',border:'1px solid #59483f',borderRadius:3,fontSize:13,fontWeight:600,cursor:'pointer',whiteSpace:'nowrap'}}
-              >
-                <ArrowLeft size={16}/> Kembali ke Beranda
-              </button>
-              <button
-                type="button"
-                className="admin-logout"
-                onClick={onLogout}
-                title="Logout dari akun admin"
-                aria-label="Logout dari akun admin"
-                style={{display:'inline-flex',alignItems:'center',justifyContent:'center',gap:7,minHeight:38,padding:'8px 14px',marginLeft:'auto',whiteSpace:'nowrap'}}
-              >
-                Logout akun <ArrowRight size={16}/>
-              </button>
-            </div>
-          </div>
+    <div className="overlay" style={{position:'fixed',inset:0,zIndex:3000,width:'100vw',height:'100dvh',minHeight:'100vh',overflow:'hidden',background:'#fbf8f2',display:'flex',flexDirection:'column',padding:0,margin:0}}>
+      <header style={{height:92,flex:'0 0 92px',background:'#fbf8f2',borderBottom:'1px solid #e6ddd4',display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 28px',boxSizing:'border-box'}}>
+        <div style={{display:'flex',alignItems:'center',gap:13}}>
+          <img src={NIET_LOGO} alt="Niet Florist" style={{width:54,height:54,objectFit:'contain',borderRadius:'50%'}}/>
+          <div style={{fontFamily:'Georgia,serif',fontSize:27,color:'#392a25',lineHeight:1}}>niet florist<small style={{display:'block',fontFamily:'inherit',fontSize:9,letterSpacing:2.2,marginTop:7}}>FLOWERS WITH A STORY</small></div>
         </div>
-
-        <div className="admin-toolbar" style={{justifyContent:'flex-start',gap:8,flexWrap:'wrap',marginTop:18}}>
-          {[
-            ['produk','Kelola Produk'],
-            ['pesanan','Pesanan'],
-            ['beranda','Beranda'],
-            ['katalog','Katalog'],
-            ['cerita','Cerita Kami'],
-            ['kontak','Kontak'],
-            ['navigasi','Menu Header']
-          ].map(([key,label])=>(
-            <button
-              key={key}
-              className={adminTab===key?'filter active':'filter'}
-              onClick={()=>{setAdminTab(key);if(key==='pesanan')loadPaymentOrders()}}
-            >
-              {label}
-            </button>
-          ))}
+        <div style={{display:'flex',alignItems:'center',gap:12}}>
+          <span style={{fontSize:13,color:'#6f5b52'}}>Login sebagai {user.name||user.email}</span>
+          <button type="button" onClick={onLogout} className="admin-logout" style={{padding:'10px 16px'}}>Logout <LogOut size={15}/></button>
         </div>
-
-        {adminTab==='pesanan' ? <div className="admin-content-editor" style={{marginTop:18}}>
-          <div className="section-head" style={{alignItems:'center',flexWrap:'wrap'}}>
-            <div><p className="eyebrow">NIET FLORIST · TRANSAKSI</p><h3>Dashboard Pesanan</h3><p className="admin-hint">Lihat detail pesanan pelanggan dan hubungi mereka bila diperlukan.</p></div>
-            <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-              <button className="add-btn" onClick={loadPaymentOrders} disabled={ordersBusy}><RefreshCw size={15}/> Refresh</button>
-              <button className="primary-btn" onClick={exportPaymentOrdersExcel} disabled={!paymentOrders.length}>Export Excel (.xls)</button>
+      </header>
+      <div style={{display:'grid',gridTemplateColumns:'270px minmax(0,1fr)',flex:1,minHeight:0}}>
+        <aside style={{background:'#f8eee7',borderRight:'1px solid #e6ddd4',padding:'22px 14px',display:'flex',flexDirection:'column',gap:9,overflowY:'auto'}}>
+          <div style={{padding:'18px 15px',background:'#f4e5dc',borderRadius:12,marginBottom:12}}>
+            <b style={{fontSize:16}}>Halo, Admin 👋</b>
+            <p style={{fontSize:12,lineHeight:1.5,color:'#705d54',margin:'7px 0 0'}}>Kelola toko Niet Florist dengan mudah.</p>
+          </div>
+          {navItems.map(([key,icon,label])=><button key={key} type="button" onClick={()=>{setAdminTab(key);if(key==='pesanan')loadPaymentOrders();if(['beranda','katalog','cerita','kontak','navigasi'].includes(key)&&!contentRows.length)loadContent()}} style={{display:'flex',alignItems:'center',gap:13,width:'100%',padding:'13px 14px',border:0,borderRadius:8,textAlign:'left',font:'inherit',fontSize:14,cursor:'pointer',background:adminTab===key?'#59483f':'transparent',color:adminTab===key?'#fffaf5':'#493a34',fontWeight:adminTab===key?700:500}}><span style={{fontSize:18,width:22,textAlign:'center'}}>{icon}</span>{label}</button>)}
+          <div style={{marginTop:'auto',display:'grid',gap:8,paddingTop:18,borderTop:'1px solid #e4d5cc'}}>
+            <button type="button" onClick={closeAdminToHome} className="add-btn" style={{justifyContent:'center'}}>← Kembali ke Website</button>
+            <button type="button" onClick={onLogout} className="add-btn" style={{justifyContent:'center'}}>↪ Logout</button>
+          </div>
+        </aside>
+        <main style={{minWidth:0,overflowY:'auto',padding:'26px clamp(18px,2.4vw,42px)',background:'#fbf8f2'}}>
+          {adminTab==='pesanan' ? <div style={{width:'100%',maxWidth:1600,margin:'0 auto'}}>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:16,flexWrap:'wrap',marginBottom:22}}>
+              <div><p className="eyebrow">NIET FLORIST · TRANSAKSI</p><h2 style={{fontFamily:'Georgia,serif',fontSize:34,margin:'4px 0',color:'#392a25'}}>🛒 Kelola Pesanan</h2><p style={{margin:0,color:'#75665e'}}>Lihat detail pesanan pelanggan dan hubungi mereka bila diperlukan.</p></div>
+              <div style={{display:'flex',gap:9,flexWrap:'wrap'}}><button className="add-btn" onClick={loadPaymentOrders} disabled={ordersBusy}><RefreshCw size={15}/> Refresh</button><button className="primary-btn" onClick={exportPaymentOrdersExcel} disabled={!paymentOrders.length}><Upload size={15}/> Export Excel (.xls)</button></div>
             </div>
-          </div>
-          <div style={{display:'grid',gridTemplateColumns:'minmax(240px,520px)',gap:10,margin:'16px 0'}}>
-            <input value={ordersSearch} onChange={e=>setOrdersSearch(e.target.value)} placeholder="Cari nama, nomor transaksi, WhatsApp..." style={{padding:11,border:'1px solid #d9cec7',borderRadius:5,font:'inherit'}}/>
-          </div>
-          {ordersError&&<p style={{color:'#a33',whiteSpace:'pre-wrap'}}>{ordersError}</p>}
-          {ordersBusy?<p className="admin-hint">Memuat pesanan...</p>:(()=>{
-            const filtered=paymentOrders.filter(o=>{
-              const hay=[o.$id,o.nama_pemesan,o.whatsapp].join(' ').toLowerCase()
-              return (!ordersSearch||hay.includes(ordersSearch.toLowerCase()))
-            })
-            return <>
-              <p className="admin-hint">Menampilkan {filtered.length} dari {paymentOrders.length} pesanan terbaru (maks. 100).</p>
-              {!filtered.length?<p className="admin-hint">Belum ada pesanan yang cocok. Klik Refresh untuk memuat data terbaru.</p>:filtered.map(order=>{
-                let items=[]; try{items=JSON.parse(order.items||'[]')}catch{}
-                let greetingData=null; try{greetingData=order.greeting_card?JSON.parse(order.greeting_card):null}catch{}
-                const expanded=expandedOrderId===order.$id
-                return <article key={order.$id} style={{border:'1px solid #e3d8d0',borderRadius:7,padding:15,margin:'12px 0',background:'#fffdf9'}}>
-                  <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
-                    <div><b>{order.nama_pemesan||'Tanpa nama'}</b><div className="admin-hint">{order.$id}</div><small>{order.whatsapp||'-'} · {order.$createdAt?new Date(order.$createdAt).toLocaleString('id-ID'):'-'}</small></div>
-                    <div style={{textAlign:'right'}}><b style={{fontSize:18}}>Rp{Number(order.total_pembayaran||0).toLocaleString('id-ID')}</b></div>
-                  </div>
-                  <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',marginTop:12}}>
-                    <button type="button" className="add-btn" onClick={()=>setExpandedOrderId(expanded? '':order.$id)}>{expanded?'Tutup detail':'Lihat detail'}</button>
-                    <a href={`https://wa.me/${String(order.whatsapp||'').replace(/\D/g,'').replace(/^0/,'62')}`} target="_blank" rel="noreferrer" className="add-btn" style={{textDecoration:'none'}}>Hubungi pelanggan</a>
-                  </div>
-                  {expanded&&<div style={{marginTop:14,paddingTop:12,borderTop:'1px solid #eee2da',lineHeight:1.7}}>
-                    <b>Detail produk</b>{items.length?items.map((it,i)=><div key={i}>• {it.nama_produk||'-'}{it.jenis_produk==='add_item'?' (Add Item)':` — ${it.jenis_bunga||'-'} · Ukuran ${it.ukuran||'-'}`} · {it.jumlah||0} pcs</div>):<div>{order.items||'-'}</div>}
-                    <p><b>Alamat:</b> {order.alamat||'-'}</p><p><b>Pengiriman:</b> {order.metode_pengiriman||'-'} · {order.tanggal_pengiriman?new Date(order.tanggal_pengiriman).toLocaleDateString('id-ID'):'-'} · {order.waktu_pengiriman||'-'}</p>
-                    <p><b>Pembayaran:</b> {order.metode_pembayaran||'-'} · Bukti: {order.bukti_pembayaran||'Tidak tercatat di dashboard; pelanggan mengirim melalui WhatsApp.'}</p>
-                    <p><b>Add items:</b> Rp{Number(order.total_add_items||0).toLocaleString('id-ID')}</p>
-                    {greetingData&&<p><b>Greeting card:</b> Dear {greetingData.dear||'-'} · {greetingData.isi||'-'} · From {greetingData.from||'-'}</p>}
-                    <p><b>Catatan:</b> {order.catatan||'-'}</p>
-                  </div>}
-                </article>
-              })}
-            </>
-          })()}
-        </div> : adminTab==='produk' ? <>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:13,marginBottom:20}}>
+              {[[paymentOrders.length,'Total Pesanan','🛒'],[totalProductUnits,'Total Produk (pcs)','🌷'],[totalAddonUnits,'Total Add-ons (pcs)','🎁'],[money(totalRevenue),'Total Pembayaran','✓']].map(([value,label,icon])=><div key={label} style={{background:'#fffaf6',border:'1px solid #e8ddd5',borderRadius:12,padding:'17px 19px',display:'flex',alignItems:'center',gap:13}}><span style={{fontSize:25}}>{icon}</span><div><b style={{display:'block',fontSize:23,color:'#392a25'}}>{value}</b><span style={{fontSize:12,color:'#76665e'}}>{label}</span></div></div>)}
+            </div>
+            <div style={{display:'grid',gridTemplateColumns:'minmax(220px,1.5fr) minmax(170px,.7fr) minmax(170px,.7fr)',gap:10,marginBottom:17}}>
+              <input value={ordersSearch} onChange={e=>setOrdersSearch(e.target.value)} placeholder="⌕  Cari nama, nomor transaksi, atau WhatsApp..." style={{padding:'12px 14px',border:'1px solid #d9cec7',borderRadius:8,font:'inherit',background:'#fffdf9',minWidth:0}}/>
+              <label style={{display:'flex',alignItems:'center',gap:8,padding:'0 12px',border:'1px solid #d9cec7',borderRadius:8,background:'#fffdf9',fontSize:12,color:'#76665e'}}>Dari <input aria-label="Tanggal awal" type="date" value={ordersDateFrom} onChange={e=>setOrdersDateFrom(e.target.value)} style={{border:0,background:'transparent',font:'inherit',minWidth:0,width:'100%'}}/></label>
+              <label style={{display:'flex',alignItems:'center',gap:8,padding:'0 12px',border:'1px solid #d9cec7',borderRadius:8,background:'#fffdf9',fontSize:12,color:'#76665e'}}>Sampai <input aria-label="Tanggal akhir" type="date" value={ordersDateTo} onChange={e=>setOrdersDateTo(e.target.value)} style={{border:0,background:'transparent',font:'inherit',minWidth:0,width:'100%'}}/></label>
+            </div>
+            {ordersError&&<p style={{color:'#a33',whiteSpace:'pre-wrap'}}>{ordersError}</p>}
+            {ordersBusy?<p className="admin-hint">Memuat pesanan...</p>:<>
+              <div style={{background:'#f2e7df',padding:'13px 16px',borderRadius:'9px 9px 0 0',fontSize:13,color:'#6f5b52'}}>Menampilkan {filteredOrders.length} dari {paymentOrders.length} pesanan terbaru (maks. 100).</div>
+              <div style={{overflowX:'auto',border:'1px solid #e5d9d1',borderRadius:'0 0 10px 10px',background:'#fffdf9'}}>
+                <table style={{width:'100%',borderCollapse:'collapse',minWidth:900,fontSize:13}}>
+                  <thead><tr style={{background:'#f8eee7',textAlign:'left'}}>{['No.','Tanggal','Nomor Transaksi','Nama Pemesan','Total Pembayaran','Aksi'].map(h=><th key={h} style={{padding:'14px 12px',whiteSpace:'nowrap',color:'#493a34'}}>{h}</th>)}</tr></thead>
+                  <tbody>{filteredOrders.map((order,index)=><tr key={order.$id} style={{borderTop:'1px solid #eee4dd'}}>
+                    <td style={{padding:'14px 12px'}}>{index+1}</td>
+                    <td style={{padding:'14px 12px',whiteSpace:'nowrap'}}>{order.$createdAt?new Date(order.$createdAt).toLocaleDateString('id-ID')+' '+new Date(order.$createdAt).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'-'}</td>
+                    <td style={{padding:'14px 12px',fontFamily:'monospace'}}>{order.$id}</td>
+                    <td style={{padding:'14px 12px'}}><b>{order.nama_pemesan||'Tanpa nama'}</b><div style={{color:'#76665e',marginTop:3}}>{order.whatsapp||'-'}</div></td>
+                    <td style={{padding:'14px 12px',fontWeight:700,whiteSpace:'nowrap'}}>{money(order.total_pembayaran)}</td>
+                    <td style={{padding:'14px 12px'}}><div style={{display:'flex',gap:7}}><button className="add-btn" onClick={()=>setExpandedOrderId(order.$id)} style={{padding:'8px 11px'}}>◉ Detail</button><a href={openWhatsApp(order)} target="_blank" rel="noreferrer" className="add-btn" style={{textDecoration:'none',padding:'8px 11px',color:'#287b45'}}>WhatsApp</a></div></td>
+                  </tr>)}</tbody>
+                </table>
+                {!filteredOrders.length&&<p style={{padding:20,color:'#76665e'}}>Belum ada pesanan yang cocok dengan pencarian atau tanggal tersebut.</p>}
+              </div>
+            </>}
+            {selectedOrder&&<div onClick={()=>setExpandedOrderId('')} style={{position:'fixed',inset:0,zIndex:4000,background:'rgba(35,25,21,.55)',display:'flex',alignItems:'center',justifyContent:'center',padding:18}}>
+              <section onClick={e=>e.stopPropagation()} style={{width:'min(900px,96vw)',maxHeight:'90vh',overflowY:'auto',background:'#fffdf9',borderRadius:14,padding:24,boxShadow:'0 18px 60px rgba(0,0,0,.22)'}}>
+                <div style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'flex-start'}}><div><p className="eyebrow">NIET FLORIST · DETAIL TRANSAKSI</p><h3 style={{fontSize:25,margin:'4px 0'}}>{selectedOrder.nama_pemesan||'Tanpa nama'}</h3><small style={{color:'#76665e'}}>{selectedOrder.$id}</small></div><button className="add-btn" onClick={()=>setExpandedOrderId('')}><X size={17}/> Tutup</button></div>
+                <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:12,marginTop:18}}>
+                  {[['WhatsApp',selectedOrder.whatsapp],['Alamat',selectedOrder.alamat],['Tanggal pengiriman',selectedOrder.tanggal_pengiriman?new Date(selectedOrder.tanggal_pengiriman).toLocaleDateString('id-ID'):'-'],['Waktu pengiriman',selectedOrder.waktu_pengiriman],['Metode pengiriman',selectedOrder.metode_pengiriman],['Metode pembayaran',selectedOrder.metode_pembayaran],['Total produk',money(selectedOrder.total_produk)],['Total add-ons',money(selectedOrder.total_add_items)],['Total pembayaran',money(selectedOrder.total_pembayaran)]].map(([label,value])=><div key={label} style={{background:'#f8eee7',borderRadius:8,padding:12}}><small style={{display:'block',color:'#76665e',marginBottom:4}}>{label}</small><b>{value||'-'}</b></div>)}
+                </div>
+                <h4 style={{margin:'20px 0 8px'}}>Detail produk & add-ons</h4>
+                {orderItems(selectedOrder).map((it,i)=><div key={i} style={{padding:'10px 0',borderBottom:'1px solid #eee4dd'}}><b>{it.nama_produk||'-'}</b> · {it.jenis_produk==='add_item'?'Add-on':`${it.jenis_bunga||'-'} · Ukuran ${it.ukuran||'-'}`} · {it.jumlah||0} pcs</div>)}
+                {orderGreeting(selectedOrder)&&<div style={{marginTop:15}}><h4>Greeting Card</h4><p>Dear: {orderGreeting(selectedOrder).dear||'-'}<br/>Pesan: {orderGreeting(selectedOrder).isi||'-'}<br/>From: {orderGreeting(selectedOrder).from||'-'}</p><p>Holder Besi: {orderItems(selectedOrder).some(i=>i.nama_produk==='Holder Besi'&&Number(i.jumlah)>0)?'Ya':'Tidak'}</p></div>}
+                <div style={{marginTop:15}}><h4>Catatan tambahan</h4><p>{selectedOrder.catatan||'-'}</p></div>
+                <div style={{display:'flex',justifyContent:'flex-end',gap:9,marginTop:20}}><a href={openWhatsApp(selectedOrder)} target="_blank" rel="noreferrer" className="primary-btn" style={{textDecoration:'none'}}>Hubungi via WhatsApp</a><button className="add-btn" onClick={()=>setExpandedOrderId('')}>Tutup</button></div>
+              </section>
+            </div>}
+          </div> : adminTab==='produk' ? <>
+
         <div className="admin-toolbar" style={{justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
           <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
             <button className="add-btn" onClick={load} disabled={busy||importing}>
@@ -1340,7 +1335,9 @@ function AdminPanel({user,onLogout,onClose}) {
             })()}
           </div>
         )}
-      </section>
+
+        </main>
+      </div>
     </div>
   )
 }
