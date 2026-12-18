@@ -1865,7 +1865,7 @@ function App() {
     }
   }
 
-  if (window.location.pathname.replace(/\\/$/,'') === '/payment-order') return <PaymentOrderPage />
+  if (window.location.pathname === '/payment-order' || window.location.pathname === '/payment-order/') return <PaymentOrderPage />
 
   return (
     <div className="site">
