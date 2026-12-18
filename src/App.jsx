@@ -360,6 +360,9 @@ function CategoryCatalogManager({ rows, onReload }) {
   const [submenuName, setSubmenuName] = useState('')
   const [photoZipBusy, setPhotoZipBusy] = useState(false)
 
+  const [catalogStructure, setCatalogStructure] = useState([])
+  const [structureLoading, setStructureLoading] = useState(false)
+
   const clean = value => String(value ?? '').trim()
   const slug = value => clean(value).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')
   const parseBool = value => ['true','1','yes','ya','aktif','active'].includes(String(value ?? '').trim().toLowerCase())
