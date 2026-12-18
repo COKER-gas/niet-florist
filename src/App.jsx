@@ -53,7 +53,7 @@ const DEFAULT_CONTENT = {
 }
 
 const sampleProducts = [
-  {name:'Citrus Bloom',size:'M',price:110000,tag:'Best seller',color:'sun'},
+  {name:'Citrus Bloom',category:'Artificial Flowers',size:'M',price:110000,tag:'Best seller',color:'sun'},
   {name:'Lazy Charm',size:'M',price:135000,tag:'Soft & sweet',color:'pink'},
   {name:'Black Ace',size:'M',price:90000,tag:'Minimalist',color:'dark'},
   {name:'Queen’s Gambit',size:'M',price:100000,tag:'Classic',color:'cream'},
@@ -135,6 +135,13 @@ function normalizeSize(value) {
   if (['G','GIANT'].includes(compact)) return 'G'
   if (['MINI'].includes(compact)) return 'MINI'
   return raw || '-'
+}
+
+function normalizeFlowerType(value) {
+  const raw = String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
+  if (raw.includes('fresh')) return 'Fresh Flowers'
+  if (raw.includes('artificial')) return 'Artificial Flowers'
+  return raw ? (raw[0].toUpperCase() + raw.slice(1)) : 'Artificial Flowers'
 }
 
 function slugifyProductName(value) {
@@ -360,9 +367,6 @@ function CategoryCatalogManager({ rows, onReload }) {
   const [submenuName, setSubmenuName] = useState('')
   const [photoZipBusy, setPhotoZipBusy] = useState(false)
 
-  const [catalogStructure, setCatalogStructure] = useState([])
-  const [structureLoading, setStructureLoading] = useState(false)
-
   const clean = value => String(value ?? '').trim()
   const slug = value => clean(value).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')
   const parseBool = value => ['true','1','yes','ya','aktif','active'].includes(String(value ?? '').trim().toLowerCase())
@@ -382,42 +386,9 @@ function CategoryCatalogManager({ rows, onReload }) {
     return all
   }
   const currentProducts = rows || []
-
-  // Struktur menu disimpan sebagai JSON pada tabel konten_website (Key/Value).
-  // Produk tetap disimpan terpisah di tabel produk; struktur kategori tidak membuat duplikasi produk.
-  useEffect(() => {
-    let active = true
-    async function loadCatalogStructure() {
-      setStructureLoading(true)
-      try {
-        const result = await tablesDB.listRows({ databaseId:DATABASE_ID, tableId:CONTENT_TABLE_ID, queries:[Query.limit(100)] })
-        const row = (result.rows || []).find(item => (item.Key ?? item.key) === 'catalog_structure')
-        const parsed = row ? JSON.parse(String(row.Value ?? row.value ?? '[]')) : []
-        if (active) setCatalogStructure(Array.isArray(parsed) ? parsed.filter(item => item && typeof item.name === 'string').map(item => ({ name:clean(item.name), submenus:Array.isArray(item.submenus) ? item.submenus.map(clean).filter(Boolean) : [] })) : [])
-      } catch (error) {
-        if (active) setMessage(`Struktur katalog belum bisa dibaca dari Appwrite: ${error?.message || 'Unknown error'}`)
-      } finally { if (active) setStructureLoading(false) }
-    }
-    loadCatalogStructure()
-    return () => { active = false }
-  }, [])
-
-  const productMenus = [...new Set(currentProducts.map(r=>clean(r.menu_katalog)).filter(Boolean))].sort()
-  const categories = [...new Set([...catalogStructure.map(item=>item.name), ...productMenus])].sort()
-  const submenus = [...new Set([...catalogStructure.flatMap(item=>item.submenus), ...currentProducts.map(r=>clean(r.sub_menu)).filter(Boolean)])].sort()
-  const memberships = currentProducts.filter(r=>r.menu_katalog || r.sub_menu).length
-
-  async function persistCatalogStructure(nextStructure) {
-    const result = await tablesDB.listRows({ databaseId:DATABASE_ID, tableId:CONTENT_TABLE_ID, queries:[Query.limit(100)] })
-    const existing = (result.rows || []).find(item => (item.Key ?? item.key) === 'catalog_structure')
-    const value = JSON.stringify(nextStructure)
-    if (existing) {
-      await tablesDB.updateRow({ databaseId:DATABASE_ID, tableId:CONTENT_TABLE_ID, rowId:existing.$id, data:{ Value:value } })
-    } else {
-      await tablesDB.createRow({ databaseId:DATABASE_ID, tableId:CONTENT_TABLE_ID, rowId:ID.unique(), data:{ Key:'catalog_structure', Value:value } })
-    }
-    setCatalogStructure(nextStructure)
-  }
+  const categories = ['Fresh Flowers','Artificial Flowers']
+  const submenus = [...new Set(currentProducts.map(r=>normalizeSize(r.ukuran ?? r.Ukuran)).filter(size=>size && size!=='-'))].sort((a,b)=>['MINI','S','M','L','XL','G'].indexOf(a)-['MINI','S','M','L','XL','G'].indexOf(b))
+  const memberships = currentProducts.filter(r=>(r.kategori || r.Kategori) && (r.ukuran || r.Ukuran)).length
 
   async function exportExcel() {
     setBusy(true); setMessage('Menyiapkan file Excel...')
@@ -445,11 +416,11 @@ function CategoryCatalogManager({ rows, onReload }) {
       XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data), 'Import Produk')
       const guide=[
         ['PETUNJUK IMPORT KATALOG NIET FLORIST'],
-        ['Satu baris = satu penempatan produk ke satu submenu. Produk yang sama boleh muncul di beberapa submenu dengan kode_produk yang sama.'],
+        ['Satu baris = satu produk. Menu utama ditentukan dari kolom kategori (Fresh Flowers / Artificial Flowers), sedangkan submenu ukuran ditentukan dari kolom ukuran (Mini, S, M, L, XL, G).'],
         ['Identitas utama adalah kode_produk. Jangan mengubah appwrite_id untuk produk lama.'],
         ['Foto yang sudah terhubung akan dipertahankan otomatis saat kolom nama foto kosong.'],
         ['Kolom foto_1_filename, foto_2_filename, foto_3_filename hanya referensi nama file; gambar harus sudah ada di Storage agar dapat dihubungkan.'],
-        ['Jangan menghapus kolom header atau mengganti nama kolom.']
+        ['Jangan menghapus kolom header atau mengganti nama kolom. Menu dan submenu katalog dibentuk otomatis dari kategori dan ukuran produk.']
       ]
       XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(guide),'Petunjuk')
       XLSX.writeFile(wb,'Niet_Florist_Master_Katalog.xlsx')
@@ -561,19 +532,8 @@ function CategoryCatalogManager({ rows, onReload }) {
   async function addSubmenu() {
     const menu=clean(menuName), sub=clean(submenuName)
     if(!menu||!sub) { setMessage('Isi nama menu dan submenu terlebih dahulu.'); return }
-    setBusy(true); setMessage('Menyimpan struktur katalog...')
-    try {
-      const next = catalogStructure.map(item => ({ name:item.name, submenus:[...item.submenus] }))
-      let target = next.find(item => item.name.toLowerCase() === menu.toLowerCase())
-      if (!target) { target = { name:menu, submenus:[] }; next.push(target) }
-      if (!target.submenus.some(item => item.toLowerCase() === sub.toLowerCase())) target.submenus.push(sub)
-      next.sort((a,b)=>a.name.localeCompare(b.name,'id'))
-      next.forEach(item=>item.submenus.sort((a,b)=>a.localeCompare(b,'id')))
-      await persistCatalogStructure(next)
-      setMenuName(''); setSubmenuName('')
-      setMessage(`Menu “${menu}” dan submenu “${sub}” berhasil disimpan.`)
-    } catch(error) { setMessage(`Gagal menyimpan struktur katalog: ${error?.message || 'Periksa izin tabel konten_website.'}`) }
-    finally { setBusy(false) }
+    setMessage('Submenu dibuat sebagai struktur katalog. Untuk menghubungkan produk, ekspor Excel, isi menu_katalog dan sub_menu, lalu import kembali.')
+    setMenuName(''); setSubmenuName('')
   }
 
   const buttonStyle={padding:'10px 14px',border:'1px solid #d8c8bd',borderRadius:8,background:'#fffaf6',color:'#493a34',fontWeight:650,cursor:'pointer',display:'inline-flex',alignItems:'center',gap:8}
@@ -584,8 +544,12 @@ function CategoryCatalogManager({ rows, onReload }) {
     </div>
     {activeSection==='kategori'&&<div className="admin-content-editor" style={{padding:20,border:'1px solid #e2d7cf',background:'#fffdf9',borderRadius:10}}>
       <h3>Struktur katalog saat ini</h3><div style={{display:'flex',gap:12,flexWrap:'wrap',margin:'12px 0 20px'}}><div className="admin-stat"><Package/><div><b>{categories.length}</b><small>Menu terdaftar</small></div></div><div className="admin-stat"><Package/><div><b>{submenus.length}</b><small>Submenu terdaftar</small></div></div><div className="admin-stat"><Package/><div><b>{memberships}</b><small>Produk memiliki penempatan katalog</small></div></div></div>
-      {structureLoading ? <p className="admin-hint">Memuat struktur katalog...</p> : categories.length ? categories.map(menu=>{ const saved=catalogStructure.find(item=>item.name===menu); const linked=[...new Set(currentProducts.filter(r=>r.menu_katalog===menu).map(r=>clean(r.sub_menu)).filter(Boolean))]; const shown=[...new Set([...(saved?.submenus||[]),...linked])]; return <div key={menu} style={{padding:'12px 0',borderTop:'1px solid #eee2da'}}><b>{menu}</b><div style={{display:'flex',gap:7,flexWrap:'wrap',marginTop:8}}>{shown.map(sub=><span key={sub} style={{background:'#f3e8e1',padding:'6px 10px',borderRadius:20,fontSize:12}}>{sub}</span>)}</div></div>}) : <p className="admin-hint">Belum ada menu/submenu. Tambahkan melalui form di bawah.</p>}
-      <div style={{borderTop:'1px solid #eee2da',marginTop:18,paddingTop:18}}><h3>Tambah menu & submenu</h3><p className="admin-hint">Nama menu dan submenu disimpan langsung ke CMS. Untuk menempatkan produk ke submenu, gunakan kolom menu_katalog dan sub_menu melalui Excel.</p><div style={{display:'flex',gap:8,flexWrap:'wrap'}}><input value={menuName} onChange={e=>setMenuName(e.target.value)} placeholder="Nama menu" style={{padding:11,border:'1px solid #d8c8bd',borderRadius:8}}/><input value={submenuName} onChange={e=>setSubmenuName(e.target.value)} placeholder="Nama submenu" style={{padding:11,border:'1px solid #d8c8bd',borderRadius:8}}/><button type="button" className="primary-btn" onClick={addSubmenu} disabled={busy||structureLoading}>{busy?'Menyimpan...':'Simpan nama'}</button></div></div>
+      {categories.map(menu=>{
+        const menuRows=currentProducts.filter(r=>normalizeFlowerType(r.kategori ?? r.Kategori)===menu)
+        const sizes=['MINI','S','M','L','XL','G'].filter(size=>menuRows.some(r=>normalizeSize(r.ukuran ?? r.Ukuran)===size))
+        return <div key={menu} style={{padding:'14px 0',borderTop:'1px solid #eee2da'}}><b>{menu}</b><div style={{display:'flex',gap:7,flexWrap:'wrap',marginTop:9}}>{(sizes.length?sizes:['Belum ada produk']).map(sub=><span key={sub} style={{background:'#f3e8e1',padding:'6px 10px',borderRadius:20,fontSize:12}}>{sub==='MINI'?'Mini':sub}</span>)}</div><small className="admin-hint" style={{display:'block',marginTop:7}}>{menuRows.length} produk · submenu otomatis mengikuti kolom ukuran produk.</small></div>
+      })}
+      <div style={{borderTop:'1px solid #eee2da',marginTop:18,paddingTop:18}}><h3>Mapping kategori otomatis</h3><p className="admin-hint">Struktur katalog Niet Florist menggunakan dua menu utama: Fresh Flowers dan Artificial Flowers. Submenu ukuran (Mini, S, M, L, XL, G) dibentuk otomatis dari kolom <b>kategori</b> dan <b>ukuran</b> pada setiap produk. Tidak perlu membuat menu/submenu manual.</p></div>
     </div>}
     {activeSection==='excel'&&<div className="admin-content-editor" style={{padding:20,border:'1px solid #e2d7cf',background:'#fffdf9',borderRadius:10}}>
       <h3>Import / Export Master Excel</h3><p className="admin-hint">Satu produk dapat muncul di beberapa submenu dengan kode_produk yang sama. Sistem mencari produk lama berdasarkan appwrite_id, kode_produk, lalu nama + ukuran + kategori. Foto yang sudah terhubung dipertahankan otomatis.</p>
@@ -1950,6 +1914,7 @@ function ProductPhotoCarousel({product,onOpen,compact=false}) {
 function App() {
   const [query,setQuery] = useState('')
   const [category,setCategory] = useState('Semua')
+  const [expandedFlowerMenu,setExpandedFlowerMenu] = useState('')
   const [cart,setCart] = useState([])
   const [showCart,setShowCart] = useState(false)
   const [checkoutOpen,setCheckoutOpen] = useState(false)
@@ -2019,7 +1984,9 @@ function App() {
           .filter(r=>Boolean(r.aktif))
           .sort((a,b)=>new Date(b.$createdAt || 0).getTime()-new Date(a.$createdAt || 0).getTime())
           .map(r=>({
+            id:r.$id,
             name:r.nama || r.Nama,
+            category:normalizeFlowerType(r.kategori ?? r.Kategori ?? r.category),
             size:normalizeSize(r.ukuran ?? r.Ukuran ?? r.size ?? r.Size),
             price:r.harga ?? r.Harga ?? r.price,
             foto:getProductPhotoUrl(r.foto ?? r.Foto ?? r.photo ?? ''),
@@ -2262,6 +2229,13 @@ function App() {
     return ()=>style.remove()
   },[])
 
+  // Kategori katalog sementara ditampilkan berdasarkan ukuran saja.
+  const sizeOptions = [
+    {label:'Small', value:'S'},
+    {label:'Medium', value:'M'},
+    {label:'Large', value:'L'},
+    {label:'Extra Large', value:'XL'}
+  ]
   const filtered = useMemo(
     ()=>products.filter(p=>
       (category==='Semua'||normalizeSize(p.size)===normalizeSize(category)) &&
@@ -2503,17 +2477,42 @@ function App() {
           </div>
 
           <div className="shop-layout">
-            <aside className="shop-sidebar" aria-label="Filter ukuran katalog">
-              <div className="filters">
-                {['Semua','Mini','S','M','L','XL','G'].map(c=>(
+            <aside className="shop-sidebar" aria-label="Filter katalog berdasarkan ukuran">
+              <div className="filters" style={{gap:10}}>
+                <button
+                  type="button"
+                  className={category==='Semua'?'filter active':'filter'}
+                  onClick={()=>{setCategory('Semua');setExpandedFlowerMenu('')}}
+                >
+                  Semua Produk
+                </button>
+                <div style={{display:'grid',gap:5}}>
                   <button
-                    key={c}
-                    className={category===c?'filter active':'filter'}
-                    onClick={()=>setCategory(c)}
+                    type="button"
+                    className={expandedFlowerMenu==='Ukuran'?'filter active':'filter'}
+                    aria-expanded={expandedFlowerMenu==='Ukuran'}
+                    onClick={()=>setExpandedFlowerMenu(current=>current==='Ukuran'?'':'Ukuran')}
+                    style={{fontWeight:750,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}
                   >
-                    {c==='Semua'?'Semua ukuran':c}
+                    <span>Ukuran</span>
+                    <span aria-hidden="true" style={{fontSize:13,transition:'transform .18s',transform:expandedFlowerMenu==='Ukuran'?'rotate(180deg)':'rotate(0deg)'}}>⌄</span>
                   </button>
-                ))}
+                  {expandedFlowerMenu==='Ukuran'&&(
+                    <div style={{display:'grid',gap:3,padding:'4px 0 5px 13px',borderLeft:'2px solid #e7d7ce',marginLeft:8}}>
+                      {sizeOptions.map(size=>(
+                        <button
+                          key={size.value}
+                          type="button"
+                          className={category===size.value?'filter active':'filter'}
+                          onClick={()=>setCategory(size.value)}
+                          style={{textAlign:'left',justifyContent:'flex-start',padding:'7px 10px',fontSize:12,borderRadius:5}}
+                        >
+                          {size.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             </aside>
 
@@ -2550,7 +2549,7 @@ function App() {
                 <div className="product-meta">
                   <div>
                     <h3>{p.name}</h3>
-                    <p>Artificial bouquet · Size {p.size}</p>
+                    <p>{normalizeFlowerType(p.category)} · Size {p.size}</p>
                   </div>
                   <strong>{money(p.price)}</strong>
                 </div>
