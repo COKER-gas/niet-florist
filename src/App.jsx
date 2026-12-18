@@ -26,12 +26,14 @@ const DEFAULT_CONTENT = {
   homeTitle: 'Flowers that\\nsay it all.',
   homeText: 'Setiap rangkaian punya cerita. Temukan bunga yang tepat untuk menyampaikan rasa yang sulit diucapkan.',
   homeButton: 'Jelajahi koleksi',
+  homeBanners: '[]',
   catalogEyebrow: 'FIND YOUR FLOWER',
   catalogTitle: 'A bouquet for\\nevery feeling.',
   catalogText: 'Dari kejutan kecil sampai momen yang tak terlupakan, pilih rangkaian yang paling mewakili ceritamu.',
   storyEyebrow: 'A LITTLE STORY ABOUT US',
   storyTitle: "More than flowers,\\nit's a feeling.",
   storyBody: 'Berawal dari kecintaan pada seni merangkai bunga, Niet Florist hadir untuk membantu setiap orang menyampaikan perasaan melalui rangkaian yang dibuat dengan sepenuh hati.\\n\\nSetiap detail dipilih dengan cermat, karena kami percaya hadiah sederhana bisa menjadi kenangan yang istimewa.',
+  storyBanners: '[]',
   contactEyebrow: 'MADE JUST FOR YOU',
   contactTitle: 'Have something\\nspecial in mind?',
   contactText: 'Ceritakan bunga impianmu. Kami bantu wujudkan rangkaian yang personal dan berkesan.',
@@ -288,7 +290,8 @@ const CONTENT_SECTIONS = {
       ['homeEyebrow','Label kecil','input'],
       ['homeTitle','Judul utama (gunakan baris baru untuk pindah baris)','textarea'],
       ['homeText','Deskripsi beranda','textarea'],
-      ['homeButton','Teks tombol katalog','input']
+      ['homeButton','Teks tombol katalog','input'],
+      ['homeBanners','Foto banner Beranda','images']
     ]
   },
   katalog: {
@@ -306,7 +309,8 @@ const CONTENT_SECTIONS = {
     fields: [
       ['storyEyebrow','Label kecil','input'],
       ['storyTitle','Judul cerita (gunakan baris baru untuk pindah baris)','textarea'],
-      ['storyBody','Isi cerita','textarea']
+      ['storyBody','Isi cerita','textarea'],
+      ['storyBanners','Foto banner Cerita Kami','images']
     ]
   },
   kontak: {
@@ -348,6 +352,7 @@ function AdminPanel({user,onLogout,onClose}) {
   const [photoBusy,setPhotoBusy] = useState(false)
   const [photoMessage,setPhotoMessage] = useState('')
   const [photoProgress,setPhotoProgress] = useState(0)
+  const [bannerUploading,setBannerUploading] = useState(false)
   const [productFormOpen,setProductFormOpen] = useState(false)
   const [editingProduct,setEditingProduct] = useState(null)
   const [productForm,setProductForm] = useState({
@@ -752,6 +757,51 @@ function AdminPanel({user,onLogout,onClose}) {
     }
   }
 
+  function parseBannerList(raw) {
+    try {
+      const parsed = JSON.parse(String(raw || '[]'))
+      return Array.isArray(parsed) ? parsed.filter(x=>x && x.id) : []
+    } catch { return [] }
+  }
+
+  async function uploadBannerImages(fieldKey, files) {
+    const selected = Array.from(files || []).filter(file=>file.type.startsWith('image/'))
+    if (!selected.length) return
+    setBannerUploading(true)
+    setContentMessage(`Mengunggah ${selected.length} foto banner...`)
+    try {
+      const current = parseBannerList(contentForm[fieldKey])
+      const uploaded = []
+      for (const file of selected) {
+        const result = await storage.createFile({
+          bucketId: BUCKET_ID,
+          fileId: ID.unique(),
+          file
+        })
+        uploaded.push({id:result.$id, name:file.name})
+      }
+      const next = [...current, ...uploaded]
+      setContentForm(old=>({...old,[fieldKey]:JSON.stringify(next)}))
+      setContentMessage(`${uploaded.length} foto berhasil diunggah. Klik Simpan perubahan untuk menampilkannya.`)
+    } catch (e) {
+      setContentMessage(`Gagal mengunggah banner: ${e?.message || 'Periksa izin Storage.'}`)
+    } finally {
+      setBannerUploading(false)
+    }
+  }
+
+  async function removeBannerImage(fieldKey, fileId) {
+    const current = parseBannerList(contentForm[fieldKey])
+    const next = current.filter(item=>item.id!==fileId)
+    setContentForm(old=>({...old,[fieldKey]:JSON.stringify(next)}))
+    try {
+      await storage.deleteFile({bucketId:BUCKET_ID,fileId})
+    } catch (e) {
+      // Jika penghapusan file gagal, daftar tetap bisa disimpan; file lama hanya menjadi tidak terpakai.
+      console.warn('File banner tidak terhapus dari Storage:', e?.message)
+    }
+  }
+
   async function loadContent() {
     setContentBusy(true)
     setContentMessage('')
@@ -795,13 +845,13 @@ function AdminPanel({user,onLogout,onClose}) {
       const rows = latest.rows || []
       for (const [key] of section.fields) {
         const existing = rows.find(row => (row.Key ?? row.key) === key)
-        const data = { key: key, value: String(contentForm[key] ?? '') }
+        const data = { Key: key, Value: String(contentForm[key] ?? '') }
         if (existing) {
           await tablesDB.updateRow({
             databaseId: DATABASE_ID,
             tableId: CONTENT_TABLE_ID,
             rowId: existing.$id,
-            data: { value: data.value }
+            data: { Value: data.Value }
           })
         } else {
           await tablesDB.createRow({
@@ -1099,7 +1149,26 @@ function AdminPanel({user,onLogout,onClose}) {
                   {section.fields.map(([key,label,type])=>(
                     <label key={key} className="cms-field" style={{display:'block',margin:'16px 0'}}>
                       <span style={{display:'block',fontSize:13,marginBottom:7,fontWeight:600}}>{label}</span>
-                      {type==='textarea' ? (
+                      {type==='images' ? (
+                        <div style={{border:'1px solid #d9cec7',padding:14,borderRadius:4,background:'#fffdf9'}}>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            disabled={bannerUploading}
+                            onChange={e=>{uploadBannerImages(key,e.target.files);e.target.value=''}}
+                          />
+                          <p className="admin-hint">Bisa pilih beberapa foto sekaligus. Foto akan berganti otomatis setiap 5 detik setelah disimpan.</p>
+                          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(115px,1fr))',gap:10,marginTop:12}}>
+                            {parseBannerList(contentForm[key]).map(item=>(
+                              <div key={item.id} style={{border:'1px solid #e5d9d0',padding:6,borderRadius:4}}>
+                                <img src={storage.getFileView({bucketId:BUCKET_ID,fileId:item.id}).toString()} alt={item.name||'Banner'} style={{width:'100%',height:90,objectFit:'cover'}}/>
+                                <button type="button" className="add-btn" style={{width:'100%',marginTop:6,padding:6}} onClick={()=>removeBannerImage(key,item.id)}>Hapus</button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ) : type==='textarea' ? (
                         <textarea
                           value={contentForm[key] ?? ''}
                           onChange={e=>setContentForm(old=>({...old,[key]:e.target.value}))}
@@ -1141,6 +1210,36 @@ function AdminPanel({user,onLogout,onClose}) {
   )
 }
 
+function BannerSlideshow({items=[],className='',fallback}) {
+  const [index,setIndex] = useState(0)
+  useEffect(()=>{
+    if (!items.length) return
+    const timer = window.setInterval(()=>setIndex(current=>(current+1)%items.length),5000)
+    return ()=>window.clearInterval(timer)
+  },[items.length])
+  if (!items.length) return fallback || null
+  const current = items[index % items.length]
+  return (
+    <div className={`niet-banner-slideshow ${className}`} style={{position:'absolute',inset:0,overflow:'hidden'}}>
+      {items.map((item,i)=>(
+        <img
+          key={item.id}
+          src={storage.getFileView({bucketId:BUCKET_ID,fileId:item.id}).toString()}
+          alt={item.name || 'Banner Niet Florist'}
+          style={{
+            position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover',
+            opacity:i===index?1:0,transform:i===index?'scale(1.025)':'scale(1)',
+            transition:'opacity 1.2s ease, transform 5.5s ease'
+          }}
+        />
+      ))}
+      {items.length>1&&<div style={{position:'absolute',bottom:14,left:14,zIndex:2,display:'flex',gap:6}}>
+        {items.map((item,i)=><button key={item.id} aria-label={`Tampilkan banner ${i+1}`} onClick={()=>setIndex(i)} style={{width:7,height:7,borderRadius:99,border:0,padding:0,background:i===index?'#fff':'rgba(255,255,255,.55)',cursor:'pointer'}}/>)}
+      </div>}
+    </div>
+  )
+}
+
 function App() {
   const [query,setQuery] = useState('')
   const [category,setCategory] = useState('Semua')
@@ -1154,6 +1253,8 @@ function App() {
   const [showCustomerAccount,setShowCustomerAccount] = useState(false)
   const [products,setProducts] = useState(sampleProducts)
   const [siteContent,setSiteContent] = useState(DEFAULT_CONTENT)
+  const homeBannerItems = useMemo(()=>{try{return JSON.parse(siteContent.homeBanners||'[]')}catch{return []}},[siteContent.homeBanners])
+  const storyBannerItems = useMemo(()=>{try{return JSON.parse(siteContent.storyBanners||'[]')}catch{return []}},[siteContent.storyBanners])
 
   const count = cart.reduce((a,b)=>a+b.qty,0)
   const total = cart.reduce((a,b)=>a+b.price*b.qty,0)
@@ -1294,6 +1395,10 @@ function App() {
           gap:18px;
         }
       }
+      .hero-visual .niet-banner-slideshow { z-index:0; }
+      .hero-visual .hero-index,.hero-visual .floating-stamp { z-index:3; }
+      .story-art .niet-banner-slideshow { z-index:0; }
+      .niet-banner-slideshow img { display:block; }
       @media (max-width: 760px) {
         .shop-layout {
           width:100%;
@@ -1474,14 +1579,18 @@ function App() {
             </div>
           </div>
 
-          <div className="hero-visual">
-            <div className="hero-orbit"></div>
-            <div className="hero-card">
-              <BouquetArt tone="rose"/>
-              <span className="vertical-note">
-                HANDMADE WITH LOVE · NIET FLORIST ·
-              </span>
-            </div>
+          <div className="hero-visual" style={{position:'relative',overflow:'hidden'}}>
+            {homeBannerItems.length>0 ? (
+              <BannerSlideshow items={homeBannerItems} className="hero-banner"/>
+            ) : (
+              <>
+                <div className="hero-orbit"></div>
+                <div className="hero-card">
+                  <BouquetArt tone="rose"/>
+                  <span className="vertical-note">HANDMADE WITH LOVE · NIET FLORIST ·</span>
+                </div>
+              </>
+            )}
             <div className="floating-stamp">BLOOM<br/>YOUR<br/>DAY ✿</div>
             <div className="hero-index">01 <span>/</span> 03</div>
           </div>
@@ -1572,9 +1681,15 @@ function App() {
         </section>
 
         <section className="story" id="story">
-          <div className="story-art">
-            <BouquetArt tone="cream"/>
-            <span className="story-seal">SINCE<br/>2023</span>
+          <div className="story-art" style={{position:'relative',overflow:'hidden'}}>
+            {storyBannerItems.length>0 ? (
+              <BannerSlideshow items={storyBannerItems} className="story-banner"/>
+            ) : (
+              <>
+                <BouquetArt tone="cream"/>
+                <span className="story-seal">SINCE<br/>2023</span>
+              </>
+            )}
           </div>
           <div className="story-copy">
             <p className="eyebrow">{siteContent.storyEyebrow}</p>
@@ -1659,8 +1774,33 @@ function App() {
       )}
 
       {showCart&&(
-        <div className="overlay" onClick={()=>setShowCart(false)}>
-          <aside className="drawer" onClick={e=>e.stopPropagation()}>
+        <div
+          className="overlay"
+          onClick={()=>setShowCart(false)}
+          style={{
+            position:'fixed',
+            inset:0,
+            height:'100dvh',
+            maxHeight:'100dvh',
+            overflow:'hidden',
+            zIndex:10000,
+            overscrollBehavior:'contain'
+          }}
+        >
+          <aside
+            className="drawer"
+            onClick={e=>e.stopPropagation()}
+            style={{
+              height:'100%',
+              maxHeight:'100%',
+              overflowY:'auto',
+              overflowX:'hidden',
+              overscrollBehaviorY:'contain',
+              WebkitOverflowScrolling:'touch',
+              boxSizing:'border-box',
+              paddingBottom:'max(28px, env(safe-area-inset-bottom))'
+            }}
+          >
             <div className="drawer-head">
               <h2>Keranjang</h2>
               <button className="icon-btn" onClick={()=>setShowCart(false)}>
