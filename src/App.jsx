@@ -214,9 +214,9 @@ function LoginPanel({onLogin,onSignup,onClose}) {
   }
 
   return (
-    <div className="overlay">
-      <div className="admin-modal login-modal">
-        <button className="close-modal" onClick={onClose}><X/></button>
+    <div className="overlay" onClick={onClose} style={{zIndex:10000,overflowY:'auto',padding:'24px 16px',alignItems:'center',justifyContent:'center'}}>
+      <div className="admin-modal login-modal" onClick={e=>e.stopPropagation()} style={{position:'relative',maxHeight:'calc(100vh - 48px)',overflowY:'auto',paddingTop:56}}>
+        <button type="button" className="close-modal" onClick={onClose} aria-label="Tutup halaman login" title="Tutup" style={{position:'absolute',top:12,right:12,zIndex:20,width:40,height:40,display:'flex',alignItems:'center',justifyContent:'center',background:'#fffaf5',border:'1px solid #d8c9be',borderRadius:'50%',color:'#59483f',cursor:'pointer'}}><X size={22}/></button>
         <Flower2 size={30}/>
         <h2>{mode==='signup'?'Buat Akun Niet Florist':'Masuk ke Niet Florist'}</h2>
         <p>{mode==='signup'?'Daftar untuk mulai menyimpan dan mengelola pesananmu.':'Masuk sebagai pelanggan atau admin toko.'}</p>
@@ -1146,6 +1146,7 @@ function App() {
   const [category,setCategory] = useState('Semua')
   const [cart,setCart] = useState([])
   const [showCart,setShowCart] = useState(false)
+  const [previewProduct,setPreviewProduct] = useState(null)
   const [menu,setMenu] = useState(false)
   const [adminMode,setAdminMode] = useState('closed')
   const [adminUser,setAdminUser] = useState(null)
@@ -1245,10 +1246,21 @@ function App() {
       /* Sidebar filter hanya sticky di area katalog; akan berhenti di akhir section katalog. */
       .shop-layout {
         display:grid;
-        grid-template-columns:190px minmax(0,1fr);
-        gap:34px;
+        grid-template-columns:160px minmax(0,1fr);
+        gap:24px;
+        align-items:start;
+        width:calc(100% + 90px);
+        margin-left:-45px;
+      }
+      /* Empat kartu produk per baris pada layar desktop lebar. */
+      .shop-main .product-grid {
+        display:grid;
+        grid-template-columns:repeat(4,minmax(0,1fr));
+        gap:24px;
         align-items:start;
       }
+      .shop-main .product { min-width:0; }
+      .shop-main .product-image { width:100%; }
       .shop-sidebar {
         position:sticky;
         top:128px;
@@ -1270,8 +1282,26 @@ function App() {
       }
       .shop-main { min-width:0; }
       .shop-main .shop-tools { display:flex; justify-content:flex-end; margin-bottom:24px; }
+      @media (min-width: 761px) and (max-width: 1250px) {
+        .shop-layout {
+          width:100%;
+          margin-left:0;
+          grid-template-columns:145px minmax(0,1fr);
+          gap:18px;
+        }
+        .shop-main .product-grid {
+          grid-template-columns:repeat(3,minmax(0,1fr));
+          gap:18px;
+        }
+      }
       @media (max-width: 760px) {
-        .shop-layout { grid-template-columns:1fr; gap:16px; }
+        .shop-layout {
+          width:100%;
+          margin-left:0;
+          grid-template-columns:1fr;
+          gap:16px;
+        }
+        .shop-main .product-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
         .shop-sidebar {
           position:static;
           top:auto;
@@ -1400,10 +1430,10 @@ function App() {
         </a>
 
         <nav className={menu?'nav open':'nav'}>
-          <a href="#home" onClick={()=>setMenu(false)}>{siteContent.navHome}</a>
-          <a href="#shop" onClick={()=>setMenu(false)}>{siteContent.navCatalog}</a>
-          <a href="#story" onClick={()=>setMenu(false)}>{siteContent.navStory}</a>
-          <a href="#contact" onClick={()=>setMenu(false)}>{siteContent.navContact}</a>
+          <a href="#home" onClick={()=>{setMenu(false);setAdminMode('closed');setShowCustomerAccount(false)}}>{siteContent.navHome}</a>
+          <a href="#shop" onClick={()=>{setMenu(false);setAdminMode('closed');setShowCustomerAccount(false)}}>{siteContent.navCatalog}</a>
+          <a href="#story" onClick={()=>{setMenu(false);setAdminMode('closed');setShowCustomerAccount(false)}}>{siteContent.navStory}</a>
+          <a href="#contact" onClick={()=>{setMenu(false);setAdminMode('closed');setShowCustomerAccount(false)}}>{siteContent.navContact}</a>
         </nav>
 
         <div className="header-actions">
@@ -1502,11 +1532,19 @@ function App() {
               <div className="product-grid">
                 {filtered.map(p=>(
               <article className="product" key={p.name}>
-                <div className="product-image">
+                <div
+                  className="product-image"
+                  role="button"
+                  tabIndex={0}
+                  onClick={()=>setPreviewProduct(p)}
+                  onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setPreviewProduct(p)}}}
+                  title="Klik untuk melihat foto lebih besar"
+                  style={{cursor:'zoom-in',position:'relative'}}
+                >
                   {p.foto
                     ? <img src={p.foto} alt={p.name} loading="lazy" style={{width:'100%',height:'100%',objectFit:'cover'}}/>
                     : <BouquetArt tone={p.color}/>}
-                  <button className="heart" aria-label="Favorit">
+                  <button className="heart" aria-label="Favorit" onClick={e=>e.stopPropagation()}>
                     <Heart size={17}/>
                   </button>
                   {p.tag&&<span className="product-tag">{p.tag}</span>}
@@ -1519,7 +1557,7 @@ function App() {
                   <strong>{money(p.price)}</strong>
                 </div>
                 <button className="add-btn" onClick={()=>add(p)}>
-                  <Plus size={16}/> Tambah ke keranjang
+                  <Plus size={16}/> Masukkan Keranjang
                 </button>
               </article>
                 ))}
@@ -1576,6 +1614,50 @@ function App() {
         <span className="copyright">© 2026 Niet Florist</span>
       </footer>
 
+      {previewProduct&&(
+        <div
+          className="overlay"
+          onClick={()=>setPreviewProduct(null)}
+          style={{zIndex:100000,display:'flex',alignItems:'center',justifyContent:'center',padding:20}}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Foto ${previewProduct.name}`}
+            onClick={e=>e.stopPropagation()}
+            style={{position:'relative',width:'min(92vw,900px)',maxHeight:'92vh',background:'#fbf8f2',padding:18,borderRadius:6,boxShadow:'0 18px 60px rgba(35,22,18,.3)',display:'flex',flexDirection:'column',gap:12}}
+          >
+            <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12}}>
+              <button
+                type="button"
+                className="add-btn"
+                onClick={()=>setPreviewProduct(null)}
+                style={{display:'inline-flex',alignItems:'center',gap:8}}
+              >
+                <ArrowLeft size={15}/> Kembali ke katalog
+              </button>
+              <button type="button" className="icon-btn" onClick={()=>setPreviewProduct(null)} aria-label="Tutup preview">
+                <X/>
+              </button>
+            </div>
+            <div style={{width:'100%',height:'min(68vh,680px)',display:'flex',alignItems:'center',justifyContent:'center',overflow:'hidden',background:'#f1e9e1'}}>
+              {previewProduct.foto
+                ? <img src={previewProduct.foto} alt={previewProduct.name} style={{maxWidth:'100%',maxHeight:'100%',width:'auto',height:'auto',objectFit:'contain'}}/>
+                : <div style={{width:'100%',height:'100%'}}><BouquetArt tone={previewProduct.color}/></div>}
+            </div>
+            <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
+              <div>
+                <h3 style={{margin:'0 0 5px',color:'#59483f'}}>{previewProduct.name}</h3>
+                <p style={{margin:0,color:'#8b7b72'}}>Size {previewProduct.size} · {money(previewProduct.price)}</p>
+              </div>
+              <button className="primary-btn" onClick={()=>{add(previewProduct);setPreviewProduct(null);setShowCart(true)}}>
+                <Plus size={16}/> Masukkan Keranjang
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
       {showCart&&(
         <div className="overlay" onClick={()=>setShowCart(false)}>
           <aside className="drawer" onClick={e=>e.stopPropagation()}>
@@ -1625,8 +1707,8 @@ function App() {
 
       {showCustomerAccount&&customerUser&&(
         <div className="overlay" onClick={()=>setShowCustomerAccount(false)}>
-          <section className="admin-modal" onClick={e=>e.stopPropagation()} style={{maxWidth:520,width:'min(92vw,520px)',padding:30}}>
-            <button className="close-modal" onClick={()=>setShowCustomerAccount(false)} aria-label="Tutup"><X/></button>
+          <section className="admin-modal" onClick={e=>e.stopPropagation()} style={{position:'relative',maxWidth:520,width:'min(92vw,520px)',padding:30,maxHeight:'calc(100vh - 40px)',overflowY:'auto'}}>
+            <button type="button" className="close-modal" onClick={()=>setShowCustomerAccount(false)} aria-label="Tutup akun" title="Tutup" style={{position:'absolute',top:12,right:12,zIndex:20,width:40,height:40,display:'flex',alignItems:'center',justifyContent:'center',background:'#fffaf5',border:'1px solid #d8c9be',borderRadius:'50%',color:'#59483f',cursor:'pointer'}}><X size={22}/></button>
             <Flower2 size={30}/>
             <p className="eyebrow" style={{marginTop:14}}>NIET FLORIST · AKUN</p>
             <h2>Halo, {customerUser.name||'Pelanggan'}!</h2>
