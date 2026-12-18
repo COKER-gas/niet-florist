@@ -1176,6 +1176,52 @@ function App() {
         box-shadow: 0 5px 18px rgba(65,45,38,.07);
       }
       .admin-content-editor { padding-bottom: 28px; }
+      /* Sidebar filter hanya sticky di area katalog; akan berhenti di akhir section katalog. */
+      .shop-layout {
+        display:grid;
+        grid-template-columns:190px minmax(0,1fr);
+        gap:34px;
+        align-items:start;
+      }
+      .shop-sidebar {
+        position:sticky;
+        top:128px;
+        align-self:start;
+        max-height:calc(100vh - 150px);
+        overflow-y:auto;
+        padding:8px 0 18px;
+      }
+      .shop-sidebar .filters {
+        display:flex;
+        flex-direction:column;
+        align-items:stretch;
+        gap:7px;
+      }
+      .shop-sidebar .filter {
+        width:100%;
+        text-align:left;
+        justify-content:flex-start;
+      }
+      .shop-main { min-width:0; }
+      .shop-main .shop-tools { display:flex; justify-content:flex-end; margin-bottom:24px; }
+      @media (max-width: 760px) {
+        .shop-layout { grid-template-columns:1fr; gap:16px; }
+        .shop-sidebar {
+          position:static;
+          top:auto;
+          max-height:none;
+          overflow:visible;
+          padding:0;
+        }
+        .shop-sidebar .filters {
+          flex-direction:row;
+          flex-wrap:wrap;
+          overflow:visible;
+        }
+        .shop-sidebar .filter { width:auto; }
+        .shop-main .shop-tools { justify-content:stretch; }
+        .shop-main .search { width:100%; }
+      }
       .cms-field { display:block; min-width:0; }
       .cms-field > span { display:block; font-size:13px; margin-bottom:7px; font-weight:600; color:#51433d; }
       .cms-field input, .cms-field select, .cms-field textarea {
@@ -1369,31 +1415,35 @@ function App() {
             <p className="section-desc">{siteContent.catalogText}</p>
           </div>
 
-          <div className="shop-tools">
-            <div className="filters">
-              {['Semua','Mini','S','M','L','XL','G'].map(c=>(
-                <button
-                  key={c}
-                  className={category===c?'filter active':'filter'}
-                  onClick={()=>setCategory(c)}
-                >
-                  {c==='Semua'?'Semua ukuran':c}
-                </button>
-              ))}
-            </div>
+          <div className="shop-layout">
+            <aside className="shop-sidebar" aria-label="Filter ukuran katalog">
+              <div className="filters">
+                {['Semua','Mini','S','M','L','XL','G'].map(c=>(
+                  <button
+                    key={c}
+                    className={category===c?'filter active':'filter'}
+                    onClick={()=>setCategory(c)}
+                  >
+                    {c==='Semua'?'Semua ukuran':c}
+                  </button>
+                ))}
+              </div>
+            </aside>
 
-            <label className="search">
-              <Search size={17}/>
-              <input
-                value={query}
-                onChange={e=>setQuery(e.target.value)}
-                placeholder="Cari rangkaian..."
-              />
-            </label>
-          </div>
+            <div className="shop-main">
+              <div className="shop-tools">
+                <label className="search">
+                  <Search size={17}/>
+                  <input
+                    value={query}
+                    onChange={e=>setQuery(e.target.value)}
+                    placeholder="Cari rangkaian..."
+                  />
+                </label>
+              </div>
 
-          <div className="product-grid">
-            {filtered.map(p=>(
+              <div className="product-grid">
+                {filtered.map(p=>(
               <article className="product" key={p.name}>
                 <div className="product-image">
                   {p.foto
@@ -1415,7 +1465,9 @@ function App() {
                   <Plus size={16}/> Tambah ke keranjang
                 </button>
               </article>
-            ))}
+                ))}
+              </div>
+            </div>
           </div>
 
           <p className="catalog-note">
