@@ -1101,7 +1101,7 @@ function AdminPanel({user,onLogout,onClose}) {
                     <td style={{padding:'14px 12px'}}><b>{order.nama_pemesan||'Tanpa nama'}</b><div style={{color:'#76665e',marginTop:3}}>{order.whatsapp||'-'}</div></td>
                     <td style={{padding:'14px 12px',fontWeight:700,whiteSpace:'nowrap'}}>{money(order.total_pembayaran)}</td>
                     <td style={{padding:'14px 12px'}}><select aria-label={`Status pesanan ${order.nama_pemesan||order.$id}`} value={getOrderStatus(order)} onChange={e=>updatePaymentOrderStatus(order,e.target.value)} disabled={savingOrderId===order.$id} style={{padding:'9px 10px',border:'1px solid #d9cec7',borderRadius:8,background:'#fffaf6',font:'inherit',minWidth:135}}>{ORDER_STATUSES.map(status=><option key={status} value={status}>{status}</option>)}</select>{savingOrderId===order.$id&&<small style={{display:'block',color:'#76665e'}}>Menyimpan...</small>}</td>
-                    <td style={{padding:'14px 12px'}}><div style={{display:'flex',gap:7}}><button className="add-btn" onClick={()=>setExpandedOrderId(order.$id)} style={{padding:'8px 11px'}}>◉ Detail</button><a href={openWhatsApp(order)} target="_blank" rel="noreferrer" className="add-btn" style={{textDecoration:'none',padding:'8px 11px',color:'#287b45'}}>WhatsApp</a></div></td>
+                    <td style={{padding:'14px 12px'}}><div style={{display:'flex',gap:7}}><button className="add-btn" onClick={()=>setExpandedOrderId(order.$id)} style={{padding:'8px 11px'}}>◉ Detail</button> {order.whatsapp ? <a href={openWhatsApp(order)} target="_blank" rel="noreferrer" className="add-btn" style={{textDecoration:'none',padding:'8px 11px',color:'#287b45'}}>WhatsApp</a> : <span className="add-btn" title="Nomor pelanggan tersedia setelah pelanggan mengisi form pembayaran" style={{padding:'8px 11px',opacity:.55,cursor:'not-allowed'}}>No. WA belum ada</span>}</div></td>
                   </tr>)}</tbody>
                 </table>
                 {!filteredOrders.length&&<p style={{padding:20,color:'#76665e'}}>Belum ada pesanan yang cocok dengan pencarian atau tanggal tersebut.</p>}
@@ -1118,7 +1118,7 @@ function AdminPanel({user,onLogout,onClose}) {
                 {orderItems(selectedOrder).map((it,i)=><div key={i} style={{padding:'10px 0',borderBottom:'1px solid #eee4dd'}}><b>{it.nama_produk||'-'}</b> · {it.jenis_produk==='add_item'?'Add-on':`${it.jenis_bunga||'-'} · Ukuran ${it.ukuran||'-'}`} · {it.jumlah||0} pcs</div>)}
                 {orderGreeting(selectedOrder)&&<div style={{marginTop:15}}><h4>Greeting Card</h4><p>Dear: {orderGreeting(selectedOrder).dear||'-'}<br/>Pesan: {orderGreeting(selectedOrder).isi||'-'}<br/>From: {orderGreeting(selectedOrder).from||'-'}</p><p>Holder Besi: {orderItems(selectedOrder).some(i=>i.nama_produk==='Holder Besi'&&Number(i.jumlah)>0)?'Ya':'Tidak'}</p></div>}
                 <div style={{marginTop:15}}><h4>Catatan tambahan</h4><p>{selectedOrder.catatan||'-'}</p></div>
-                <div style={{display:'flex',justifyContent:'flex-end',gap:9,marginTop:20}}><a href={openWhatsApp(selectedOrder)} target="_blank" rel="noreferrer" className="primary-btn" style={{textDecoration:'none'}}>Hubungi via WhatsApp</a><button className="add-btn" onClick={()=>setExpandedOrderId('')}>Tutup</button></div>
+                <div style={{display:'flex',justifyContent:'flex-end',gap:9,marginTop:20}}> {selectedOrder.whatsapp ? <a href={openWhatsApp(selectedOrder)} target="_blank" rel="noreferrer" className="primary-btn" style={{textDecoration:'none'}}>Hubungi via WhatsApp</a> : <span className="admin-hint">Nomor WhatsApp pelanggan belum tersedia. Nomor akan tercatat saat form pembayaran dikirim.</span>}<button className="add-btn" onClick={()=>setExpandedOrderId('')}>Tutup</button></div>
               </section>
             </div>}
           </div> : adminTab==='produk' ? <>
@@ -2026,9 +2026,9 @@ function App() {
 
     const consultationNo = `NF-K-${Date.now()}`
     const itemLines = cart.map((item, index) => {
-      const qtyText = Number(item.qty || 1) > 1 ? `\nJumlah: ${item.qty}` : ''
-      return `${index + 1}. ${item.name}\nUkuran: ${item.size}\nHarga: ${money(Number(item.price || 0))}${qtyText}`
-    }).join('\n\n')
+      const qtyText = Number(item.qty || 1) > 1 ? `\\nJumlah: ${item.qty}` : ''
+      return `${index + 1}. ${item.name}\\nUkuran: ${item.size}\\nHarga: ${money(Number(item.price || 0))}${qtyText}`
+    }).join('\\n\\n')
 
     const message = [
       'Halo Niet Florist! 🌷',
@@ -2040,11 +2040,11 @@ function App() {
       'Saya ingin konsultasi terlebih dahulu mengenai ketersediaan produk, pilihan bunga, dan jadwal pemesanan.',
       '',
       'Terima kasih! 💙'
-    ].join('\n')
+    ].join('\\n')
 
     const waUrl = `https://wa.me/${WA}?text=${encodeURIComponent(message)}`
-    // Open the WhatsApp tab synchronously so browser popup blockers do not stop it.
-    const waWindow = window.open('about:blank', '_blank')
+    // Buka WhatsApp segera; penyimpanan dashboard berjalan terpisah dan tidak boleh menghalangi konsultasi.
+    const waWindow = window.open(waUrl, '_blank', 'noopener,noreferrer')
 
     try {
       const consultationItems = cart.map(item => ({
@@ -2054,11 +2054,10 @@ function App() {
         jumlah: Number(item.qty || 1),
         harga_estimasi: Number(item.price || 0)
       }))
-
       const itemsJson = JSON.stringify(consultationItems)
+
       if (itemsJson.length > 2000) {
-        if (waWindow && !waWindow.closed) waWindow.close()
-        alert('Detail keranjang terlalu panjang untuk disimpan. Kurangi jumlah/variasi produk lalu coba lagi.')
+        console.warn('Detail konsultasi tidak disimpan karena melebihi batas kolom items (2000 karakter).')
         return
       }
 
@@ -2069,7 +2068,6 @@ function App() {
         data: {
           nomor_pesanan: consultationNo,
           nama_pelanggan: customerUser?.name || 'Menunggu konfirmasi via WhatsApp',
-          whatsapp: 'Belum diisi',
           items: itemsJson,
           total: Math.round(cart.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.qty || 1), 0)),
           status: 'Konsultasi',
@@ -2078,18 +2076,11 @@ function App() {
           tanggal_pesanan: new Date().toISOString()
         }
       })
-
       setCart([])
       setShowCart(false)
-      if (waWindow) {
-        waWindow.location.href = waUrl
-      } else {
-        window.location.href = waUrl
-      }
     } catch (err) {
-      if (waWindow && !waWindow.closed) waWindow.close()
-      console.error('Gagal menyimpan pengajuan konsultasi:', err)
-      alert('Pengajuan belum tersimpan. Coba lagi, atau hubungi Niet Florist melalui WhatsApp.')
+      // Konsultasi tetap diteruskan ke WhatsApp walaupun pencatatan dashboard gagal.
+      console.error('WhatsApp sudah dibuka, tetapi pengajuan konsultasi gagal dicatat di dashboard:', err)
     }
   }
 
