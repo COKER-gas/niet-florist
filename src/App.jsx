@@ -1395,6 +1395,80 @@ function App() {
           gap:18px;
         }
       }
+      /* Full-bleed hero: banner photo sits behind the existing copy and CTA. */
+      .hero.has-full-banner {
+        position:relative !important;
+        display:flex !important;
+        align-items:center !important;
+        min-height:clamp(520px, 43vw, 720px) !important;
+        overflow:hidden !important;
+        isolation:isolate;
+        background:#f4e9e2;
+      }
+      .hero-full-background {
+        position:absolute !important;
+        inset:0 !important;
+        width:100%;
+        height:100%;
+        z-index:0;
+      }
+      .hero-full-background img {
+        width:100%;
+        height:100%;
+        object-fit:cover;
+        object-position:center right;
+      }
+      .hero-full-overlay {
+        position:absolute;
+        inset:0;
+        z-index:1;
+        pointer-events:none;
+        background:linear-gradient(90deg,
+          rgba(248,238,231,.94) 0%,
+          rgba(248,238,231,.86) 30%,
+          rgba(248,238,231,.46) 49%,
+          rgba(248,238,231,.04) 72%,
+          rgba(248,238,231,0) 100%);
+      }
+      .hero.has-full-banner .hero-copy {
+        position:relative !important;
+        z-index:2 !important;
+        width:min(58%, 760px) !important;
+        max-width:760px;
+        padding:clamp(42px,6vw,90px) clamp(28px,7.2vw,138px) !important;
+        margin:0 !important;
+      }
+      .hero.has-full-banner .hero-copy h1,
+      .hero.has-full-banner .hero-copy .hero-text,
+      .hero.has-full-banner .hero-copy .eyebrow,
+      .hero.has-full-banner .hero-copy .hero-note {
+        position:relative;
+        z-index:2;
+      }
+      .hero.has-full-banner .hero-copy .primary-btn {
+        position:relative;
+        z-index:3;
+      }
+      .hero.has-full-banner .hero-visual { display:none !important; }
+      @media (max-width:760px) {
+        .hero.has-full-banner {
+          min-height:620px !important;
+          align-items:flex-start !important;
+        }
+        .hero-full-background img { object-position:62% center; }
+        .hero-full-overlay {
+          background:linear-gradient(180deg,
+            rgba(248,238,231,.96) 0%,
+            rgba(248,238,231,.88) 42%,
+            rgba(248,238,231,.28) 75%,
+            rgba(248,238,231,.08) 100%);
+        }
+        .hero.has-full-banner .hero-copy {
+          width:100% !important;
+          max-width:none;
+          padding:58px 26px 250px !important;
+        }
+      }
       .hero-visual .niet-banner-slideshow { z-index:0; }
       .hero-visual .hero-index,.hero-visual .floating-stamp { z-index:3; }
       .story-art .niet-banner-slideshow { z-index:0; }
@@ -1566,7 +1640,13 @@ function App() {
       </div>
 
       <main>
-        <section className="hero" id="home">
+        <section className={`hero ${homeBannerItems.length>0 ? 'has-full-banner' : ''}`} id="home">
+          {homeBannerItems.length>0 && (
+            <>
+              <BannerSlideshow items={homeBannerItems} className="hero-full-background"/>
+              <div className="hero-full-overlay" aria-hidden="true"></div>
+            </>
+          )}
           <div className="hero-copy">
             <p className="eyebrow">{siteContent.homeEyebrow}</p>
             <h1>{siteContent.homeTitle.split('\\n').map((line,index)=><React.Fragment key={index}>{index>0&&<br/>}{index===siteContent.homeTitle.split('\\n').length-1?<i>{line}</i>:line}</React.Fragment>)}</h1>
@@ -1579,21 +1659,17 @@ function App() {
             </div>
           </div>
 
-          <div className="hero-visual" style={{position:'relative',overflow:'hidden'}}>
-            {homeBannerItems.length>0 ? (
-              <BannerSlideshow items={homeBannerItems} className="hero-banner"/>
-            ) : (
-              <>
-                <div className="hero-orbit"></div>
-                <div className="hero-card">
-                  <BouquetArt tone="rose"/>
-                  <span className="vertical-note">HANDMADE WITH LOVE · NIET FLORIST ·</span>
-                </div>
-              </>
-            )}
-            <div className="floating-stamp">BLOOM<br/>YOUR<br/>DAY ✿</div>
-            <div className="hero-index">01 <span>/</span> 03</div>
-          </div>
+          {homeBannerItems.length===0 && (
+            <div className="hero-visual" style={{position:'relative',overflow:'hidden'}}>
+              <div className="hero-orbit"></div>
+              <div className="hero-card">
+                <BouquetArt tone="rose"/>
+                <span className="vertical-note">HANDMADE WITH LOVE · NIET FLORIST ·</span>
+              </div>
+              <div className="floating-stamp">BLOOM<br/>YOUR<br/>DAY ✿</div>
+              <div className="hero-index">01 <span>/</span> 03</div>
+            </div>
+          )}
         </section>
 
         <section className="intro-strip">
