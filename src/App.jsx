@@ -1914,6 +1914,7 @@ function ProductPhotoCarousel({product,onOpen,compact=false}) {
 function App() {
   const [query,setQuery] = useState('')
   const [category,setCategory] = useState('Semua')
+  const [flowerType,setFlowerType] = useState('Semua Produk')
   const [expandedFlowerMenu,setExpandedFlowerMenu] = useState('')
   const [cart,setCart] = useState([])
   const [showCart,setShowCart] = useState(false)
@@ -2229,19 +2230,24 @@ function App() {
     return ()=>style.remove()
   },[])
 
-  // Kategori katalog sementara ditampilkan berdasarkan ukuran saja.
+  // Katalog dikelompokkan berdasarkan jenis bunga, lalu ukuran.
   const sizeOptions = [
     {label:'Small', value:'S'},
     {label:'Medium', value:'M'},
     {label:'Large', value:'L'},
     {label:'Extra Large', value:'XL'}
   ]
+  const flowerMenus = [
+    {label:'Fresh Flower', value:'Fresh Flowers'},
+    {label:'Artificial Flower', value:'Artificial Flowers'}
+  ]
   const filtered = useMemo(
     ()=>products.filter(p=>
-      (category==='Semua'||normalizeSize(p.size)===normalizeSize(category)) &&
+      (flowerType==='Semua Produk'||normalizeFlowerType(p.category ?? p.kategori ?? p.Kategori)===flowerType) &&
+      (category==='Semua'||normalizeSize(p.size ?? p.ukuran ?? p.Ukuran)===normalizeSize(category)) &&
       String(p.nama || p.name || '').toLowerCase().includes(query.toLowerCase())
     ),
-    [query,category,products]
+    [query,category,flowerType,products]
   )
 
   const add = p => setCart(old=>{
@@ -2477,42 +2483,48 @@ function App() {
           </div>
 
           <div className="shop-layout">
-            <aside className="shop-sidebar" aria-label="Filter katalog berdasarkan ukuran">
+            <aside className="shop-sidebar" aria-label="Filter katalog berdasarkan jenis bunga dan ukuran">
               <div className="filters" style={{gap:10}}>
                 <button
                   type="button"
-                  className={category==='Semua'?'filter active':'filter'}
-                  onClick={()=>{setCategory('Semua');setExpandedFlowerMenu('')}}
+                  className={flowerType==='Semua Produk'?'filter active':'filter'}
+                  onClick={()=>{setFlowerType('Semua Produk');setCategory('Semua');setExpandedFlowerMenu('')}}
                 >
                   Semua Produk
                 </button>
-                <div style={{display:'grid',gap:5}}>
-                  <button
-                    type="button"
-                    className={expandedFlowerMenu==='Ukuran'?'filter active':'filter'}
-                    aria-expanded={expandedFlowerMenu==='Ukuran'}
-                    onClick={()=>setExpandedFlowerMenu(current=>current==='Ukuran'?'':'Ukuran')}
-                    style={{fontWeight:750,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}
-                  >
-                    <span>Ukuran</span>
-                    <span aria-hidden="true" style={{fontSize:13,transition:'transform .18s',transform:expandedFlowerMenu==='Ukuran'?'rotate(180deg)':'rotate(0deg)'}}>⌄</span>
-                  </button>
-                  {expandedFlowerMenu==='Ukuran'&&(
-                    <div style={{display:'grid',gap:3,padding:'4px 0 5px 13px',borderLeft:'2px solid #e7d7ce',marginLeft:8}}>
-                      {sizeOptions.map(size=>(
-                        <button
-                          key={size.value}
-                          type="button"
-                          className={category===size.value?'filter active':'filter'}
-                          onClick={()=>setCategory(size.value)}
-                          style={{textAlign:'left',justifyContent:'flex-start',padding:'7px 10px',fontSize:12,borderRadius:5}}
-                        >
-                          {size.label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                {flowerMenus.map(flower=>(
+                  <div key={flower.value} style={{display:'grid',gap:5}}>
+                    <button
+                      type="button"
+                      className={flowerType===flower.value?'filter active':'filter'}
+                      aria-expanded={expandedFlowerMenu===flower.value}
+                      onClick={()=>{
+                        setFlowerType(flower.value)
+                        setCategory('Semua')
+                        setExpandedFlowerMenu(current=>current===flower.value?'':flower.value)
+                      }}
+                      style={{fontWeight:750,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}
+                    >
+                      <span>{flower.label}</span>
+                      <span aria-hidden="true" style={{fontSize:13,transition:'transform .18s',transform:expandedFlowerMenu===flower.value?'rotate(180deg)':'rotate(0deg)'}}>⌄</span>
+                    </button>
+                    {expandedFlowerMenu===flower.value&&(
+                      <div style={{display:'grid',gap:3,padding:'4px 0 5px 13px',borderLeft:'2px solid #e7d7ce',marginLeft:8}}>
+                        {sizeOptions.map(size=>(
+                          <button
+                            key={size.value}
+                            type="button"
+                            className={category===size.value?'filter active':'filter'}
+                            onClick={()=>{setFlowerType(flower.value);setCategory(size.value)}}
+                            style={{textAlign:'left',justifyContent:'flex-start',padding:'7px 10px',fontSize:12,borderRadius:5}}
+                          >
+                            {size.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
               </div>
             </aside>
 
