@@ -378,21 +378,10 @@ function AdminPanel({user,onLogout,onClose}) {
   async function loadPaymentOrders() {
     setOrdersBusy(true); setOrdersError('')
     try {
-      const [paidResult,consultResult] = await Promise.all([
-        tablesDB.listRows({databaseId:DATABASE_ID,tableId:'payment_orders',queries:[Query.limit(100)]}),
-        tablesDB.listRows({databaseId:DATABASE_ID,tableId:ORDERS_TABLE_ID,queries:[Query.limit(100)]})
-      ])
-      const paidRows=(paidResult.rows||[]).map(row=>({...row,__sourceTable:'payment_orders'}))
-      const paidPhones=new Set(paidRows.map(row=>String(row.whatsapp||'').replace(/\D/g,'').replace(/^0/,'62')).filter(Boolean))
-      const consultRows=(consultResult.rows||[]).filter(row=>!paidPhones.has(String(row.whatsapp||'').replace(/\D/g,'').replace(/^0/,'62'))).map(row=>({
-        ...row,__sourceTable:ORDERS_TABLE_ID,
-        nama_pemesan:row.nama_pelanggan, total_pembayaran:Number(row.total||0),
-        status_pembayaran:row.status||'Konsultasi',
-        tanggal_pengiriman:'',waktu_pengiriman:'',metode_pengiriman:'',metode_pembayaran:'',
-        total_produk:Number(row.total||0),total_add_items:0,greeting_card:'',
-        $createdAt:row.tanggal_pesanan||row.$createdAt
-      }))
-      const sorted = [...paidRows,...consultRows].sort((a,b)=>new Date(b.$createdAt||0)-new Date(a.$createdAt||0)).slice(0,100)
+      // Dashboard hanya menampilkan transaksi yang benar-benar disubmit melalui form Payment & Order.
+      const paidResult = await tablesDB.listRows({databaseId:DATABASE_ID,tableId:'payment_orders',queries:[Query.limit(100)]})
+      const paidRows = (paidResult.rows || []).map(row=>({...row,__sourceTable:'payment_orders'}))
+      const sorted = paidRows.sort((a,b)=>new Date(b.$createdAt||b.tanggal_pesanan||0)-new Date(a.$createdAt||a.tanggal_pesanan||0))
       setPaymentOrders(sorted)
     } catch(err) {
       setOrdersError(err?.message || 'Gagal memuat pesanan. Pastikan Admin memiliki izin Read pada tabel payment_orders.')
@@ -426,7 +415,7 @@ function AdminPanel({user,onLogout,onClose}) {
     const totalTransactions=new Set(paymentOrders.map(o=>o.$id)).size
     const totalProductQty=paymentOrders.reduce((sum,o)=>sum+parseItems(o).filter(it=>it.jenis_produk!=='add_item').reduce((n,it)=>n+Number(it.jumlah||0),0),0)
     const totalAddOnQty=paymentOrders.reduce((sum,o)=>sum+parseItems(o).filter(it=>it.jenis_produk==='add_item').reduce((n,it)=>n+Number(it.jumlah||0),0),0)
-    const totalPayments=paymentOrders.filter(o=>o.__sourceTable!=='pesanan').reduce((sum,o)=>sum+Number(o.total_pembayaran||0),0)
+    const totalPayments=paymentOrders.reduce((sum,o)=>sum+Number(o.total_pembayaran||0),0)
     const xmlEscape=value=>String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;')
     const cell=(v,header=false)=>{
       const numeric=typeof v==='number'&&Number.isFinite(v)
@@ -1022,11 +1011,11 @@ function AdminPanel({user,onLogout,onClose}) {
     const detailLines=[...productLines,...addonLines]
     const method=order?.metode_pengiriman||'-'
     const templates={
-      Pembayaran:`Halo, Kak ${name}! 🌷\n\nYeay! Pesanan Kakak sudah kami konfirmasi.\n\nUntuk melanjutkan pesanan, silakan isi form Payment & Order melalui link berikut:\n\nhttps://niet-florist.appwrite.network/payment-order\n\nDi dalam form tersebut, Kakak bisa melengkapi detail pesanan, memilih metode pengiriman, dan mengunggah bukti pembayaran.\n\nSetelah form dan pembayaran selesai, kami akan segera memproses pesanan Kakak dengan penuh perhatian. 💗\n\nTerima kasih sudah memilih Niet Florist!`,
-      Proses:`Halo, Kak ${name}! 💐\n\nKabar baik! Pembayaran Kakak sudah berhasil kami terima.\n\nSaat ini pesanan sedang kami persiapkan dengan penuh perhatian dan cinta, supaya setiap detailnya bisa sampai dengan indah.\n\nMohon tunggu update selanjutnya, ya, Kak!\n\nTerima kasih sudah mempercayakan pesanan spesial Kakak kepada Niet Florist. 🌷`,
-      'Ready to Pickup':`Halo, Kak ${name}! 💗\n\nYeay, pesanan Kakak sudah selesai kami kerjakan dan kini sudah siap untuk di-pick up!\n\nDetail pesanan:\n\n${detailLines.length?detailLines.join('\n'):'* Detail produk belum tersedia'}\n\nMetode pengiriman/pengambilan: ${method}\n\nPesanan Kakak sudah kami siapkan dengan sepenuh hati. Sekarang rangkaian bunga dari Niet Florist siap untuk dibawa pulang dan menjadi bagian dari momen indah Kakak. 🌷\n\nSilakan lakukan pengambilan pesanan sesuai waktu yang telah disepakati, ya!\n\nThank you for choosing Niet Florist. 💗`,
-      Selesai:`Halo, Kak ${name}! 🌷\n\nPesanan Kakak sudah selesai!\n\nTerima kasih sudah mempercayakan momen spesial Kakak kepada Niet Florist.\n\nSemoga bunga yang kami siapkan bisa menghadirkan senyum dan kebahagiaan untuk Kakak maupun orang tersayang.\n\nWe hope you love your flowers! 💗`,
-      Refund:`Halo, Kak ${name}.\n\nPesanan Kakak sedang dalam proses pengembalian dana.\n\nKami akan menyampaikan informasi lebih lanjut mengenai proses refund melalui WhatsApp.\n\nTerima kasih atas kesabaran dan pengertiannya.\n\nMohon maaf atas ketidaknyamanan yang terjadi. 💗`
+      Pembayaran:`Halo, Kak ${name}! \u{1F337}\n\nYeay! Pesanan Kakak sudah kami konfirmasi.\n\nUntuk melanjutkan pesanan, silakan isi form Payment & Order melalui link berikut:\n\nhttps://niet-florist.appwrite.network/payment-order\n\nDi dalam form tersebut, Kakak bisa melengkapi detail pesanan, memilih metode pengiriman, dan mengunggah bukti pembayaran.\n\nSetelah form dan pembayaran selesai, kami akan segera memproses pesanan Kakak dengan penuh perhatian. \u{1F497}\n\nTerima kasih sudah memilih Niet Florist!`,
+      Proses:`Halo, Kak ${name}! \u{1F490}\n\nKabar baik! Pembayaran Kakak sudah berhasil kami terima.\n\nSaat ini pesanan sedang kami persiapkan dengan penuh perhatian dan cinta, supaya setiap detailnya bisa sampai dengan indah.\n\nMohon tunggu update selanjutnya, ya, Kak!\n\nTerima kasih sudah mempercayakan pesanan spesial Kakak kepada Niet Florist. \u{1F337}`,
+      'Ready to Pickup':`Halo, Kak ${name}! \u{1F497}\n\nYeay, pesanan Kakak sudah selesai kami kerjakan dan kini sudah siap untuk di-pick up!\n\nDetail pesanan:\n\n${detailLines.length?detailLines.join('\n'):'* Detail produk belum tersedia'}\n\nMetode pengiriman/pengambilan: ${method}\n\nPesanan Kakak sudah kami siapkan dengan sepenuh hati. Sekarang rangkaian bunga dari Niet Florist siap untuk dibawa pulang dan menjadi bagian dari momen indah Kakak. \u{1F337}\n\nSilakan lakukan pengambilan pesanan sesuai waktu yang telah disepakati, ya!\n\nThank you for choosing Niet Florist. \u{1F497}`,
+      Selesai:`Halo, Kak ${name}! \u{1F337}\n\nPesanan Kakak sudah selesai!\n\nTerima kasih sudah mempercayakan momen spesial Kakak kepada Niet Florist.\n\nSemoga bunga yang kami siapkan bisa menghadirkan senyum dan kebahagiaan untuk Kakak maupun orang tersayang.\n\nWe hope you love your flowers! \u{1F497}`,
+      Refund:`Halo, Kak ${name}.\n\nPesanan Kakak sedang dalam proses pengembalian dana.\n\nKami akan menyampaikan informasi lebih lanjut mengenai proses refund melalui WhatsApp.\n\nTerima kasih atas kesabaran dan pengertiannya.\n\nMohon maaf atas ketidaknyamanan yang terjadi. \u{1F497}`
     }
     return templates[status]||''
   }
@@ -1113,7 +1102,7 @@ function AdminPanel({user,onLogout,onClose}) {
             </div>
             {ordersError&&<p style={{color:'#a33',whiteSpace:'pre-wrap'}}>{ordersError}</p>}
             {ordersBusy?<p className="admin-hint">Memuat pesanan...</p>:<>
-              <div style={{background:'#f2e7df',padding:'13px 16px',borderRadius:'9px 9px 0 0',fontSize:13,color:'#6f5b52'}}>Menampilkan {filteredOrders.length} dari {paymentOrders.length} pesanan terbaru (maks. 100).</div>
+              <div style={{background:'#f2e7df',padding:'13px 16px',borderRadius:'9px 9px 0 0',fontSize:13,color:'#6f5b52'}}>Menampilkan {filteredOrders.length} dari {paymentOrders.length} pesanan yang sudah submit form Payment & Order (maks. 100).</div>
               <div style={{overflowX:'auto',border:'1px solid #e5d9d1',borderRadius:'0 0 10px 10px',background:'#fffdf9'}}>
                 <table style={{width:'100%',borderCollapse:'collapse',minWidth:1080,fontSize:13}}>
                   <thead><tr style={{background:'#f8eee7',textAlign:'left'}}>{['No.','Tanggal','Nomor Transaksi','Nama Pemesan','Total Pembayaran','Status Pesanan','Aksi'].map(h=><th key={h} style={{padding:'14px 12px',whiteSpace:'nowrap',color:'#493a34'}}>{h}</th>)}</tr></thead>
@@ -1124,7 +1113,7 @@ function AdminPanel({user,onLogout,onClose}) {
                     <td style={{padding:'14px 12px'}}><b>{order.nama_pemesan||'Tanpa nama'}</b><div style={{color:'#76665e',marginTop:3}}>{order.whatsapp||'-'}</div></td>
                     <td style={{padding:'14px 12px',fontWeight:700,whiteSpace:'nowrap'}}>{money(order.total_pembayaran)}</td>
                     <td style={{padding:'14px 12px'}}><select aria-label={`Status pesanan ${order.nama_pemesan||order.$id}`} value={getOrderStatus(order)} onChange={e=>updatePaymentOrderStatus(order,e.target.value)} disabled={savingOrderId===order.$id} style={{padding:'9px 10px',border:'1px solid #d9cec7',borderRadius:8,background:'#fffaf6',font:'inherit',minWidth:135}}>{ORDER_STATUSES.map(status=><option key={status} value={status}>{status}</option>)}</select>{savingOrderId===order.$id&&<small style={{display:'block',color:'#76665e'}}>Menyimpan...</small>}</td>
-                    <td style={{padding:'14px 12px'}}><div style={{display:'flex',gap:7,flexWrap:'wrap'}}><button className="add-btn" onClick={()=>setExpandedOrderId(order.$id)} style={{padding:'8px 11px'}}>◉ Detail</button> {order.whatsapp ? <><a href={openWhatsApp(order)} target="_blank" rel="noreferrer" className="add-btn" style={{textDecoration:'none',padding:'8px 11px',color:'#287b45'}}>WhatsApp</a>{statusCustomerMessage(order)&&<a href={openStatusWhatsApp(order)} target="_blank" rel="noreferrer" className="add-btn" style={{textDecoration:'none',padding:'8px 11px',color:'#8a5b50'}}>Kirim update</a>}</> : <span className="add-btn" title="Nomor pelanggan tersedia setelah pelanggan mengisi form pembayaran" style={{padding:'8px 11px',opacity:.55,cursor:'not-allowed'}}>No. WA belum ada</span>}</div></td>
+                    <td style={{padding:'14px 12px'}}><div style={{display:'flex',gap:7,flexWrap:'wrap'}}><button className="add-btn" onClick={()=>setExpandedOrderId(order.$id)} style={{padding:'8px 11px'}}>◉ Detail</button> {order.whatsapp ? <a href={statusCustomerMessage(order)?openStatusWhatsApp(order):openWhatsApp(order)} target="_blank" rel="noreferrer" className="add-btn" style={{textDecoration:'none',padding:'8px 11px',color:'#287b45'}}>WhatsApp</a> : <span className="add-btn" title="Nomor pelanggan tersedia setelah pelanggan mengisi form pembayaran" style={{padding:'8px 11px',opacity:.55,cursor:'not-allowed'}}>No. WA belum ada</span>}</div></td>
                   </tr>)}</tbody>
                 </table>
                 {!filteredOrders.length&&<p style={{padding:20,color:'#76665e'}}>Belum ada pesanan yang cocok dengan pencarian atau tanggal tersebut.</p>}
@@ -1141,7 +1130,7 @@ function AdminPanel({user,onLogout,onClose}) {
                 {orderItems(selectedOrder).map((it,i)=><div key={i} style={{padding:'10px 0',borderBottom:'1px solid #eee4dd'}}><b>{it.nama_produk||'-'}</b> · {it.jenis_produk==='add_item'?'Add-on':`${it.jenis_bunga||'-'} · Ukuran ${it.ukuran||'-'}`} · {it.jumlah||0} pcs</div>)}
                 {orderGreeting(selectedOrder)&&<div style={{marginTop:15}}><h4>Greeting Card</h4><p>Dear: {orderGreeting(selectedOrder).dear||'-'}<br/>Pesan: {orderGreeting(selectedOrder).isi||'-'}<br/>From: {orderGreeting(selectedOrder).from||'-'}</p><p>Holder Besi: {orderItems(selectedOrder).some(i=>i.nama_produk==='Holder Besi'&&Number(i.jumlah)>0)?'Ya':'Tidak'}</p></div>}
                 <div style={{marginTop:15}}><h4>Catatan tambahan</h4><p>{selectedOrder.catatan||'-'}</p></div>
-                <div style={{display:'flex',justifyContent:'flex-end',gap:9,flexWrap:'wrap',marginTop:20}}> {selectedOrder.whatsapp ? <><a href={openWhatsApp(selectedOrder)} target="_blank" rel="noreferrer" className="primary-btn" style={{textDecoration:'none'}}>Hubungi via WhatsApp</a>{statusCustomerMessage(selectedOrder)&&<a href={openStatusWhatsApp(selectedOrder)} target="_blank" rel="noreferrer" className="add-btn" style={{textDecoration:'none'}}>Kirim pesan status</a>}</> : <span className="admin-hint">Nomor WhatsApp pelanggan belum tersedia. Nomor akan tercatat saat form pembayaran dikirim.</span>}<button className="add-btn" onClick={()=>setExpandedOrderId('')}>Tutup</button></div>
+                <div style={{display:'flex',justifyContent:'flex-end',gap:9,flexWrap:'wrap',marginTop:20}}> {selectedOrder.whatsapp ? <a href={statusCustomerMessage(selectedOrder)?openStatusWhatsApp(selectedOrder):openWhatsApp(selectedOrder)} target="_blank" rel="noreferrer" className="primary-btn" style={{textDecoration:'none'}}>WhatsApp</a> : <span className="admin-hint">Nomor WhatsApp pelanggan belum tersedia. Nomor akan tercatat saat form pembayaran dikirim.</span>}<button className="add-btn" onClick={()=>setExpandedOrderId('')}>Tutup</button></div>
               </section>
             </div>}
           </div> : adminTab==='produk' ? <>
