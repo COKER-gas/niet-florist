@@ -1400,7 +1400,7 @@ function App() {
         position:relative !important;
         display:flex !important;
         align-items:center !important;
-        min-height:clamp(520px, 43vw, 720px) !important;
+        min-height:clamp(480px, 34vw, 610px) !important;
         overflow:hidden !important;
         isolation:isolate;
         background:#f4e9e2;
@@ -1433,10 +1433,14 @@ function App() {
       .hero.has-full-banner .hero-copy {
         position:relative !important;
         z-index:2 !important;
-        width:min(58%, 760px) !important;
-        max-width:760px;
-        padding:clamp(42px,6vw,90px) clamp(28px,7.2vw,138px) !important;
+        width:min(62%, 900px) !important;
+        max-width:900px;
+        padding:clamp(38px,4.5vw,72px) clamp(28px,5vw,90px) !important;
         margin:0 !important;
+      }
+      .hero.has-full-banner .hero-copy h1 {
+        max-width:760px;
+        text-wrap:balance;
       }
       .hero.has-full-banner .hero-copy h1,
       .hero.has-full-banner .hero-copy .hero-text,
@@ -1506,6 +1510,36 @@ function App() {
       .cms-field textarea { resize:vertical; }
       .cms-field input:focus, .cms-field textarea:focus, .cms-field select:focus {
         outline:2px solid #b68d83; border-color:#b68d83 !important;
+      }
+
+      /* Samakan posisi tombol Masukkan Keranjang dalam setiap baris katalog. */
+      .shop-main .product-grid {
+        align-items:stretch !important;
+      }
+      .shop-main .product {
+        display:flex !important;
+        flex-direction:column !important;
+        height:100%;
+        min-height:100%;
+        box-sizing:border-box;
+      }
+      .shop-main .product .product-meta {
+        flex:1 0 auto;
+        min-height:88px;
+        display:flex;
+        align-items:flex-start;
+        justify-content:space-between;
+        gap:10px;
+      }
+      .shop-main .product .add-btn {
+        width:100%;
+        margin-top:auto !important;
+        flex-shrink:0;
+        box-sizing:border-box;
+      }
+      @media (max-width:760px) {
+        .shop-main .product .product-meta { min-height:76px; gap:6px; }
+        .shop-main .product .add-btn { min-height:46px; padding-left:8px; padding-right:8px; }
       }
     `
     document.head.appendChild(style)
