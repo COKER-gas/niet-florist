@@ -1247,7 +1247,7 @@ function PaymentOrderPage() {
   const [products,setProducts] = useState([])
   const [rows,setRows] = useState([{type:'catalog',flower:'Fresh Flower',product:'',size:'M',customSize:'',customName:'',price:0,qty:1}])
   const [extras,setExtras] = useState({'Silverqueen 58gr':0,'Silverqueen 25gr':0,'Dairy Milk 62gr':0,'Boneka Wisuda':0,'Holder Besi':0})
-  const [form,setForm] = useState({nama:'',whatsapp:'',alamat:'',tanggal:'',waktuMulai:'09:00',waktuSelesai:'10:00',customWaktu:'',metode:'GoSend Instant',catatan:'',dear:'',isi:'',from:'',metodeBayar:'Transfer Bank'})
+  const [form,setForm] = useState({nama:'',whatsapp:'',alamat:'',tanggal:'',waktuPengiriman:'09:00',metode:'GoSend Instant',catatan:'',dear:'',isi:'',from:'',metodeBayar:'Transfer Bank'})
   const [greeting,setGreeting] = useState(false)
   const [proof,setProof] = useState(null)
   const [agree,setAgree] = useState(false)
@@ -1298,7 +1298,7 @@ function PaymentOrderPage() {
         nama_pemesan:form.nama.trim(),whatsapp:form.whatsapp.trim(),alamat:form.alamat.trim(),
         items:JSON.stringify(itemData),total_produk:Math.round(productTotal),
         total_add_items:Math.round(extrasTotal),tanggal_pengiriman:new Date(`${form.tanggal}T00:00:00`).toISOString(),
-        waktu_pengiriman:form.customWaktu.trim()?`Custom: ${form.customWaktu} (menunggu persetujuan admin)`:`${form.waktuMulai}-${form.waktuSelesai}`,
+        waktu_pengiriman:((form.waktuPengiriman<'09:00'||form.waktuPengiriman>'21:00')?`Custom: ${form.waktuPengiriman} (menunggu persetujuan admin)`:form.waktuPengiriman),
         metode_pengiriman:form.metode,catatan:form.catatan.trim(),
         greeting_card:greeting?JSON.stringify({dear:form.dear,isi:form.isi,from:form.from}):'',
         ongkir_note:'Ongkos kirim ditanggung pembeli dan dibayarkan sesuai biaya aktual layanan pengiriman.',
@@ -1359,7 +1359,7 @@ function PaymentOrderPage() {
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><b>Produk {i+1}</b>{rows.length>1&&<button type="button" onClick={()=>removeRow(i)}>Hapus</button>}</div>
           <label>Jenis bunga<select style={inputStyle} value={r.flower} onChange={e=>updateRow(i,{flower:e.target.value})}><option>Fresh Flower</option><option>Artificial Flower</option></select></label>
           <label>Jenis produk<select style={inputStyle} value={r.type} onChange={e=>updateRow(i,{type:e.target.value,product:'',price:0})}><option value="catalog">Produk katalog</option><option value="custom">Custom Product</option></select></label>
-          {r.type==='catalog'?<label>Produk katalog<select required style={inputStyle} value={r.product} onChange={e=>{const p=products.find(x=>x.nama===e.target.value);updateRow(i,{product:e.target.value,price:Number(p?.harga||0),size:p?.ukuran||'M'})}}><option value="">Pilih produk</option>{products.filter(p=>String(p.kategori||'').toLowerCase().includes(r.flower==='Fresh Flower'?'fresh':'artificial') || !p.kategori).map(p=><option key={p.$id} value={p.nama}>{p.nama} — {moneyFmt(p.harga)}</option>)}</select></label>:<><label>Nama / deskripsi custom<input required style={inputStyle} value={r.customName} onChange={e=>updateRow(i,{customName:e.target.value})}/></label><label>Harga sesuai kesepakatan admin (Rp)<input required type="number" min="1" style={inputStyle} value={r.price||''} onChange={e=>updateRow(i,{price:Number(e.target.value)})}/></label></>}
+          {r.type==='catalog'?<label>Produk katalog<select required style={inputStyle} value={r.product} onChange={e=>{const p=products.find(x=>x.nama===e.target.value);updateRow(i,{product:e.target.value,price:Number(p?.harga||0),size:p?.ukuran||'M'})}}><option value="">Pilih produk</option>{products.filter(p=>String(p.kategori||'').toLowerCase().includes(r.flower==='Fresh Flower'?'fresh':'artificial') || !p.kategori).map(p=><option key={p.$id} value={p.nama}>{p.nama} — {moneyFmt(p.harga)}</option>)}</select></label>:<><label>Nama / deskripsi custom<input required style={inputStyle} value={r.customName} onChange={e=>updateRow(i,{customName:e.target.value})}/></label><label>Harga sesuai kesepakatan admin (Rp)<input required type="text" inputMode="numeric" style={inputStyle} value={r.price?Number(r.price).toLocaleString('id-ID'):''} onChange={e=>{const digits=e.target.value.replace(/\D/g,'');updateRow(i,{price:digits?Number(digits):0})}} placeholder="Contoh: 500.000"/></label></>}
           <label>Ukuran<select style={inputStyle} value={r.size} onChange={e=>updateRow(i,{size:e.target.value})}><option>S</option><option>M</option><option>L</option><option>XL</option><option>Custom</option></select></label>
           {r.size==='Custom'&&<label>Detail ukuran<input style={inputStyle} value={r.customSize} onChange={e=>updateRow(i,{customSize:e.target.value})}/></label>}
           <label>Jumlah <div style={{display:'flex',alignItems:'center',gap:12}}><button type="button" onClick={()=>updateRow(i,{qty:Math.max(1,r.qty-1)})}>−</button><b>{r.qty}</b><button type="button" onClick={()=>updateRow(i,{qty:r.qty+1})}>+</button></div></label>
@@ -1376,9 +1376,7 @@ function PaymentOrderPage() {
       </section>
       <section style={{display:'grid',gap:10}}><h2>5. JADWAL & PENGIRIMAN</h2>
         <label>Tanggal pengiriman *<input required type="date" style={inputStyle} value={form.tanggal} onChange={e=>setField('tanggal',e.target.value)}/></label>
-        <label>Waktu mulai *<input required type="time" min="09:00" max="21:00" style={inputStyle} value={form.waktuMulai} onChange={e=>setField('waktuMulai',e.target.value)}/></label>
-        <label>Waktu selesai *<input required type="time" min="09:00" max="21:00" style={inputStyle} value={form.waktuSelesai} onChange={e=>setField('waktuSelesai',e.target.value)}/></label>
-        <label>Atau waktu custom (menunggu persetujuan admin)<input style={inputStyle} value={form.customWaktu} onChange={e=>setField('customWaktu',e.target.value)} placeholder="Contoh: 07.00 pagi"/></label>
+        <label>Waktu pengiriman *<select required style={inputStyle} value={form.waktuPengiriman} onChange={e=>setField('waktuPengiriman',e.target.value)}><option value="">Pilih waktu pengiriman</option>{Array.from({length:33},(_,i)=>{const minutes=7*60+i*30;const hh=String(Math.floor(minutes/60)).padStart(2,'0');const mm=String(minutes%60).padStart(2,'0');const value=`${hh}:${mm}`;const custom=minutes<9*60||minutes>21*60;return <option key={value} value={value}>{value}{custom?' — Custom (perlu persetujuan admin)':''}</option>})}</select><small style={{display:'block',marginTop:5}}>Pilihan di luar pukul 09.00–21.00 memerlukan persetujuan admin.</small></label>
         <label>Opsi pengiriman<select style={inputStyle} value={form.metode} onChange={e=>setField('metode',e.target.value)}><option>GoSend Instant</option><option>GoSend Same Day</option><option>Self Pick Up</option></select></label>
         <p>Ongkos kirim ditanggung pembeli dan dibayarkan sesuai biaya aktual layanan pengiriman.</p>
       </section>
