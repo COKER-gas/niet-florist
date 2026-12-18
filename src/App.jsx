@@ -2026,25 +2026,34 @@ function App() {
 
     const consultationNo = `NF-K-${Date.now()}`
     const itemLines = cart.map((item, index) => {
-      const qtyText = Number(item.qty || 1) > 1 ? `\\nJumlah: ${item.qty}` : ''
-      return `${index + 1}. ${item.name}\\nUkuran: ${item.size}\\nHarga: ${money(Number(item.price || 0))}${qtyText}`
-    }).join('\\n\\n')
+      const qty = Math.max(1, Number(item.qty || 1))
+      return [
+        `${index + 1}. ${item.name}`,
+        `   Ukuran: ${item.size || '-'}`,
+        `   Harga satuan: ${money(Number(item.price || 0))}`,
+        `   Jumlah: ${qty}`,
+        `   Subtotal: ${money(Number(item.price || 0) * qty)}`
+      ].join('\n')
+    }).join('\n\n')
 
+    const total = cart.reduce((sum, item) => sum + Number(item.price || 0) * Math.max(1, Number(item.qty || 1)), 0)
     const message = [
-      'Halo Niet Florist! 🌷',
+      'Halo Niet Florist,',
       '',
-      'Saya tertarik dengan produk berikut:',
+      'Saya ingin konsultasi untuk produk berikut:',
       '',
       itemLines,
       '',
-      'Saya ingin konsultasi terlebih dahulu mengenai ketersediaan produk, pilihan bunga, dan jadwal pemesanan.',
+      `Total estimasi: ${money(total)}`,
       '',
-      'Terima kasih! 💙'
-    ].join('\\n')
+      'Mohon info ketersediaan produk, pilihan bunga, dan jadwal pemesanan.',
+      '',
+      'Terima kasih.'
+    ].join('\n')
 
     const waUrl = `https://wa.me/${WA}?text=${encodeURIComponent(message)}`
     // Buka WhatsApp segera; penyimpanan dashboard berjalan terpisah dan tidak boleh menghalangi konsultasi.
-    const waWindow = window.open(waUrl, '_blank', 'noopener,noreferrer')
+    window.open(waUrl, '_blank', 'noopener,noreferrer')
 
     try {
       const consultationItems = cart.map(item => ({
@@ -2069,7 +2078,7 @@ function App() {
           nomor_pesanan: consultationNo,
           nama_pelanggan: customerUser?.name || 'Menunggu konfirmasi via WhatsApp',
           items: itemsJson,
-          total: Math.round(cart.reduce((sum, item) => sum + Number(item.price || 0) * Number(item.qty || 1), 0)),
+          total: Math.round(total),
           status: 'Konsultasi',
           alamat: '-',
           catatan: 'Pengajuan konsultasi dari keranjang. Detail kontak dan pengiriman akan dikonfirmasi melalui WhatsApp.',
