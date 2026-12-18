@@ -1246,6 +1246,7 @@ function BannerSlideshow({items=[],className='',fallback}) {
 function PaymentOrderPage() {
   const [products,setProducts] = useState([])
   const [rows,setRows] = useState([{type:'catalog',flower:'Fresh Flower',product:'',size:'M',customSize:'',customName:'',price:0,qty:1}])
+  const [catalogSearches,setCatalogSearches] = useState({})
   const [extras,setExtras] = useState({'Silverqueen 58gr':0,'Silverqueen 25gr':0,'Dairy Milk 62gr':0,'Boneka Wisuda':0,'Holder Besi':0})
   const [form,setForm] = useState({nama:'',whatsapp:'',alamat:'',tanggal:'',waktuPengiriman:'09:00',metode:'GoSend Instant',catatan:'',dear:'',isi:'',from:'',metodeBayar:'Transfer Bank'})
   const [greeting,setGreeting] = useState(false)
@@ -1254,9 +1255,19 @@ function PaymentOrderPage() {
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState('')
   const [success,setSuccess] = useState('')
+  const [copiedField,setCopiedField] = useState('')
   const extrasPrice = {'Silverqueen 58gr':25000,'Silverqueen 25gr':20000,'Dairy Milk 62gr':25000,'Boneka Wisuda':55000,'Holder Besi':5000}
   const moneyFmt = n => `Rp${Number(n||0).toLocaleString('id-ID')}`
   const setField = (key,value)=>setForm(old=>({...old,[key]:value}))
+  const copyValue = async (value,field) => {
+    try {
+      await navigator.clipboard.writeText(String(value))
+      setCopiedField(field)
+      window.setTimeout(()=>setCopiedField(''),1800)
+    } catch {
+      setError('Gagal menyalin. Izinkan akses clipboard pada browser, lalu coba lagi.')
+    }
+  }
   const catalogSubtotal = rows.reduce((sum,r)=>sum+(Number(r.price)||0)*(Number(r.qty)||0),0)
   const extrasTotal = Object.entries(extras).reduce((sum,[k,q])=>sum+extrasPrice[k]*q,0)
   const greetingTotal = greeting ? 5000 : 0
@@ -1303,6 +1314,7 @@ function PaymentOrderPage() {
         greeting_card:greeting?JSON.stringify({dear:form.dear,isi:form.isi,from:form.from}):'',
         ongkir_note:'Ongkos kirim ditanggung pembeli dan dibayarkan sesuai biaya aktual layanan pengiriman.',
         metode_pembayaran:form.metodeBayar,total_pembayaran:Math.round(total),
+        bukti_pembayaran:'Dikirim melalui WhatsApp',
         status_pembayaran:'Menunggu Verifikasi',persetujuan_tc:true
       }
       const order=await tablesDB.createRow({databaseId:DATABASE_ID,tableId:'payment_orders',rowId:ID.unique(),data:payload})
@@ -1326,7 +1338,7 @@ function PaymentOrderPage() {
       if(navigator.canShare && navigator.canShare(shareData)) {
         await navigator.share(shareData)
       } else {
-        await navigator.clipboard?.writeText(message)
+        try { await navigator.clipboard?.writeText(message) } catch {}
         window.open(`https://wa.me/${WA}?text=${encodeURIComponent(message)}`,'_blank','noopener,noreferrer')
         setSuccess('Data transaksi tersimpan. WhatsApp sudah dibuka; tempel pesan jika belum terisi dan lampirkan foto bukti pembayaran secara manual.')
       }
@@ -1359,9 +1371,9 @@ function PaymentOrderPage() {
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><b>Produk {i+1}</b>{rows.length>1&&<button type="button" onClick={()=>removeRow(i)}>Hapus</button>}</div>
           <label>Jenis bunga<select style={inputStyle} value={r.flower} onChange={e=>updateRow(i,{flower:e.target.value})}><option>Fresh Flower</option><option>Artificial Flower</option></select></label>
           <label>Jenis produk<select style={inputStyle} value={r.type} onChange={e=>updateRow(i,{type:e.target.value,product:'',price:0})}><option value="catalog">Produk katalog</option><option value="custom">Custom Product</option></select></label>
-          {r.type==='catalog'?<label>Produk katalog<select required style={inputStyle} value={r.product} onChange={e=>{const p=products.find(x=>x.nama===e.target.value);updateRow(i,{product:e.target.value,price:Number(p?.harga||0),size:p?.ukuran||'M'})}}><option value="">Pilih produk</option>{products.filter(p=>String(p.kategori||'').toLowerCase().includes(r.flower==='Fresh Flower'?'fresh':'artificial') || !p.kategori).map(p=><option key={p.$id} value={p.nama}>{p.nama} — {moneyFmt(p.harga)}</option>)}</select></label>:<><label>Nama / deskripsi custom<input required style={inputStyle} value={r.customName} onChange={e=>updateRow(i,{customName:e.target.value})}/></label><label>Harga sesuai kesepakatan admin (Rp)<input required type="text" inputMode="numeric" style={inputStyle} value={r.price?Number(r.price).toLocaleString('id-ID'):''} onChange={e=>{const digits=e.target.value.replace(/\D/g,'');updateRow(i,{price:digits?Number(digits):0})}} placeholder="Contoh: 500.000"/></label></>}
           <label>Ukuran<select style={inputStyle} value={r.size} onChange={e=>updateRow(i,{size:e.target.value})}><option>S</option><option>M</option><option>L</option><option>XL</option><option>Custom</option></select></label>
           {r.size==='Custom'&&<label>Detail ukuran<input style={inputStyle} value={r.customSize} onChange={e=>updateRow(i,{customSize:e.target.value})}/></label>}
+          {r.type==='catalog'?<><label>Cari produk katalog<input type="search" style={inputStyle} value={catalogSearches[i]||''} onChange={e=>setCatalogSearches(old=>({...old,[i]:e.target.value}))} placeholder="Ketik nama produk / keyword..."/></label><label>Produk katalog<select required style={inputStyle} value={r.product} onChange={e=>{const p=products.find(x=>x.nama===e.target.value);updateRow(i,{product:e.target.value,price:Number(p?.harga||0)})}}><option value="">Pilih produk</option>{products.filter(p=>(String(p.kategori||'').toLowerCase().includes(r.flower==='Fresh Flower'?'fresh':'artificial') || !p.kategori) && String(p.nama||'').toLowerCase().includes((catalogSearches[i]||'').trim().toLowerCase())).map(p=><option key={p.$id} value={p.nama}>{p.nama} — {moneyFmt(p.harga)}</option>)}</select></label></>:<><label>Nama / deskripsi custom<input required style={inputStyle} value={r.customName} onChange={e=>updateRow(i,{customName:e.target.value})}/></label><label>Harga sesuai kesepakatan admin (Rp)<input required type="text" inputMode="numeric" style={inputStyle} value={r.price?Number(r.price).toLocaleString('id-ID'):''} onChange={e=>{const digits=e.target.value.replace(/\D/g,'');updateRow(i,{price:digits?Number(digits):0})}} placeholder="Contoh: 500.000"/></label></>}
           <label>Jumlah <div style={{display:'flex',alignItems:'center',gap:12}}><button type="button" onClick={()=>updateRow(i,{qty:Math.max(1,r.qty-1)})}>−</button><b>{r.qty}</b><button type="button" onClick={()=>updateRow(i,{qty:r.qty+1})}>+</button></div></label>
           <b>Subtotal: {moneyFmt(r.price*r.qty)}</b>
         </div>)}
@@ -1382,11 +1394,11 @@ function PaymentOrderPage() {
       </section>
       <section><h2>6. CATATAN TAMBAHAN (OPSIONAL)</h2><textarea style={inputStyle} value={form.catatan} onChange={e=>setField('catatan',e.target.value)} /></section>
       <section style={{display:'grid',gap:8}}><h2>7. RINGKASAN PEMBAYARAN</h2>
-        <p>Harga produk: <b>{moneyFmt(catalogSubtotal)}</b></p><p>Total Add Items: <b>{moneyFmt(extrasTotal)}</b></p><p>Greeting Card: <b>{moneyFmt(greetingTotal)}</b></p><h2>Total pembayaran: {moneyFmt(total)}</h2><small>Ongkos kirim tidak termasuk.</small>
+        <p>Harga produk: <b>{moneyFmt(catalogSubtotal)}</b></p><p>Total Add Items: <b>{moneyFmt(extrasTotal)}</b></p><p>Greeting Card: <b>{moneyFmt(greetingTotal)}</b></p><div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}><h2 style={{margin:'8px 0'}}>Total pembayaran: {moneyFmt(total)}</h2><button type="button" onClick={()=>copyValue(moneyFmt(total),'total')} style={{padding:'8px 12px',border:'1px solid #b9a49a',borderRadius:8,background:'#fffdf9',cursor:'pointer'}}>{copiedField==='total'?'Tersalin ✓':'Salin total'}</button></div><small>Ongkos kirim tidak termasuk.</small>
       </section>
       <section style={{display:'grid',gap:10}}><h2>8. PEMBAYARAN</h2>
         <label>Metode pembayaran<select style={inputStyle} value={form.metodeBayar} onChange={e=>setField('metodeBayar',e.target.value)}><option>Transfer Bank BCA</option></select></label>
-        <div style={{background:'#f8f2ed',padding:16,borderRadius:12}}><b>Bank BCA</b><h2>6281362060</h2><b>A/N Savira Indah Permatasari</b></div>
+        <div style={{background:'#f8f2ed',padding:16,borderRadius:12}}><b>Bank BCA</b><div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}><h2 style={{margin:'10px 0'}}>6281362060</h2><button type="button" onClick={()=>copyValue('6281362060','rekening')} style={{padding:'8px 12px',border:'1px solid #b9a49a',borderRadius:8,background:'#fffdf9',cursor:'pointer'}}>{copiedField==='rekening'?'Tersalin ✓':'Salin no. rekening'}</button></div><b>A/N Savira Indah Permatasari</b></div>
         <label>Upload bukti pembayaran *<input required type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setProof(e.target.files?.[0]||null)}/></label>
         {proof&&<small>{proof.name} · {Math.round(proof.size/1024)} KB (tidak disimpan di Appwrite)</small>}
       </section>
