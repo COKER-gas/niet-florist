@@ -364,6 +364,72 @@ function AdminPanel({user,onLogout,onClose}) {
   const [productPhotoPreview,setProductPhotoPreview] = useState('')
   const [savingProduct,setSavingProduct] = useState(false)
   const [productMessage,setProductMessage] = useState('')
+  const [paymentOrders,setPaymentOrders] = useState([])
+  const [ordersBusy,setOrdersBusy] = useState(false)
+  const [ordersError,setOrdersError] = useState('')
+  const [ordersSearch,setOrdersSearch] = useState('')
+  const [ordersStatus,setOrdersStatus] = useState('semua')
+  const [savingOrderId,setSavingOrderId] = useState('')
+  const [expandedOrderId,setExpandedOrderId] = useState('')
+  const ORDER_STATUSES = ['Menunggu konfirmasi','Dikonfirmasi','Diproses','Siap dikirim','Dalam pengiriman','Selesai']
+
+  async function loadPaymentOrders() {
+    setOrdersBusy(true); setOrdersError('')
+    try {
+      const result = await tablesDB.listRows({databaseId:DATABASE_ID,tableId:'payment_orders',queries:[Query.limit(100)]})
+      const sorted = (result.rows||[]).sort((a,b)=>new Date(b.$createdAt||0)-new Date(a.$createdAt||0))
+      setPaymentOrders(sorted)
+    } catch(err) {
+      setOrdersError(err?.message || 'Gagal memuat pesanan. Pastikan Admin memiliki izin Read pada tabel payment_orders.')
+    } finally { setOrdersBusy(false) }
+  }
+
+  async function updatePaymentOrderStatus(order,status) {
+    setSavingOrderId(order.$id); setOrdersError('')
+    try {
+      const updated = await tablesDB.updateRow({databaseId:DATABASE_ID,tableId:'payment_orders',rowId:order.$id,data:{status_pembayaran:status}})
+      setPaymentOrders(old=>old.map(row=>row.$id===order.$id?{...row,...updated,status_pembayaran:status}:row))
+    } catch(err) {
+      setOrdersError(`Gagal memperbarui status ${order.$id}: ${err?.message||'Periksa kolom status_pembayaran dan izin Update.'}`)
+    } finally { setSavingOrderId('') }
+  }
+
+  function exportPaymentOrdersExcel() {
+    const cols=[
+      ['Nomor Transaksi','$id'],['Tanggal dibuat','$createdAt'],['Nama Pemesan','nama_pemesan'],
+      ['WhatsApp','whatsapp'],['Alamat Pengiriman','alamat'],['Detail Produk','_detail_produk'],
+      ['Add Items','_add_items'],['Total Produk (Rp)','total_produk'],['Total Add Items (Rp)','total_add_items'],
+      ['Tanggal Pengiriman','tanggal_pengiriman'],['Waktu Pengiriman','waktu_pengiriman'],
+      ['Metode Pengiriman','metode_pengiriman'],['Metode Pembayaran','metode_pembayaran'],
+      ['Total Pembayaran (Rp)','total_pembayaran'],['Status Pesanan','status_pembayaran'],
+      ['Catatan','catatan'],['Greeting Card','_greeting_card']
+    ]
+    const xmlEscape=value=>String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;')
+    const value=(row,key)=>{
+      if(key==='_detail_produk'||key==='_add_items'){
+        let items=[];try{items=JSON.parse(row.items||'[]')}catch{}
+        const selected=items.filter(it=>key==='_add_items'?it.jenis_produk==='add_item':it.jenis_produk!=='add_item')
+        return selected.map(it=>key==='_add_items'?`${it.nama_produk} x${it.jumlah}`:`${it.nama_produk} | ${it.jenis_bunga||'-'} | Ukuran ${it.ukuran||'-'} | ${it.jumlah} pcs`).join('\n')
+      }
+      if(key==='_greeting_card'){
+        let g=null;try{g=row.greeting_card?JSON.parse(row.greeting_card):null}catch{}
+        return g?[`Dear: ${g.dear||''}`,`Pesan: ${g.isi||''}`,`From: ${g.from||''}`].join('\n'):''
+      }
+      return row[key]
+    }
+    const cell=(v,header=false)=>{
+      const numeric=typeof v==='number'&&Number.isFinite(v)
+      return `<Cell${header?' ss:StyleID="Header"':''}><Data ss:Type="${numeric?'Number':'String'}">${xmlEscape(v)}</Data></Cell>`
+    }
+    const header=`<Row>${cols.map(c=>cell(c[0],true)).join('')}</Row>`
+    const rows=paymentOrders.map(row=>`<Row>${cols.map(c=>cell(value(row,c[1]))).join('')}</Row>`).join('')
+    const workbook=`<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>
+      <Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+      <Styles><Style ss:ID="Header"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#8F625D" ss:Pattern="Solid"/><Alignment ss:Vertical="Center" ss:WrapText="1"/></Style><Style ss:ID="Default"><Alignment ss:Vertical="Top" ss:WrapText="1"/></Style></Styles>
+      <Worksheet ss:Name="Pesanan Niet Florist"><Table>${header}${rows}</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><FreezePanes/><FrozenNoSplit/><SplitHorizontal>1</SplitHorizontal><TopRowBottomPane>1</TopRowBottomPane></WorksheetOptions></Worksheet></Workbook>`
+    const blob=new Blob([workbook],{type:'application/vnd.ms-excel;charset=utf-8;'})
+    const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`niet-florist-pesanan-${new Date().toISOString().slice(0,10)}.xls`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+  }
 
   async function load() {
     setBusy(true)
@@ -918,6 +984,7 @@ function AdminPanel({user,onLogout,onClose}) {
         <div className="admin-toolbar" style={{justifyContent:'flex-start',gap:8,flexWrap:'wrap',marginTop:18}}>
           {[
             ['produk','Kelola Produk'],
+            ['pesanan','Pesanan'],
             ['beranda','Beranda'],
             ['katalog','Katalog'],
             ['cerita','Cerita Kami'],
@@ -927,14 +994,60 @@ function AdminPanel({user,onLogout,onClose}) {
             <button
               key={key}
               className={adminTab===key?'filter active':'filter'}
-              onClick={()=>setAdminTab(key)}
+              onClick={()=>{setAdminTab(key);if(key==='pesanan')loadPaymentOrders()}}
             >
               {label}
             </button>
           ))}
         </div>
 
-        {adminTab==='produk' ? <>
+        {adminTab==='pesanan' ? <div className="admin-content-editor" style={{marginTop:18}}>
+          <div className="section-head" style={{alignItems:'center',flexWrap:'wrap'}}>
+            <div><p className="eyebrow">NIET FLORIST · TRANSAKSI</p><h3>Dashboard Pesanan</h3><p className="admin-hint">Kelola pesanan Payment & Order yang masuk. Hanya admin yang dapat mengubah status.</p></div>
+            <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+              <button className="add-btn" onClick={loadPaymentOrders} disabled={ordersBusy}><RefreshCw size={15}/> Refresh</button>
+              <button className="primary-btn" onClick={exportPaymentOrdersExcel} disabled={!paymentOrders.length}>Export Excel (.xls)</button>
+            </div>
+          </div>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(190px,1fr))',gap:10,margin:'16px 0'}}>
+            <input value={ordersSearch} onChange={e=>setOrdersSearch(e.target.value)} placeholder="Cari nama, nomor transaksi, WhatsApp..." style={{padding:11,border:'1px solid #d9cec7',borderRadius:5,font:'inherit'}}/>
+            <select value={ordersStatus} onChange={e=>setOrdersStatus(e.target.value)} style={{padding:11,border:'1px solid #d9cec7',borderRadius:5,font:'inherit'}}><option value="semua">Semua status</option>{ORDER_STATUSES.map(st=><option key={st}>{st}</option>)}<option>Menunggu Verifikasi</option></select>
+          </div>
+          {ordersError&&<p style={{color:'#a33',whiteSpace:'pre-wrap'}}>{ordersError}</p>}
+          {ordersBusy?<p className="admin-hint">Memuat pesanan...</p>:(()=>{
+            const filtered=paymentOrders.filter(o=>{
+              const hay=[o.$id,o.nama_pemesan,o.whatsapp].join(' ').toLowerCase()
+              return (!ordersSearch||hay.includes(ordersSearch.toLowerCase()))&&(ordersStatus==='semua'||o.status_pembayaran===ordersStatus)
+            })
+            return <>
+              <p className="admin-hint">Menampilkan {filtered.length} dari {paymentOrders.length} pesanan terbaru (maks. 100).</p>
+              {!filtered.length?<p className="admin-hint">Belum ada pesanan yang cocok. Klik Refresh untuk memuat data terbaru.</p>:filtered.map(order=>{
+                let items=[]; try{items=JSON.parse(order.items||'[]')}catch{}
+                let greetingData=null; try{greetingData=order.greeting_card?JSON.parse(order.greeting_card):null}catch{}
+                const expanded=expandedOrderId===order.$id
+                return <article key={order.$id} style={{border:'1px solid #e3d8d0',borderRadius:7,padding:15,margin:'12px 0',background:'#fffdf9'}}>
+                  <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
+                    <div><b>{order.nama_pemesan||'Tanpa nama'}</b><div className="admin-hint">{order.$id}</div><small>{order.whatsapp||'-'} · {order.$createdAt?new Date(order.$createdAt).toLocaleString('id-ID'):'-'}</small></div>
+                    <div style={{textAlign:'right'}}><b style={{fontSize:18}}>Rp{Number(order.total_pembayaran||0).toLocaleString('id-ID')}</b><div><span className="admin-hint">{order.status_pembayaran||'Belum ada status'}</span></div></div>
+                  </div>
+                  <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',marginTop:12}}>
+                    <select value={order.status_pembayaran||'Menunggu konfirmasi'} onChange={e=>updatePaymentOrderStatus(order,e.target.value)} disabled={savingOrderId===order.$id} style={{padding:9,border:'1px solid #d9cec7',borderRadius:5,font:'inherit',maxWidth:260}}>{ORDER_STATUSES.map(st=><option key={st}>{st}</option>)}</select>
+                    <button type="button" className="add-btn" onClick={()=>setExpandedOrderId(expanded? '':order.$id)}>{expanded?'Tutup detail':'Lihat detail'}</button>
+                    <a href={`https://wa.me/${String(order.whatsapp||'').replace(/\D/g,'').replace(/^0/,'62')}`} target="_blank" rel="noreferrer" className="add-btn" style={{textDecoration:'none'}}>Hubungi pelanggan</a>
+                  </div>
+                  {expanded&&<div style={{marginTop:14,paddingTop:12,borderTop:'1px solid #eee2da',lineHeight:1.7}}>
+                    <b>Detail produk</b>{items.length?items.map((it,i)=><div key={i}>• {it.nama_produk||'-'}{it.jenis_produk==='add_item'?' (Add Item)':` — ${it.jenis_bunga||'-'} · Ukuran ${it.ukuran||'-'}`} · {it.jumlah||0} pcs</div>):<div>{order.items||'-'}</div>}
+                    <p><b>Alamat:</b> {order.alamat||'-'}</p><p><b>Pengiriman:</b> {order.metode_pengiriman||'-'} · {order.tanggal_pengiriman?new Date(order.tanggal_pengiriman).toLocaleDateString('id-ID'):'-'} · {order.waktu_pengiriman||'-'}</p>
+                    <p><b>Pembayaran:</b> {order.metode_pembayaran||'-'} · Bukti: {order.bukti_pembayaran||'Tidak tercatat di dashboard; pelanggan mengirim melalui WhatsApp.'}</p>
+                    <p><b>Add items:</b> Rp{Number(order.total_add_items||0).toLocaleString('id-ID')}</p>
+                    {greetingData&&<p><b>Greeting card:</b> Dear {greetingData.dear||'-'} · {greetingData.isi||'-'} · From {greetingData.from||'-'}</p>}
+                    <p><b>Catatan:</b> {order.catatan||'-'}</p>
+                  </div>}
+                </article>
+              })}
+            </>
+          })()}
+        </div> : adminTab==='produk' ? <>
         <div className="admin-toolbar" style={{justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
           <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
             <button className="add-btn" onClick={load} disabled={busy||importing}>
@@ -1247,7 +1360,8 @@ function PaymentOrderPage() {
   const [products,setProducts] = useState([])
   const [rows,setRows] = useState([{type:'catalog',flower:'Fresh Flower',product:'',size:'M',customSize:'',customName:'',price:0,qty:1}])
   const [catalogSearches,setCatalogSearches] = useState({})
-  const [extras,setExtras] = useState({'Silverqueen 58gr':0,'Silverqueen 25gr':0,'Dairy Milk 62gr':0,'Boneka Wisuda':0,'Holder Besi':0})
+  const [extras,setExtras] = useState({'Silverqueen 58gr':0,'Silverqueen 25gr':0,'Dairy Milk 62gr':0,'Boneka Wisuda':0})
+  const [holderBesi,setHolderBesi] = useState(false)
   const [form,setForm] = useState({nama:'',whatsapp:'',alamat:'',tanggal:'',waktuPengiriman:'09:00',metode:'GoSend Instant',catatan:'',dear:'',isi:'',from:'',metodeBayar:'Transfer Bank'})
   const [greeting,setGreeting] = useState(false)
   const [proof,setProof] = useState(null)
@@ -1269,7 +1383,7 @@ function PaymentOrderPage() {
     }
   }
   const catalogSubtotal = rows.reduce((sum,r)=>sum+(Number(r.price)||0)*(Number(r.qty)||0),0)
-  const extrasTotal = Object.entries(extras).reduce((sum,[k,q])=>sum+extrasPrice[k]*q,0)
+  const extrasTotal = Object.entries(extras).reduce((sum,[k,q])=>sum+extrasPrice[k]*q,0) + (holderBesi ? extrasPrice['Holder Besi'] : 0)
   const greetingTotal = greeting ? 5000 : 0
   const total = catalogSubtotal+extrasTotal+greetingTotal
 
@@ -1299,11 +1413,13 @@ function PaymentOrderPage() {
     if(phone.length<9){setError('Nomor WhatsApp tidak valid.');return}
     setBusy(true)
     try {
-      const itemData=rows.map(r=>({
+      const productItems=rows.map(r=>({
         jenis_bunga:r.flower,jenis_produk:r.type,nama_produk:r.type==='catalog'?r.product:r.customName,
         ukuran:r.size==='Custom'?r.customSize:r.size,jumlah:Number(r.qty),
         harga_satuan:Number(r.price),subtotal:Number(r.price)*Number(r.qty)
       }))
+      const selectedExtras=[...Object.entries(extras).filter(([,qty])=>Number(qty)>0).map(([name,qty])=>({jenis_produk:'add_item',nama_produk:name,jumlah:Number(qty),harga_satuan:extrasPrice[name],subtotal:extrasPrice[name]*Number(qty)})),...(holderBesi?[{jenis_produk:'add_item',nama_produk:'Holder Besi',jumlah:1,harga_satuan:extrasPrice['Holder Besi'],subtotal:extrasPrice['Holder Besi']}]:[])]
+      const itemData=[...productItems,...selectedExtras]
       const productTotal=catalogSubtotal
       const payload={
         nama_pemesan:form.nama.trim(),whatsapp:form.whatsapp.trim(),alamat:form.alamat.trim(),
@@ -1319,21 +1435,18 @@ function PaymentOrderPage() {
       }
       const order=await tablesDB.createRow({databaseId:DATABASE_ID,tableId:'payment_orders',rowId:ID.unique(),data:payload})
       const orderNo=order.$id
-      const itemLines=itemData.map((item,index)=>[
+      const itemLines=productItems.map((item,index)=>[
         `${index+1}. ${item.nama_produk}`,
         `   Jenis: ${item.jenis_bunga} | Ukuran: ${item.ukuran || '-'}`,
         `   Jumlah: ${item.jumlah}`
       ].join('\n'))
-      const extraLines=Object.entries(extras).filter(([,qty])=>Number(qty)>0).map(([name,qty])=>
-        `- ${name}: ${qty} pcs`
-      )
+      const extraLines=[...Object.entries(extras).filter(([,qty])=>Number(qty)>0).map(([name,qty])=>`- ${name}: ${qty} pcs`),...(holderBesi?['- Holder Besi: 1 pcs']:[])]
       const message=[
         'Halo Niet Florist! 🌷','',
         '*PAYMENT & ORDER DETAILS*',
         `Nomor transaksi: ${orderNo}`,
         `Nama: ${form.nama}`,
         `WhatsApp: ${form.whatsapp}`,
-        `Alamat: ${form.alamat}`,
         '',
         '*DETAIL PESANAN*',
         ...itemLines,
@@ -1353,15 +1466,10 @@ function PaymentOrderPage() {
         'Bukti pembayaran saya lampirkan pada pesan ini.',
         'Terima kasih!'
       ].join('\n')
-      const shareData={files:[proof],title:'Bukti Pembayaran Niet Florist',text:message}
-      if(navigator.canShare && navigator.canShare(shareData)) {
-        await navigator.share(shareData)
-      } else {
-        try { await navigator.clipboard?.writeText(message) } catch {}
-        window.open(`https://wa.me/${WA}?text=${encodeURIComponent(message)}`,'_blank','noopener,noreferrer')
-        setSuccess('Data transaksi tersimpan. WhatsApp sudah dibuka; tempel pesan jika belum terisi dan lampirkan foto bukti pembayaran secara manual.')
-      }
-      setSuccess(prev=>prev||`Transaksi ${orderNo} berhasil disimpan. Lanjutkan pengiriman bukti melalui WhatsApp.`)
+      // Buka chat admin secara langsung; pelanggan tinggal menekan tombol Kirim di WhatsApp.
+      // Foto bukti tidak disimpan ke Appwrite dan perlu dilampirkan manual di chat.
+      window.location.assign(`https://wa.me/${WA}?text=${encodeURIComponent(message)}`)
+      setSuccess(`Transaksi ${orderNo} berhasil disimpan. WhatsApp Niet Florist dibuka; lampirkan foto bukti pembayaran sebelum menekan Kirim.`)
     } catch(err) {
       if(err?.name==='AbortError') setError('Berbagi dibatalkan. Data transaksi sudah tersimpan; buka WhatsApp Niet Florist dan lampirkan bukti pembayaran.')
       else setError(err?.message||'Transaksi gagal disimpan. Silakan coba lagi.')
@@ -1400,9 +1508,10 @@ function PaymentOrderPage() {
       </section>
       <section style={{display:'grid',gap:10}}><h2>3. ADD ITEMS (OPSIONAL)</h2>
         {Object.entries(extras).map(([k,v])=><label key={k} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12}}>{k} · {moneyFmt(extrasPrice[k])}<span><button type="button" onClick={()=>setExtras(o=>({...o,[k]:Math.max(0,o[k]-1)}))}>−</button> {v} <button type="button" onClick={()=>setExtras(o=>({...o,[k]:o[k]+1}))}>＋</button></span></label>)}
+        {greeting&&<label style={{display:'flex',alignItems:'center',gap:8}}><input type="checkbox" checked={holderBesi} onChange={e=>setHolderBesi(e.target.checked)}/> Tambahkan Holder Besi (+Rp5.000) <small>(opsional)</small></label>}
       </section>
       <section style={{display:'grid',gap:10}}><h2>4. GREETING CARD (OPSIONAL)</h2>
-        <label><input type="checkbox" checked={greeting} onChange={e=>setGreeting(e.target.checked)}/> Tambahkan greeting card (+Rp5.000)</label>
+        <label><input type="checkbox" checked={greeting} onChange={e=>{setGreeting(e.target.checked);if(!e.target.checked)setHolderBesi(false)}}/> Tambahkan greeting card (+Rp5.000)</label>
         {greeting&&<><input style={inputStyle} placeholder="Dear" value={form.dear} onChange={e=>setField('dear',e.target.value)}/><textarea style={inputStyle} placeholder="Isi pesan" value={form.isi} onChange={e=>setField('isi',e.target.value)}/><input style={inputStyle} placeholder="From" value={form.from} onChange={e=>setField('from',e.target.value)}/></>}
       </section>
       <section style={{display:'grid',gap:10}}><h2>5. JADWAL & PENGIRIMAN</h2>
@@ -1411,7 +1520,7 @@ function PaymentOrderPage() {
         <label>Opsi pengiriman<select style={inputStyle} value={form.metode} onChange={e=>setField('metode',e.target.value)}><option>GoSend Instant</option><option>GoSend Same Day</option><option>Self Pick Up</option></select></label>
         <p>Ongkos kirim ditanggung pembeli dan dibayarkan sesuai biaya aktual layanan pengiriman.</p>
       </section>
-      <section><h2>6. CATATAN TAMBAHAN (OPSIONAL)</h2><textarea style={inputStyle} value={form.catatan} onChange={e=>setField('catatan',e.target.value)} /></section>
+      <section><h2>6. CATATAN TAMBAHAN (OPSIONAL)</h2><textarea maxLength={250} style={inputStyle} value={form.catatan} onChange={e=>setField('catatan',e.target.value.slice(0,250))} placeholder="Tulis catatan singkat untuk pesanan (maks. 250 karakter, 3–4 kalimat pendek)."/><small>Ideal 100–150 karakter · Maksimal 250 karakter · 3–4 kalimat pendek. {form.catatan.length}/250 karakter.</small></section>
       <section style={{display:'grid',gap:8}}><h2>7. RINGKASAN PEMBAYARAN</h2>
         <p>Harga produk: <b>{moneyFmt(catalogSubtotal)}</b></p><p>Total Add Items: <b>{moneyFmt(extrasTotal)}</b></p><p>Greeting Card: <b>{moneyFmt(greetingTotal)}</b></p><div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}><h2 style={{margin:'8px 0'}}>Total pembayaran: {moneyFmt(total)}</h2><button type="button" onClick={()=>copyValue(moneyFmt(total),'total')} style={{padding:'8px 12px',border:'1px solid #b9a49a',borderRadius:8,background:'#fffdf9',cursor:'pointer'}}>{copiedField==='total'?'Tersalin ✓':'Salin total'}</button></div><small>Ongkos kirim tidak termasuk.</small>
       </section>
