@@ -1,6 +1,8 @@
 
 import React, { useEffect, useMemo, useState } from 'react'
 import { Query } from 'appwrite'
+import * as XLSX from 'xlsx'
+import JSZip from 'jszip'
 import {
   Flower2, Search, ShoppingBag, Menu, ArrowUpRight, ArrowLeft, ArrowRight,
   MessageCircle, Plus, Minus, X, Heart, LogOut,
@@ -16,6 +18,15 @@ const TABLE_ID = '6b23e6100025fb240297'
 const CONTENT_TABLE_ID = 'konten_website'
 const ORDERS_TABLE_ID = 'pesanan'
 const BUCKET_ID = 'produk-foto'
+
+function formatTransactionNumber(order) {
+  const rawId=String(order?.$id||'').replace(/[^a-zA-Z0-9]/g,'').toUpperCase()
+  const rawDate=order?.$createdAt||order?.tanggal_pesanan||new Date().toISOString()
+  const date=new Date(rawDate)
+  const datePart=Number.isNaN(date.getTime())?'':`${date.getFullYear()}${String(date.getMonth()+1).padStart(2,'0')}${String(date.getDate()).padStart(2,'0')}`
+  const suffix=rawId.slice(-6)||'BARU'
+  return `NF-${datePart||'ORDER'}-${suffix}`
+}
 
 const DEFAULT_CONTENT = {
   announcement: 'A LITTLE FLOWER, A LOT OF MEANING  ✿  MADE WITH LOVE SINCE 2023',
@@ -336,6 +347,256 @@ const CONTENT_SECTIONS = {
   }
 }
 
+
+function CategoryCatalogManager({ rows, onReload }) {
+  const [activeSection, setActiveSection] = useState('kategori')
+  const [excelFile, setExcelFile] = useState(null)
+  const [previewRows, setPreviewRows] = useState([])
+  const [previewInfo, setPreviewInfo] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [progress, setProgress] = useState(0)
+  const [menuName, setMenuName] = useState('')
+  const [submenuName, setSubmenuName] = useState('')
+  const [photoZipBusy, setPhotoZipBusy] = useState(false)
+
+  const clean = value => String(value ?? '').trim()
+  const slug = value => clean(value).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')
+  const parseBool = value => ['true','1','yes','ya','aktif','active'].includes(String(value ?? '').trim().toLowerCase())
+  const parseNumber = value => {
+    if (typeof value === 'number') return value
+    const n = Number(String(value ?? '').replace(/[^0-9,-]/g,'').replace(/\./g,'').replace(',','.'))
+    return Number.isFinite(n) ? n : 0
+  }
+  const getPhotoFiles = async () => {
+    const all=[]; let offset=0
+    while(true) {
+      const result=await storage.listFiles({bucketId:BUCKET_ID,queries:[Query.limit(100),Query.offset(offset)]})
+      const page=result.files||[]; all.push(...page)
+      if(page.length<100) break
+      offset+=100
+    }
+    return all
+  }
+  const currentProducts = rows || []
+
+  // Struktur menu disimpan sebagai JSON pada tabel konten_website (Key/Value).
+  // Produk tetap disimpan terpisah di tabel produk; struktur kategori tidak membuat duplikasi produk.
+  useEffect(() => {
+    let active = true
+    async function loadCatalogStructure() {
+      setStructureLoading(true)
+      try {
+        const result = await tablesDB.listRows({ databaseId:DATABASE_ID, tableId:CONTENT_TABLE_ID, queries:[Query.limit(100)] })
+        const row = (result.rows || []).find(item => (item.Key ?? item.key) === 'catalog_structure')
+        const parsed = row ? JSON.parse(String(row.Value ?? row.value ?? '[]')) : []
+        if (active) setCatalogStructure(Array.isArray(parsed) ? parsed.filter(item => item && typeof item.name === 'string').map(item => ({ name:clean(item.name), submenus:Array.isArray(item.submenus) ? item.submenus.map(clean).filter(Boolean) : [] })) : [])
+      } catch (error) {
+        if (active) setMessage(`Struktur katalog belum bisa dibaca dari Appwrite: ${error?.message || 'Unknown error'}`)
+      } finally { if (active) setStructureLoading(false) }
+    }
+    loadCatalogStructure()
+    return () => { active = false }
+  }, [])
+
+  const productMenus = [...new Set(currentProducts.map(r=>clean(r.menu_katalog)).filter(Boolean))].sort()
+  const categories = [...new Set([...catalogStructure.map(item=>item.name), ...productMenus])].sort()
+  const submenus = [...new Set([...catalogStructure.flatMap(item=>item.submenus), ...currentProducts.map(r=>clean(r.sub_menu)).filter(Boolean)])].sort()
+  const memberships = currentProducts.filter(r=>r.menu_katalog || r.sub_menu).length
+
+  async function persistCatalogStructure(nextStructure) {
+    const result = await tablesDB.listRows({ databaseId:DATABASE_ID, tableId:CONTENT_TABLE_ID, queries:[Query.limit(100)] })
+    const existing = (result.rows || []).find(item => (item.Key ?? item.key) === 'catalog_structure')
+    const value = JSON.stringify(nextStructure)
+    if (existing) {
+      await tablesDB.updateRow({ databaseId:DATABASE_ID, tableId:CONTENT_TABLE_ID, rowId:existing.$id, data:{ Value:value } })
+    } else {
+      await tablesDB.createRow({ databaseId:DATABASE_ID, tableId:CONTENT_TABLE_ID, rowId:ID.unique(), data:{ Key:'catalog_structure', Value:value } })
+    }
+    setCatalogStructure(nextStructure)
+  }
+
+  async function exportExcel() {
+    setBusy(true); setMessage('Menyiapkan file Excel...')
+    try {
+      const storageFiles=await getPhotoFiles()
+      const fileNames=new Map(storageFiles.map(f=>[f.$id,f.name]))
+      const data=currentProducts.map(r=>({
+        kode_produk:r.kode_produk || `NF-${String(r.$id||'').slice(-6).toUpperCase()}`,
+        nama_produk:r.nama || r.Nama || '',
+        harga_normal:Number(r.harga ?? r.Harga ?? 0),
+        ukuran:r.ukuran || r.Ukuran || '-',
+        kategori:r.kategori || r.Kategori || 'Artificial Flowers',
+        stok:Number(r.stok ?? r.Stok ?? 0),
+        deskripsi:r.deskripsi || r.Deskripsi || '',
+        menu_katalog:r.menu_katalog || '',
+        sub_menu:r.sub_menu || '',
+        persentase_promo:Number(r.persentase_promo || 0),
+        foto_1_filename:fileNames.get(r.foto || r.Foto || '') || '',
+        foto_2_filename:fileNames.get(r.foto_2 || '') || '',
+        foto_3_filename:fileNames.get(r.foto_3 || '') || '',
+        aktif:Boolean(r.aktif),
+        appwrite_id:r.$id || ''
+      }))
+      const wb=XLSX.utils.book_new()
+      XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data), 'Import Produk')
+      const guide=[
+        ['PETUNJUK IMPORT KATALOG NIET FLORIST'],
+        ['Satu baris = satu penempatan produk ke satu submenu. Produk yang sama boleh muncul di beberapa submenu dengan kode_produk yang sama.'],
+        ['Identitas utama adalah kode_produk. Jangan mengubah appwrite_id untuk produk lama.'],
+        ['Foto yang sudah terhubung akan dipertahankan otomatis saat kolom nama foto kosong.'],
+        ['Kolom foto_1_filename, foto_2_filename, foto_3_filename hanya referensi nama file; gambar harus sudah ada di Storage agar dapat dihubungkan.'],
+        ['Jangan menghapus kolom header atau mengganti nama kolom.']
+      ]
+      XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(guide),'Petunjuk')
+      XLSX.writeFile(wb,'Niet_Florist_Master_Katalog.xlsx')
+      setMessage(`Export berhasil: ${data.length} produk diekspor ke Excel.`)
+    } catch(e) { setMessage(`Export Excel gagal: ${e?.message||'Periksa izin database dan Storage.'}`) }
+    finally { setBusy(false) }
+  }
+
+  async function readExcel(file) {
+    setExcelFile(file); setPreviewRows([]); setPreviewInfo(null); setMessage('Membaca file Excel...')
+    try {
+      const buffer=await file.arrayBuffer()
+      const wb=XLSX.read(buffer,{type:'array'})
+      const sheet=wb.Sheets['Import Produk'] || wb.Sheets[wb.SheetNames[0]]
+      const parsed=XLSX.utils.sheet_to_json(sheet,{defval:''})
+      if(!parsed.length) throw new Error('Sheet tidak berisi data produk.')
+      const required=['kode_produk','nama_produk','harga_normal']
+      const headers=Object.keys(parsed[0])
+      const missing=required.filter(k=>!headers.includes(k))
+      if(missing.length) throw new Error(`Kolom wajib tidak ditemukan: ${missing.join(', ')}`)
+      const existing=await listAllProductRows()
+      const seen=new Set()
+      const enriched=parsed.map((r,i)=>{
+        const code=clean(r.kode_produk)
+        const name=clean(r.nama_produk)
+        const size=clean(r.ukuran)||'-'
+        const category=clean(r.kategori)||'Artificial Flowers'
+        const id=clean(r.appwrite_id)
+        let match=(id && existing.find(x=>x.$id===id)) || (code && existing.find(x=>clean(x.kode_produk)===code)) || existing.find(x=>normalizeText(x.nama||x.Nama)===normalizeText(name) && normalizeText(x.ukuran||x.Ukuran||'-')===normalizeText(size) && normalizeText(x.kategori||x.Kategori||'Artificial Flowers')===normalizeText(category))
+        const key=code || `${slug(name)}|${size}|${category}`
+        const duplicate=seen.has(key); seen.add(key)
+        return {...r,__row:i+2,__match:match||null,__duplicate:duplicate,__code:code,__name:name}
+      })
+      const duplicates=enriched.filter(x=>x.__duplicate).length
+      const matched=enriched.filter(x=>x.__match).length
+      const newProducts=enriched.filter(x=>!x.__match&&!x.__duplicate).length
+      setPreviewRows(enriched)
+      setPreviewInfo({total:enriched.length,matched,newProducts,duplicates})
+      setMessage(`Preview siap. ${matched} produk akan diperbarui, ${newProducts} produk baru, ${duplicates} baris kode duplikat di dalam file akan dilewati.`)
+    } catch(e) { setMessage(`Tidak bisa membaca Excel: ${e?.message||'Format file tidak sesuai.'}`) }
+  }
+
+  async function applyImport() {
+    if(!previewRows.length) return
+    const actionable=previewRows.filter(r=>!r.__duplicate)
+    if(!window.confirm(`Import ${actionable.length} baris? Produk lama akan diperbarui berdasarkan kode_produk/appwrite_id. Foto lama dipertahankan jika nama file foto kosong atau tidak ditemukan.`)) return
+    setBusy(true); setProgress(0); setMessage('Menyiapkan mapping foto dan produk...')
+    const errors=[]; let created=0,updated=0,photoMapped=0
+    try {
+      const storageFiles=await getPhotoFiles()
+      const storageByName=new Map(storageFiles.map(f=>[clean(f.name).toLowerCase(),f.$id]))
+      const freshRows=await listAllProductRows()
+      for(let i=0;i<actionable.length;i++) {
+        const r=actionable[i]
+        const old=r.__match || freshRows.find(x=>clean(x.kode_produk)===r.__code) || null
+        const photoId=(filename,oldId)=>{
+          const name=clean(filename).toLowerCase()
+          return (name && storageByName.get(name)) || oldId || ''
+        }
+        const foto=photoId(r.foto_1_filename,old?.foto||old?.Foto)
+        const foto2=photoId(r.foto_2_filename,old?.foto_2)
+        const foto3=photoId(r.foto_3_filename,old?.foto_3)
+        if((foto && foto!==old?.foto)||(foto2&&foto2!==old?.foto_2)||(foto3&&foto3!==old?.foto_3)) photoMapped++
+        const data={
+          nama:clean(r.nama_produk), harga:Math.round(parseNumber(r.harga_normal)),
+          ukuran:clean(r.ukuran)||'-', kategori:clean(r.kategori)||'Artificial Flowers',
+          stok:Math.max(0,Math.round(parseNumber(r.stok))), deskripsi:clean(r.deskripsi),
+          aktif:r.aktif==='' ? (old ? Boolean(old.aktif) : true) : parseBool(r.aktif),
+          kode_produk:r.__code || old?.kode_produk || `NF-${ID.unique().slice(-6).toUpperCase()}`,
+          menu_katalog:clean(r.menu_katalog), sub_menu:clean(r.sub_menu),
+          foto:String(foto||''), foto_2:String(foto2||''), foto_3:String(foto3||'')
+        }
+        try {
+          if(old) { await tablesDB.updateRow({databaseId:DATABASE_ID,tableId:TABLE_ID,rowId:old.$id,data}); updated++ }
+          else { await tablesDB.createRow({databaseId:DATABASE_ID,tableId:TABLE_ID,rowId:ID.unique(),data}); created++ }
+        } catch(e) { errors.push(`Baris ${r.__row} (${r.__name}): ${e?.message||'gagal disimpan'}`) }
+        setProgress(Math.round(((i+1)/actionable.length)*100))
+        setMessage(`Import ${i+1}/${actionable.length} · ${created} produk baru · ${updated} diperbarui · ${photoMapped} mapping foto · ${errors.length} gagal`)
+      }
+      await onReload?.()
+      setMessage(`Import selesai. ${created} produk baru, ${updated} diperbarui, ${photoMapped} mapping foto diperbarui, ${errors.length} gagal.`+(errors.length?`\n${errors.slice(0,8).join('\n')}`:''))
+      setPreviewRows([]); setPreviewInfo(null); setExcelFile(null)
+    } catch(e) { setMessage(`Import berhenti: ${e?.message||'Periksa koneksi Appwrite.'}`) }
+    finally { setBusy(false) }
+  }
+
+  async function exportPhotoZip() {
+    setPhotoZipBusy(true); setMessage('Mengumpulkan foto produk dari Storage...')
+    try {
+      const files=await getPhotoFiles()
+      if(!files.length) throw new Error('Bucket produk-foto belum berisi file.')
+      const zip=new JSZip(); const folder=zip.folder('Foto_Produk')
+      let done=0
+      for(const file of files) {
+        const url=storage.getFileDownload({bucketId:BUCKET_ID,fileId:file.$id})
+        const response=await fetch(url)
+        if(!response.ok) throw new Error(`Gagal mengunduh ${file.name}: ${response.status}`)
+        folder.file(file.name,await response.blob())
+        done++; setProgress(Math.round(done/files.length*100))
+        setMessage(`Mengemas foto ${done}/${files.length}...`)
+      }
+      const blob=await zip.generateAsync({type:'blob'})
+      const href=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=href; a.download='Niet_Florist_Foto_Produk_Export.zip'; a.click(); URL.revokeObjectURL(href)
+      setMessage(`Export foto selesai: ${files.length} file berhasil dikemas menjadi ZIP.`)
+    } catch(e) { setMessage(`Export foto gagal: ${e?.message||'Periksa izin Storage Read.'}`) }
+    finally { setPhotoZipBusy(false) }
+  }
+
+  async function addSubmenu() {
+    const menu=clean(menuName), sub=clean(submenuName)
+    if(!menu||!sub) { setMessage('Isi nama menu dan submenu terlebih dahulu.'); return }
+    setBusy(true); setMessage('Menyimpan struktur katalog...')
+    try {
+      const next = catalogStructure.map(item => ({ name:item.name, submenus:[...item.submenus] }))
+      let target = next.find(item => item.name.toLowerCase() === menu.toLowerCase())
+      if (!target) { target = { name:menu, submenus:[] }; next.push(target) }
+      if (!target.submenus.some(item => item.toLowerCase() === sub.toLowerCase())) target.submenus.push(sub)
+      next.sort((a,b)=>a.name.localeCompare(b.name,'id'))
+      next.forEach(item=>item.submenus.sort((a,b)=>a.localeCompare(b,'id')))
+      await persistCatalogStructure(next)
+      setMenuName(''); setSubmenuName('')
+      setMessage(`Menu “${menu}” dan submenu “${sub}” berhasil disimpan.`)
+    } catch(error) { setMessage(`Gagal menyimpan struktur katalog: ${error?.message || 'Periksa izin tabel konten_website.'}`) }
+    finally { setBusy(false) }
+  }
+
+  const buttonStyle={padding:'10px 14px',border:'1px solid #d8c8bd',borderRadius:8,background:'#fffaf6',color:'#493a34',fontWeight:650,cursor:'pointer',display:'inline-flex',alignItems:'center',gap:8}
+  return <div style={{maxWidth:1400,margin:'0 auto'}}>
+    <div style={{marginBottom:22}}><p className="eyebrow">NIET FLORIST · CATALOG MANAGEMENT</p><h2 style={{fontFamily:'Georgia,serif',fontSize:32,color:'#392a25',margin:'4px 0'}}>Kategori & Submenu</h2><p className="admin-hint">Kelola struktur katalog, import/export Excel, dan foto produk dari satu tempat.</p></div>
+    <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:18}}>
+      {[['kategori','Kategori & Submenu'],['excel','Import / Export Excel'],['foto','Foto Produk']].map(([key,label])=><button key={key} type="button" onClick={()=>setActiveSection(key)} style={{...buttonStyle,background:activeSection===key?'#59483f':'#fffaf6',color:activeSection===key?'#fff':'#493a34'}}>{label}</button>)}
+    </div>
+    {activeSection==='kategori'&&<div className="admin-content-editor" style={{padding:20,border:'1px solid #e2d7cf',background:'#fffdf9',borderRadius:10}}>
+      <h3>Struktur katalog saat ini</h3><div style={{display:'flex',gap:12,flexWrap:'wrap',margin:'12px 0 20px'}}><div className="admin-stat"><Package/><div><b>{categories.length}</b><small>Menu terdaftar</small></div></div><div className="admin-stat"><Package/><div><b>{submenus.length}</b><small>Submenu terdaftar</small></div></div><div className="admin-stat"><Package/><div><b>{memberships}</b><small>Produk memiliki penempatan katalog</small></div></div></div>
+      {structureLoading ? <p className="admin-hint">Memuat struktur katalog...</p> : categories.length ? categories.map(menu=>{ const saved=catalogStructure.find(item=>item.name===menu); const linked=[...new Set(currentProducts.filter(r=>r.menu_katalog===menu).map(r=>clean(r.sub_menu)).filter(Boolean))]; const shown=[...new Set([...(saved?.submenus||[]),...linked])]; return <div key={menu} style={{padding:'12px 0',borderTop:'1px solid #eee2da'}}><b>{menu}</b><div style={{display:'flex',gap:7,flexWrap:'wrap',marginTop:8}}>{shown.map(sub=><span key={sub} style={{background:'#f3e8e1',padding:'6px 10px',borderRadius:20,fontSize:12}}>{sub}</span>)}</div></div>}) : <p className="admin-hint">Belum ada menu/submenu. Tambahkan melalui form di bawah.</p>}
+      <div style={{borderTop:'1px solid #eee2da',marginTop:18,paddingTop:18}}><h3>Tambah menu & submenu</h3><p className="admin-hint">Nama menu dan submenu disimpan langsung ke CMS. Untuk menempatkan produk ke submenu, gunakan kolom menu_katalog dan sub_menu melalui Excel.</p><div style={{display:'flex',gap:8,flexWrap:'wrap'}}><input value={menuName} onChange={e=>setMenuName(e.target.value)} placeholder="Nama menu" style={{padding:11,border:'1px solid #d8c8bd',borderRadius:8}}/><input value={submenuName} onChange={e=>setSubmenuName(e.target.value)} placeholder="Nama submenu" style={{padding:11,border:'1px solid #d8c8bd',borderRadius:8}}/><button type="button" className="primary-btn" onClick={addSubmenu} disabled={busy||structureLoading}>{busy?'Menyimpan...':'Simpan nama'}</button></div></div>
+    </div>}
+    {activeSection==='excel'&&<div className="admin-content-editor" style={{padding:20,border:'1px solid #e2d7cf',background:'#fffdf9',borderRadius:10}}>
+      <h3>Import / Export Master Excel</h3><p className="admin-hint">Satu produk dapat muncul di beberapa submenu dengan kode_produk yang sama. Sistem mencari produk lama berdasarkan appwrite_id, kode_produk, lalu nama + ukuran + kategori. Foto yang sudah terhubung dipertahankan otomatis.</p>
+      <div style={{display:'flex',gap:10,flexWrap:'wrap',margin:'16px 0'}}><button type="button" className="primary-btn" onClick={exportExcel} disabled={busy}><Upload size={15}/> Export Excel</button><label className="add-btn" style={{cursor:busy?'not-allowed':'pointer'}}><Upload size={15}/> Pilih Excel untuk Import<input type="file" accept=".xlsx,.xls" disabled={busy} onChange={e=>e.target.files?.[0]&&readExcel(e.target.files[0])} style={{display:'none'}}/></label></div>
+      {excelFile&&<p className="admin-hint">File dipilih: <b>{excelFile.name}</b></p>}
+      {previewInfo&&<div style={{display:'flex',gap:10,flexWrap:'wrap',margin:'14px 0'}}>{[['Total baris',previewInfo.total],['Produk diperbarui',previewInfo.matched],['Produk baru',previewInfo.newProducts],['Duplikat dilewati',previewInfo.duplicates]].map(([label,value])=><div key={label} className="admin-stat"><div><b>{value}</b><small>{label}</small></div></div>)}</div>}
+      {previewRows.length>0&&<><div style={{maxHeight:300,overflow:'auto',border:'1px solid #eee2da',borderRadius:8}}><table style={{width:'100%',borderCollapse:'collapse',fontSize:12}}><thead><tr>{['Kode','Nama','Menu','Submenu','Status mapping'].map(x=><th key={x} style={{textAlign:'left',padding:9,background:'#f5ebe5',position:'sticky',top:0}}>{x}</th>)}</tr></thead><tbody>{previewRows.slice(0,100).map(r=><tr key={r.__row}><td style={{padding:9,borderTop:'1px solid #eee'}}>{r.kode_produk}</td><td style={{padding:9,borderTop:'1px solid #eee'}}>{r.nama_produk}</td><td style={{padding:9,borderTop:'1px solid #eee'}}>{r.menu_katalog}</td><td style={{padding:9,borderTop:'1px solid #eee'}}>{r.sub_menu}</td><td style={{padding:9,borderTop:'1px solid #eee'}}>{r.__duplicate?'Duplikat file':r.__match?'Produk lama — foto dipertahankan':'Produk baru — cek foto'}</td></tr>)}</tbody></table></div><button type="button" className="primary-btn" onClick={applyImport} disabled={busy} style={{marginTop:14}}>Konfirmasi & Import</button></>}
+    </div>}
+    {activeSection==='foto'&&<div className="admin-content-editor" style={{padding:20,border:'1px solid #e2d7cf',background:'#fffdf9',borderRadius:10}}><h3>Manajemen Foto Produk</h3><p className="admin-hint">Export seluruh foto yang tersimpan di bucket produk-foto menjadi satu ZIP. Foto di Storage tidak dihapus atau diubah.</p><button type="button" className="primary-btn" onClick={exportPhotoZip} disabled={photoZipBusy}>{photoZipBusy?'Mengemas foto...':'Export Semua Foto ke ZIP'}</button><p className="admin-hint" style={{marginTop:14}}>Total produk: {currentProducts.length} · Produk dengan Foto 1: {currentProducts.filter(r=>r.foto).length}</p></div>}
+    {message&&<div className="admin-hint" style={{whiteSpace:'pre-wrap',marginTop:16,padding:12,background:'#f5ebe5',borderRadius:8}}>{message}{(busy||photoZipBusy)&&<div style={{height:7,background:'#e8ddd7',borderRadius:10,marginTop:10,overflow:'hidden'}}><div style={{width:`${progress}%`,height:'100%',background:'#aa8176'}}/></div>}</div>}
+  </div>
+}
+
+
 function AdminPanel({user,onLogout,onClose}) {
   const [rows,setRows] = useState([])
   const [busy,setBusy] = useState(true)
@@ -360,8 +621,8 @@ function AdminPanel({user,onLogout,onClose}) {
     nama:'', harga:'', kategori:'Artificial Flowers', ukuran:'M', stok:'0',
     deskripsi:'', aktif:true
   })
-  const [productPhoto,setProductPhoto] = useState(null)
-  const [productPhotoPreview,setProductPhotoPreview] = useState('')
+  const [productPhotos,setProductPhotos] = useState([null,null,null])
+  const [productPhotoPreviews,setProductPhotoPreviews] = useState(['','',''])
   const [savingProduct,setSavingProduct] = useState(false)
   const [productMessage,setProductMessage] = useState('')
   const [paymentOrders,setPaymentOrders] = useState([])
@@ -445,7 +706,7 @@ function AdminPanel({user,onLogout,onClose}) {
       const addons=items.filter(it=>it.jenis_produk==='add_item')
       const greeting=parseGreeting(order)
       const base={
-        transaction:order.$id,created:order.$createdAt?new Date(order.$createdAt).toLocaleString('id-ID'):'',status:order.status_pembayaran||order.status||'Konsultasi',name:order.nama_pemesan,
+        transaction:formatTransactionNumber(order),created:order.$createdAt?new Date(order.$createdAt).toLocaleString('id-ID'):'',status:order.status_pembayaran||order.status||'Konsultasi',name:order.nama_pemesan,
         whatsapp:order.whatsapp,deliveryDate:order.tanggal_pengiriman?new Date(order.tanggal_pengiriman).toLocaleDateString('id-ID'):'',
         deliveryTime:order.waktu_pengiriman,deliveryMethod:order.metode_pengiriman,paymentMethod:order.metode_pembayaran,
         productTotal:Number(order.total_produk||0),addonTotal:Number(order.total_add_items||0),grandTotal:Number(order.total_pembayaran||0),
@@ -774,8 +1035,8 @@ function AdminPanel({user,onLogout,onClose}) {
   function resetProductForm() {
     setProductForm({nama:'',harga:'',kategori:'Artificial Flowers',ukuran:'M',stok:'0',deskripsi:'',aktif:true})
     setEditingProduct(null)
-    setProductPhoto(null)
-    setProductPhotoPreview('')
+    setProductPhotos([null,null,null])
+    setProductPhotoPreviews(['','',''])
     setProductMessage('')
     setProductFormOpen(false)
   }
@@ -783,8 +1044,8 @@ function AdminPanel({user,onLogout,onClose}) {
   function openNewProductForm() {
     setProductForm({nama:'',harga:'',kategori:'Artificial Flowers',ukuran:'M',stok:'0',deskripsi:'',aktif:true})
     setEditingProduct(null)
-    setProductPhoto(null)
-    setProductPhotoPreview('')
+    setProductPhotos([null,null,null])
+    setProductPhotoPreviews(['','',''])
     setProductMessage('')
     setProductFormOpen(true)
   }
@@ -800,17 +1061,16 @@ function AdminPanel({user,onLogout,onClose}) {
       deskripsi:row.deskripsi ?? row.Deskripsi ?? '',
       aktif:Boolean(row.aktif)
     })
-    setProductPhoto(null)
-    setProductPhotoPreview(getProductPhotoUrl(row.foto ?? row.Foto ?? ''))
+    setProductPhotos([null,null,null])
+    setProductPhotoPreviews([getProductPhotoUrl(row.foto ?? row.Foto ?? ''),getProductPhotoUrl(row.foto_2 ?? ''),getProductPhotoUrl(row.foto_3 ?? '')])
     setProductMessage('')
     setProductFormOpen(true)
   }
 
-  function handleProductPhotoChange(e) {
+  function handleProductPhotoChange(index,e) {
     const file=e.target.files?.[0] || null
-    setProductPhoto(file)
-    if (file) setProductPhotoPreview(URL.createObjectURL(file))
-    else setProductPhotoPreview(editingProduct ? getProductPhotoUrl(editingProduct.foto ?? editingProduct.Foto ?? '') : '')
+    setProductPhotos(old=>old.map((item,i)=>i===index?file:item))
+    setProductPhotoPreviews(old=>old.map((item,i)=>i===index?(file?URL.createObjectURL(file):item):item))
   }
 
   async function saveProduct(e) {
@@ -823,12 +1083,15 @@ function AdminPanel({user,onLogout,onClose}) {
     if (!Number.isInteger(stok) || stok < 0) { setProductMessage('Stok harus berupa angka bulat 0 atau lebih.'); return }
 
     setSavingProduct(true)
-    setProductMessage(productPhoto ? 'Mengunggah foto dan menyimpan produk...' : 'Menyimpan produk...')
+    setProductMessage(productPhotos.some(Boolean) ? 'Mengunggah foto dan menyimpan produk...' : 'Menyimpan produk...')
     try {
-      let fotoId=editingProduct ? (editingProduct.foto ?? editingProduct.Foto ?? '') : ''
-      if (productPhoto) {
-        const uploaded=await storage.createFile({bucketId:BUCKET_ID,fileId:ID.unique(),file:productPhoto})
-        fotoId=uploaded.$id
+      const existingPhotoIds=[editingProduct?.foto ?? editingProduct?.Foto ?? '',editingProduct?.foto_2 ?? '',editingProduct?.foto_3 ?? '']
+      const photoIds=[...existingPhotoIds]
+      for (let i=0;i<3;i++) {
+        if (productPhotos[i]) {
+          const uploaded=await storage.createFile({bucketId:BUCKET_ID,fileId:ID.unique(),file:productPhotos[i]})
+          photoIds[i]=uploaded.$id
+        }
       }
       const data={
         nama,
@@ -838,7 +1101,9 @@ function AdminPanel({user,onLogout,onClose}) {
         stok:Math.round(stok),
         deskripsi:String(productForm.deskripsi || '').trim(),
         aktif:Boolean(productForm.aktif),
-        foto:String(fotoId || '')
+        foto:String(photoIds[0] || ''),
+        foto_2:String(photoIds[1] || ''),
+        foto_3:String(photoIds[2] || '')
       }
       if (editingProduct) {
         await tablesDB.updateRow({databaseId:DATABASE_ID,tableId:TABLE_ID,rowId:editingProduct.$id,data})
@@ -849,8 +1114,8 @@ function AdminPanel({user,onLogout,onClose}) {
       setImportMessage(editingProduct ? 'Perubahan produk berhasil disimpan.' : 'Produk baru berhasil ditambahkan.')
       setProductFormOpen(false)
       setEditingProduct(null)
-      setProductPhoto(null)
-      setProductPhotoPreview('')
+      setProductPhotos([null,null,null])
+      setProductPhotoPreviews(['','',''])
       setProductForm({nama:'',harga:'',kategori:'Artificial Flowers',ukuran:'M',stok:'0',deskripsi:'',aktif:true})
     } catch(err) {
       setProductMessage(`Gagal menyimpan produk: ${err?.message || 'Periksa permission tabel Produk dan bucket produk-foto.'}`)
@@ -985,7 +1250,7 @@ function AdminPanel({user,onLogout,onClose}) {
   }
 
   const navItems=[
-    ['beranda','⌂','Beranda CMS'],['produk','▣','Kelola Produk'],['pesanan','🛒','Pesanan'],
+    ['beranda','⌂','Beranda CMS'],['produk','▣','Kelola Produk'],['kategori','▦','Kategori & Submenu'],['pesanan','🛒','Pesanan'],
     ['katalog','▤','Katalog'],['cerita','▧','Cerita Kami'],['kontak','✉','Kontak'],['navigasi','☷','Menu Header']
   ]
   const selectedOrder=paymentOrders.find(order=>order.$id===expandedOrderId)
@@ -996,12 +1261,13 @@ function AdminPanel({user,onLogout,onClose}) {
   const totalAddonUnits=paymentOrders.reduce((sum,o)=>sum+orderItems(o).filter(i=>i.jenis_produk==='add_item').reduce((n,i)=>n+Number(i.jumlah||0),0),0)
   const totalRevenue=paymentOrders.reduce((sum,o)=>sum+Number(o.total_pembayaran||0),0)
   const filteredOrders=paymentOrders.filter(o=>{
-    const hay=[o.$id,o.nama_pemesan,o.whatsapp].join(' ').toLowerCase()
+    const hay=[formatTransactionNumber(o),o.$id,o.nama_pemesan,o.whatsapp].join(' ').toLowerCase()
     const created=o.$createdAt?new Date(o.$createdAt):null
     const fromOk=!ordersDateFrom||(created&&created>=new Date(ordersDateFrom+'T00:00:00'))
     const toOk=!ordersDateTo||(created&&created<=new Date(ordersDateTo+'T23:59:59'))
     return (!ordersSearch||hay.includes(ordersSearch.toLowerCase()))&&fromOk&&toOk
   })
+  const encodeWhatsAppText=value=>encodeURIComponent(String(value??'')).replace(/%20/g,'%20')
   const statusCustomerMessage=order=>{
     const status=getOrderStatus(order)
     const name=order?.nama_pemesan||'Kak'
@@ -1011,11 +1277,11 @@ function AdminPanel({user,onLogout,onClose}) {
     const detailLines=[...productLines,...addonLines]
     const method=order?.metode_pengiriman||'-'
     const templates={
-      Pembayaran:`Halo, Kak ${name}! \u{1F337}\n\nYeay! Pesanan Kakak sudah kami konfirmasi.\n\nUntuk melanjutkan pesanan, silakan isi form Payment & Order melalui link berikut:\n\nhttps://niet-florist.appwrite.network/payment-order\n\nDi dalam form tersebut, Kakak bisa melengkapi detail pesanan, memilih metode pengiriman, dan mengunggah bukti pembayaran.\n\nSetelah form dan pembayaran selesai, kami akan segera memproses pesanan Kakak dengan penuh perhatian. \u{1F497}\n\nTerima kasih sudah memilih Niet Florist!`,
-      Proses:`Halo, Kak ${name}! \u{1F490}\n\nKabar baik! Pembayaran Kakak sudah berhasil kami terima.\n\nSaat ini pesanan sedang kami persiapkan dengan penuh perhatian dan cinta, supaya setiap detailnya bisa sampai dengan indah.\n\nMohon tunggu update selanjutnya, ya, Kak!\n\nTerima kasih sudah mempercayakan pesanan spesial Kakak kepada Niet Florist. \u{1F337}`,
-      'Ready to Pickup':`Halo, Kak ${name}! \u{1F497}\n\nYeay, pesanan Kakak sudah selesai kami kerjakan dan kini sudah siap untuk di-pick up!\n\nDetail pesanan:\n\n${detailLines.length?detailLines.join('\n'):'* Detail produk belum tersedia'}\n\nMetode pengiriman/pengambilan: ${method}\n\nPesanan Kakak sudah kami siapkan dengan sepenuh hati. Sekarang rangkaian bunga dari Niet Florist siap untuk dibawa pulang dan menjadi bagian dari momen indah Kakak. \u{1F337}\n\nSilakan lakukan pengambilan pesanan sesuai waktu yang telah disepakati, ya!\n\nThank you for choosing Niet Florist. \u{1F497}`,
-      Selesai:`Halo, Kak ${name}! \u{1F337}\n\nPesanan Kakak sudah selesai!\n\nTerima kasih sudah mempercayakan momen spesial Kakak kepada Niet Florist.\n\nSemoga bunga yang kami siapkan bisa menghadirkan senyum dan kebahagiaan untuk Kakak maupun orang tersayang.\n\nWe hope you love your flowers! \u{1F497}`,
-      Refund:`Halo, Kak ${name}.\n\nPesanan Kakak sedang dalam proses pengembalian dana.\n\nKami akan menyampaikan informasi lebih lanjut mengenai proses refund melalui WhatsApp.\n\nTerima kasih atas kesabaran dan pengertiannya.\n\nMohon maaf atas ketidaknyamanan yang terjadi. \u{1F497}`
+      Pembayaran:`Halo, Kak ${name}! 🌷\n\nYeay! Pesanan Kakak sudah kami konfirmasi.\n\nUntuk melanjutkan pesanan, silakan isi form Payment & Order melalui link berikut:\n\nhttps://niet-florist.appwrite.network/payment-order\n\nDi dalam form tersebut, Kakak bisa melengkapi detail pesanan, memilih metode pengiriman, dan mengunggah bukti pembayaran.\n\nSetelah form dan pembayaran selesai, kami akan segera memproses pesanan Kakak dengan penuh perhatian. 💗\n\nTerima kasih sudah memilih Niet Florist!`,
+      Proses:`Halo, Kak ${name}! 💐\n\nKabar baik! Pembayaran Kakak sudah berhasil kami terima.\n\nSaat ini pesanan sedang kami persiapkan dengan penuh perhatian dan cinta, supaya setiap detailnya bisa sampai dengan indah.\n\nMohon tunggu update selanjutnya, ya, Kak!\n\nTerima kasih sudah mempercayakan pesanan spesial Kakak kepada Niet Florist. 🌷`,
+      'Ready to Pickup':`Halo, Kak ${name}! 💗\n\nYeay, pesanan Kakak sudah selesai kami kerjakan dan kini sudah siap untuk di-pick up!\n\nDetail pesanan:\n\n${detailLines.length?detailLines.join('\n'):'* Detail produk belum tersedia'}\n\nMetode pengiriman/pengambilan: ${method}\n\nPesanan Kakak sudah kami siapkan dengan sepenuh hati. Sekarang rangkaian bunga dari Niet Florist siap untuk dibawa pulang dan menjadi bagian dari momen indah Kakak. 🌷\n\nSilakan lakukan pengambilan pesanan sesuai waktu yang telah disepakati, ya!\n\nThank you for choosing Niet Florist. 💗`,
+      Selesai:`Halo, Kak ${name}! 🌷\n\nPesanan Kakak sudah selesai!\n\nTerima kasih sudah mempercayakan momen spesial Kakak kepada Niet Florist.\n\nSemoga bunga yang kami siapkan bisa menghadirkan senyum dan kebahagiaan untuk Kakak maupun orang tersayang.\n\nWe hope you love your flowers! 💗`,
+      Refund:`Halo, Kak ${name}.\n\nPesanan Kakak sedang dalam proses pengembalian dana.\n\nKami akan menyampaikan informasi lebih lanjut mengenai proses refund melalui WhatsApp.\n\nTerima kasih atas kesabaran dan pengertiannya.\n\nMohon maaf atas ketidaknyamanan yang terjadi. 💗`
     }
     return templates[status]||''
   }
@@ -1023,7 +1289,7 @@ function AdminPanel({user,onLogout,onClose}) {
     const phone=String(order?.whatsapp||'').replace(/\D/g,'').replace(/^0/,'62')
     const message=statusCustomerMessage(order)
     if(!phone||!message)return '#'
-    return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
+    return `https://wa.me/${phone}?text=${encodeWhatsAppText(message)}`
   }
   const openWhatsApp=order=>{
     const phone=String(order?.whatsapp||'').replace(/\D/g,'').replace(/^0/,'62')
@@ -1042,7 +1308,7 @@ function AdminPanel({user,onLogout,onClose}) {
     const message=[
       'Halo Niet Florist! 🌷','',
       '*FOLLOW UP PESANAN / PEMBAYARAN*',
-      `Nomor transaksi: ${order?.nomor_pesanan||order?.$id||'-'}`,
+      `Nomor transaksi: ${formatTransactionNumber(order)}`,
       `Nama pemesan: ${order?.nama_pemesan||'-'}`,
       `WhatsApp: ${order?.whatsapp||'-'}`,'',
       '*DETAIL PRODUK*',...productLines,'',
@@ -1059,7 +1325,7 @@ function AdminPanel({user,onLogout,onClose}) {
       `*TOTAL PEMBAYARAN: ${money(order?.total_pembayaran||0)}*`,'',
       'Ada yang ingin kami konfirmasi terkait pesanan ini. Terima kasih!'
     ].join('\n')
-    return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
+    return `https://wa.me/${phone}?text=${encodeWhatsAppText(message)}`
   }
 
   return (
@@ -1087,7 +1353,7 @@ function AdminPanel({user,onLogout,onClose}) {
           </div>
         </aside>
         <main style={{minWidth:0,overflowY:'auto',padding:'26px clamp(18px,2.4vw,42px)',background:'#fbf8f2'}}>
-          {adminTab==='pesanan' ? <div style={{width:'100%',maxWidth:1600,margin:'0 auto'}}>
+          {adminTab==='kategori' ? <CategoryCatalogManager rows={rows} onReload={load}/> : adminTab==='pesanan' ? <div style={{width:'100%',maxWidth:1600,margin:'0 auto'}}>
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:16,flexWrap:'wrap',marginBottom:22}}>
               <div><p className="eyebrow">NIET FLORIST · TRANSAKSI</p><h2 style={{fontFamily:'Georgia,serif',fontSize:34,margin:'4px 0',color:'#392a25'}}>🛒 Kelola Pesanan</h2><p style={{margin:0,color:'#75665e'}}>Lihat detail pesanan pelanggan dan hubungi mereka bila diperlukan.</p></div>
               <div style={{display:'flex',gap:9,flexWrap:'wrap'}}><button className="add-btn" onClick={loadPaymentOrders} disabled={ordersBusy}><RefreshCw size={15}/> Refresh</button><button className="primary-btn" onClick={exportPaymentOrdersExcel} disabled={!paymentOrders.length}><Upload size={15}/> Export Excel (.xls)</button></div>
@@ -1109,7 +1375,7 @@ function AdminPanel({user,onLogout,onClose}) {
                   <tbody>{filteredOrders.map((order,index)=><tr key={order.$id} style={{borderTop:'1px solid #eee4dd'}}>
                     <td style={{padding:'14px 12px'}}>{index+1}</td>
                     <td style={{padding:'14px 12px',whiteSpace:'nowrap'}}>{order.$createdAt?new Date(order.$createdAt).toLocaleDateString('id-ID')+' '+new Date(order.$createdAt).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'-'}</td>
-                    <td style={{padding:'14px 12px',fontFamily:'monospace'}}>{order.nomor_pesanan||order.$id}</td>
+                    <td style={{padding:'14px 12px',fontFamily:'monospace'}}>{formatTransactionNumber(order)}</td>
                     <td style={{padding:'14px 12px'}}><b>{order.nama_pemesan||'Tanpa nama'}</b><div style={{color:'#76665e',marginTop:3}}>{order.whatsapp||'-'}</div></td>
                     <td style={{padding:'14px 12px',fontWeight:700,whiteSpace:'nowrap'}}>{money(order.total_pembayaran)}</td>
                     <td style={{padding:'14px 12px'}}><select aria-label={`Status pesanan ${order.nama_pemesan||order.$id}`} value={getOrderStatus(order)} onChange={e=>updatePaymentOrderStatus(order,e.target.value)} disabled={savingOrderId===order.$id} style={{padding:'9px 10px',border:'1px solid #d9cec7',borderRadius:8,background:'#fffaf6',font:'inherit',minWidth:135}}>{ORDER_STATUSES.map(status=><option key={status} value={status}>{status}</option>)}</select>{savingOrderId===order.$id&&<small style={{display:'block',color:'#76665e'}}>Menyimpan...</small>}</td>
@@ -1184,11 +1450,20 @@ function AdminPanel({user,onLogout,onClose}) {
 
             <label className="cms-field" style={{display:'block',marginTop:14}}><span>Deskripsi produk</span><textarea maxLength={1000} rows={3} value={productForm.deskripsi} onChange={e=>setProductForm(v=>({...v,deskripsi:e.target.value}))} placeholder="Ceritakan detail rangkaian bunga..."/></label>
 
-            <div style={{display:'grid',gridTemplateColumns:'minmax(220px,1fr) minmax(130px,220px)',gap:18,alignItems:'start',marginTop:16}}>
-              <label className="cms-field"><span>Foto produk {editingProduct && '(pilih foto baru untuk mengganti)'}</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleProductPhotoChange} disabled={savingProduct}/><small style={{display:'block',marginTop:6,color:'#8b7b72'}}>Format JPG, PNG, atau WebP. Foto disimpan ke Appwrite Storage.</small></label>
-              <div style={{height:170,border:'1px dashed #cdbeb4',background:'#f5eee7',borderRadius:4,display:'flex',alignItems:'center',justifyContent:'center',overflow:'hidden'}}>
-                {productPhotoPreview ? <img src={productPhotoPreview} alt="Preview foto produk" style={{width:'100%',height:'100%',objectFit:'cover'}}/> : <div style={{textAlign:'center',color:'#9b887e'}}><ImagePlus size={28}/><small style={{display:'block',marginTop:6}}>Preview foto</small></div>}
+            <div style={{marginTop:18}}>
+              <b style={{display:'block',marginBottom:10,color:'#51433d'}}>Foto Produk (maksimal 3)</b>
+              <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:12}}>
+                {[0,1,2].map(index=>(
+                  <label className="cms-field" key={index}>
+                    <span>Foto {index+1} {index===0?'(utama)':'(opsional)'}</span>
+                    <div style={{height:150,border:'1px dashed #cdbeb4',background:'#f5eee7',borderRadius:4,display:'flex',alignItems:'center',justifyContent:'center',overflow:'hidden',marginBottom:8}}>
+                      {productPhotoPreviews[index] ? <img src={productPhotoPreviews[index]} alt={`Preview foto ${index+1}`} style={{width:'100%',height:'100%',objectFit:'cover'}}/> : <div style={{textAlign:'center',color:'#9b887e'}}><ImagePlus size={25}/><small style={{display:'block'}}>Belum ada foto</small></div>}
+                    </div>
+                    <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>handleProductPhotoChange(index,e)} disabled={savingProduct}/>
+                  </label>
+                ))}
               </div>
+              <small style={{display:'block',marginTop:8,color:'#8b7b72'}}>Format JPG, PNG, atau WebP. Pilih foto yang ingin diganti saja; foto lain tetap tersimpan.</small>
             </div>
 
             {productMessage && <p className="admin-hint" style={{whiteSpace:'pre-wrap'}}>{productMessage}</p>}
@@ -1292,14 +1567,6 @@ function AdminPanel({user,onLogout,onClose}) {
               ))}
           </div>
         )}
-
-        <div className="admin-content-editor" style={{marginTop:22,padding:18,border:'1px solid #e2d7cf',background:'#fffdf9',borderRadius:4}}>
-          <div className="section-head" style={{marginTop:0}}><div><p className="eyebrow">UPLOAD MASSAL</p><h3>Foto Produk</h3></div></div>
-          <p className="admin-hint">Untuk foto yang sudah disiapkan dari katalog, pilih banyak file JPG sekaligus. Sistem mencocokkan foto berdasarkan nama produk dan kategori; foto yang sudah terhubung akan dilewati saat retry.</p>
-          <label className="add-btn" style={{display:'inline-flex',cursor:photoBusy?'not-allowed':'pointer',marginTop:10}}><Upload size={16}/>{photoBusy?'Mengupload foto...':'Pilih foto massal (JPG)'}<input type="file" accept="image/jpeg,.jpg,.jpeg" multiple disabled={photoBusy} onChange={handlePhotoBulkUpload} style={{display:'none'}}/></label>
-          {photoMessage && <div className="admin-hint" style={{whiteSpace:'pre-wrap',marginTop:14}}>{photoMessage}{(photoBusy||photoProgress>0)&&<div style={{height:7,background:'#e8ddd7',borderRadius:10,marginTop:10,overflow:'hidden'}}><div style={{width:`${photoProgress}%`,height:'100%',background:'#aa8176',transition:'width .2s'}}/></div>}</div>}
-          <small style={{display:'block',marginTop:10,color:'#8b7b72'}}>{rows.filter(r=>Boolean(r.foto ?? r.Foto)).length} baris produk sudah memiliki foto.</small>
-        </div>
 
         <p className="admin-hint">
           Import katalog menggunakan file CSV. Produk akan tersimpan
@@ -1523,7 +1790,7 @@ function PaymentOrderPage() {
         status_pembayaran:'Pembayaran',persetujuan_tc:true
       }
       const order=await tablesDB.createRow({databaseId:DATABASE_ID,tableId:'payment_orders',rowId:ID.unique(),data:payload})
-      const orderNo=order.$id
+      const orderNo=formatTransactionNumber(order)
       // Sambungkan pembayaran ke pengajuan konsultasi terbaru milik nomor WhatsApp yang sama.
       try {
         const consultResult=await tablesDB.listRows({databaseId:DATABASE_ID,tableId:ORDERS_TABLE_ID,queries:[Query.limit(100)]})
@@ -1578,7 +1845,7 @@ function PaymentOrderPage() {
         }
       } else {
         // Fallback browser yang tidak mendukung berbagi file: buka WhatsApp dengan teks, foto dilampirkan manual.
-        window.location.assign(`https://wa.me/${WA}?text=${encodeURIComponent(message)}`)
+        window.location.assign(`https://wa.me/${WA}?text=${encodeWhatsAppText(message)}`)
         setSuccess(`Transaksi ${orderNo} berhasil disimpan. Browser ini belum mendukung berbagi foto; lampirkan foto bukti secara manual di WhatsApp.`)
       }
     } catch(err) {
@@ -1622,8 +1889,8 @@ function PaymentOrderPage() {
         <label><input type="checkbox" checked={greeting} onChange={e=>{setGreeting(e.target.checked);if(!e.target.checked)setHolderBesi(false)}}/> Tambahkan greeting card (+Rp5.000)</label>
         {greeting&&<>
           <input style={inputStyle} placeholder="Dear" value={form.dear} onChange={e=>setField('dear',e.target.value)}/>
-          <textarea maxLength={150} style={inputStyle} placeholder="Isi pesan (maksimal 150 karakter)" value={form.isi} onChange={e=>setField('isi',e.target.value.slice(0,150))}/>
-          <small>Pesan kartu ucapan maksimal 150 karakter. {form.isi.length}/150 karakter.</small>
+          <textarea maxLength={250} style={inputStyle} placeholder="Isi pesan (maksimal 250 karakter)" value={form.isi} onChange={e=>setField('isi',e.target.value.slice(0,250))}/>
+          <small>Pesan kartu ucapan maksimal 250 karakter. {form.isi.length}/250 karakter.</small>
           <input style={inputStyle} placeholder="From" value={form.from} onChange={e=>setField('from',e.target.value)}/>
           <label style={{display:'flex',alignItems:'center',gap:8}}><input type="checkbox" checked={holderBesi} onChange={e=>setHolderBesi(e.target.checked)}/> Tambahkan Holder Besi (+Rp5.000) <small>(opsional)</small></label>
         </>}
@@ -1655,6 +1922,27 @@ function PaymentOrderPage() {
   </main>
 }
 
+
+function ProductPhotoCarousel({product,onOpen,compact=false}) {
+  const photos=(product.fotos?.length?product.fotos:[product.foto]).filter(Boolean)
+  const [index,setIndex]=useState(0)
+  useEffect(()=>{setIndex(0)},[product.name,photos.join('|')])
+  useEffect(()=>{
+    if (photos.length<2) return
+    const timer=setInterval(()=>setIndex(current=>(current+1)%photos.length),4000)
+    return ()=>clearInterval(timer)
+  },[product.name,photos.length])
+  const move=(delta,e)=>{e?.stopPropagation?.();setIndex(current=>(current+delta+photos.length)%photos.length)}
+  return <div style={{position:'relative',width:'100%',height:'100%',overflow:'hidden'}} onTouchStart={e=>{e.currentTarget.dataset.touchX=String(e.touches[0].clientX)}} onTouchEnd={e=>{const start=Number(e.currentTarget.dataset.touchX||0),diff=e.changedTouches[0].clientX-start;if(Math.abs(diff)>35)move(diff<0?1:-1,e)}}>
+    {photos.length ? <img src={photos[index]} alt={`${product.name} foto ${index+1}`} loading="lazy" onClick={onOpen} style={{width:'100%',height:'100%',objectFit:compact?'cover':'contain',cursor:onOpen?'zoom-in':'default'}}/> : <BouquetArt tone={product.color}/>}
+    {photos.length>1&&<>
+      <button type="button" aria-label="Foto sebelumnya" onClick={e=>move(-1,e)} style={{position:'absolute',left:7,top:'50%',transform:'translateY(-50%)',border:0,borderRadius:'50%',width:28,height:28,background:'rgba(255,255,255,.88)',color:'#59483f',cursor:'pointer'}}>‹</button>
+      <button type="button" aria-label="Foto berikutnya" onClick={e=>move(1,e)} style={{position:'absolute',right:7,top:'50%',transform:'translateY(-50%)',border:0,borderRadius:'50%',width:28,height:28,background:'rgba(255,255,255,.88)',color:'#59483f',cursor:'pointer'}}>›</button>
+      <span style={{position:'absolute',right:8,bottom:8,padding:'3px 7px',borderRadius:12,background:'rgba(40,30,25,.62)',color:'#fff',fontSize:10}}>{index+1}/{photos.length}</span>
+      <div style={{position:'absolute',bottom:10,left:'50%',transform:'translateX(-50%)',display:'flex',gap:4}}>{photos.map((_,i)=><button key={i} aria-label={`Tampilkan foto ${i+1}`} onClick={e=>{e.stopPropagation();setIndex(i)}} style={{width:6,height:6,padding:0,border:0,borderRadius:'50%',background:i===index?'#fff':'rgba(255,255,255,.55)',cursor:'pointer'}}/>)}</div>
+    </>}
+  </div>
+}
 
 function App() {
   const [query,setQuery] = useState('')
@@ -1732,6 +2020,7 @@ function App() {
             size:normalizeSize(r.ukuran ?? r.Ukuran ?? r.size ?? r.Size),
             price:r.harga ?? r.Harga ?? r.price,
             foto:getProductPhotoUrl(r.foto ?? r.Foto ?? r.photo ?? ''),
+            fotos:[r.foto ?? r.Foto ?? r.photo ?? '',r.foto_2 ?? '',r.foto_3 ?? ''].filter(Boolean).map(getProductPhotoUrl),
             tag:'Niet Florist',
             color:'pink'
           }))
@@ -2062,7 +2351,7 @@ function App() {
       'Terima kasih.'
     ].join('\n')
 
-    const waUrl = `https://wa.me/${WA}?text=${encodeURIComponent(message)}`
+    const waUrl = `https://wa.me/${WA}?text=${encodeWhatsAppText(message)}`
     // Buka WhatsApp segera; penyimpanan dashboard berjalan terpisah dan tidak boleh menghalangi konsultasi.
     window.open(waUrl, '_blank', 'noopener,noreferrer')
 
@@ -2249,9 +2538,7 @@ function App() {
                   title="Klik untuk melihat foto lebih besar"
                   style={{cursor:'zoom-in',position:'relative'}}
                 >
-                  {p.foto
-                    ? <img src={p.foto} alt={p.name} loading="lazy" style={{width:'100%',height:'100%',objectFit:'cover'}}/>
-                    : <BouquetArt tone={p.color}/>}
+                  <ProductPhotoCarousel product={p} onOpen={()=>setPreviewProduct(p)} compact/>
                   <button className="heart" aria-label="Favorit" onClick={e=>e.stopPropagation()}>
                     <Heart size={17}/>
                   </button>
@@ -2355,9 +2642,7 @@ function App() {
               </button>
             </div>
             <div style={{width:'100%',height:'min(68vh,680px)',display:'flex',alignItems:'center',justifyContent:'center',overflow:'hidden',background:'#f1e9e1'}}>
-              {previewProduct.foto
-                ? <img src={previewProduct.foto} alt={previewProduct.name} style={{maxWidth:'100%',maxHeight:'100%',width:'auto',height:'auto',objectFit:'contain'}}/>
-                : <div style={{width:'100%',height:'100%'}}><BouquetArt tone={previewProduct.color}/></div>}
+              <ProductPhotoCarousel product={previewProduct} compact={false}/>
             </div>
             <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
               <div>
