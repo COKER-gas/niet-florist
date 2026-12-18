@@ -183,20 +183,31 @@ function BouquetArt({tone='pink'}) {
   )
 }
 
-function LoginPanel({onLogin,onClose}) {
+function LoginPanel({onLogin,onSignup,onClose}) {
+  const [mode,setMode] = useState('login')
+  const [name,setName] = useState('')
   const [email,setEmail] = useState('')
   const [password,setPassword] = useState('')
+  const [confirmPassword,setConfirmPassword] = useState('')
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState('')
+  const [message,setMessage] = useState('')
 
   async function submit(e) {
     e.preventDefault()
     setBusy(true)
     setError('')
+    setMessage('')
     try {
-      await onLogin(email,password)
+      if (mode==='signup') {
+        if (password !== confirmPassword) throw new Error('Konfirmasi password belum sama.')
+        await onSignup(name,email,password)
+        setMessage('Akun berhasil dibuat. Selamat datang di Niet Florist!')
+      } else {
+        await onLogin(email,password)
+      }
     } catch(err) {
-      setError(err?.message || 'Login gagal. Periksa email dan password.')
+      setError(err?.message || (mode==='signup'?'Pendaftaran gagal. Periksa data dan coba lagi.':'Login gagal. Periksa email dan password.'))
     } finally {
       setBusy(false)
     }
@@ -207,29 +218,62 @@ function LoginPanel({onLogin,onClose}) {
       <div className="admin-modal login-modal">
         <button className="close-modal" onClick={onClose}><X/></button>
         <Flower2 size={30}/>
-        <h2>Admin Niet Florist</h2>
-        <p>Masuk untuk mengelola katalog toko.</p>
+        <h2>{mode==='signup'?'Buat Akun Niet Florist':'Masuk ke Niet Florist'}</h2>
+        <p>{mode==='signup'?'Daftar untuk mulai menyimpan dan mengelola pesananmu.':'Masuk sebagai pelanggan atau admin toko.'}</p>
         <form onSubmit={submit} className="login-form">
+          {mode==='signup'&&(
+            <input
+              type="text"
+              required
+              minLength={2}
+              maxLength={100}
+              placeholder="Nama lengkap"
+              value={name}
+              onChange={e=>setName(e.target.value)}
+            />
+          )}
           <input
             type="email"
             required
-            placeholder="Email admin"
+            placeholder="Email"
             value={email}
             onChange={e=>setEmail(e.target.value)}
           />
           <input
             type="password"
             required
-            placeholder="Password"
+            minLength={8}
+            placeholder={mode==='signup'?'Password (minimal 8 karakter)':'Password'}
             value={password}
             onChange={e=>setPassword(e.target.value)}
           />
+          {mode==='signup'&&(
+            <input
+              type="password"
+              required
+              minLength={8}
+              placeholder="Konfirmasi password"
+              value={confirmPassword}
+              onChange={e=>setConfirmPassword(e.target.value)}
+            />
+          )}
           <button className="primary-btn full" disabled={busy}>
-            {busy?'Memeriksa...':'Login admin'}
+            {busy?(mode==='signup'?'Membuat akun...':'Memeriksa...'):(mode==='signup'?'Daftar Akun':'Masuk')}
             <ArrowUpRight size={16}/>
           </button>
         </form>
         {error && <p className="error-text">{error}</p>}
+        {message && <p className="admin-hint">{message}</p>}
+        <p style={{textAlign:'center',marginTop:18,fontSize:13}}>
+          {mode==='signup'?'Sudah punya akun? ':'Belum punya akun? '}
+          <button
+            type="button"
+            onClick={()=>{setMode(mode==='signup'?'login':'signup');setError('');setMessage('')}}
+            style={{border:0,background:'none',color:'#9d7068',fontWeight:700,cursor:'pointer',font:'inherit'}}
+          >
+            {mode==='signup'?'Masuk':'Daftar sekarang'}
+          </button>
+        </p>
       </div>
     </div>
   )
@@ -813,7 +857,7 @@ function AdminPanel({user,onLogout,onClose}) {
                 aria-label="Logout dari akun admin"
                 style={{display:'inline-flex',alignItems:'center',justifyContent:'center',gap:7,minHeight:38,padding:'8px 14px',marginLeft:'auto',whiteSpace:'nowrap'}}
               >
-                Logout <ArrowRight size={16}/>
+                Logout akun <ArrowRight size={16}/>
               </button>
             </div>
           </div>
@@ -1105,11 +1149,33 @@ function App() {
   const [menu,setMenu] = useState(false)
   const [adminMode,setAdminMode] = useState('closed')
   const [adminUser,setAdminUser] = useState(null)
+  const [customerUser,setCustomerUser] = useState(null)
+  const [showCustomerAccount,setShowCustomerAccount] = useState(false)
   const [products,setProducts] = useState(sampleProducts)
   const [siteContent,setSiteContent] = useState(DEFAULT_CONTENT)
 
   const count = cart.reduce((a,b)=>a+b.qty,0)
   const total = cart.reduce((a,b)=>a+b.price*b.qty,0)
+
+  useEffect(()=>{
+    let active = true
+    account.get().then(user=>{
+      if (!active) return
+      if (user.$id === ADMIN_USER_ID) {
+        setAdminUser(user)
+        setCustomerUser(null)
+        setAdminMode('dashboard')
+      } else {
+        setCustomerUser(user)
+        setAdminUser(null)
+      }
+    }).catch(()=>{
+      if (!active) return
+      setAdminUser(null)
+      setCustomerUser(null)
+    })
+    return ()=>{ active = false }
+  },[])
 
   useEffect(()=>{
     (async()=>{
@@ -1253,54 +1319,38 @@ function App() {
   })
 
   async function login(email,password) {
-    // Appwrite hanya mengizinkan satu sesi aktif pada client browser ini.
-    // Cek sesi yang sudah ada sebelum mencoba membuat sesi baru.
     let existingUser = null
-    try {
-      existingUser = await account.get()
-    } catch (_) {
-      // Belum ada sesi aktif; lanjutkan proses login normal.
-    }
+    try { existingUser = await account.get() } catch (_) {}
 
-    // Jika sesi admin masih aktif, langsung buka dashboard.
-    if (existingUser?.$id === ADMIN_USER_ID) {
-      setAdminUser(existingUser)
-      setAdminMode('dashboard')
-      return
-    }
-
-    // Jika ada sesi akun lain, tutup sesi saat ini agar login admin tidak ditolak.
     if (existingUser) {
-      try {
-        await account.deleteSession({ sessionId: 'current' })
-      } catch (err) {
-        throw new Error('Sesi sebelumnya belum bisa ditutup. Coba refresh halaman lalu login kembali.')
-      }
+      try { await account.deleteSession({sessionId:'current'}) }
+      catch (_) { throw new Error('Sesi sebelumnya belum bisa ditutup. Refresh halaman lalu coba lagi.') }
     }
 
-    try {
-      await account.createEmailPasswordSession({ email, password })
-    } catch (err) {
-      // Jaga-jaga jika sesi aktif terbentuk di antara pemeriksaan dan login.
-      try {
-        const activeUser = await account.get()
-        if (activeUser?.$id === ADMIN_USER_ID) {
-          setAdminUser(activeUser)
-          setAdminMode('dashboard')
-          return
-        }
-      } catch (_) {}
-      throw err
-    }
-
+    await account.createEmailPasswordSession({email,password})
     const user = await account.get()
-    if (user.$id !== ADMIN_USER_ID) {
-      try { await account.deleteSession({ sessionId: 'current' }) } catch (_) {}
-      throw new Error('Akun ini bukan admin Niet Florist.')
+    if (user.$id === ADMIN_USER_ID) {
+      setAdminUser(user)
+      setCustomerUser(null)
+      setShowCustomerAccount(false)
+      setAdminMode('dashboard')
+    } else {
+      setCustomerUser(user)
+      setAdminUser(null)
+      setAdminMode('closed')
     }
+  }
 
-    setAdminUser(user)
-    setAdminMode('dashboard')
+  async function signup(name,email,password) {
+    if (!name.trim()) throw new Error('Nama lengkap wajib diisi.')
+    if (password.length < 8) throw new Error('Password minimal 8 karakter.')
+    await account.create({userId:ID.unique(),email,password,name:name.trim()})
+    await account.createEmailPasswordSession({email,password})
+    const user = await account.get()
+    setCustomerUser(user)
+    setAdminUser(null)
+    setShowCustomerAccount(false)
+    setAdminMode('closed')
   }
 
   async function logout() {
@@ -1308,6 +1358,8 @@ function App() {
       await account.deleteSession({sessionId:'current'})
     } finally {
       setAdminUser(null)
+      setCustomerUser(null)
+      setShowCustomerAccount(false)
       setAdminMode('closed')
     }
   }
@@ -1365,10 +1417,15 @@ function App() {
           </button>
           <button
             className="admin-link"
-            onClick={()=>setAdminMode(adminUser?'dashboard':'login')}
+            onClick={()=>adminUser ? setAdminMode('dashboard') : customerUser ? setShowCustomerAccount(true) : setAdminMode('login')}
           >
-            Admin ↗
+            {adminUser ? 'Admin ↗' : customerUser ? 'Akun Saya ↗' : 'Masuk ↗'}
           </button>
+          {customerUser && (
+            <button className="admin-link" onClick={logout} title="Logout akun pelanggan" style={{marginLeft:6}}>
+              Logout akun
+            </button>
+          )}
         </div>
         </header>
       </div>
@@ -1566,9 +1623,32 @@ function App() {
         </div>
       )}
 
+      {showCustomerAccount&&customerUser&&(
+        <div className="overlay" onClick={()=>setShowCustomerAccount(false)}>
+          <section className="admin-modal" onClick={e=>e.stopPropagation()} style={{maxWidth:520,width:'min(92vw,520px)',padding:30}}>
+            <button className="close-modal" onClick={()=>setShowCustomerAccount(false)} aria-label="Tutup"><X/></button>
+            <Flower2 size={30}/>
+            <p className="eyebrow" style={{marginTop:14}}>NIET FLORIST · AKUN</p>
+            <h2>Halo, {customerUser.name||'Pelanggan'}!</h2>
+            <p style={{marginTop:8}}>{customerUser.email}</p>
+            <div style={{marginTop:22,padding:18,background:'#f1e9df',borderRadius:4}}>
+              <h3 style={{margin:'0 0 8px'}}>Profil Konsumen</h3>
+              <p style={{margin:0}}>Nama: {customerUser.name||'—'}</p>
+              <p style={{margin:'5px 0 0'}}>Email: {customerUser.email}</p>
+            </div>
+            <div style={{marginTop:16,padding:18,border:'1px solid #e2d7cf',borderRadius:4}}>
+              <h3 style={{margin:'0 0 8px'}}>Riwayat Pesanan</h3>
+              <p style={{margin:0,color:'#8b7b72'}}>Riwayat pesanan akan tersedia setelah fitur checkout dan pemesanan online diaktifkan.</p>
+            </div>
+            <button className="admin-logout" onClick={logout} style={{marginTop:20,width:'100%',justifyContent:'center'}}>Logout akun <LogOut size={15}/></button>
+          </section>
+        </div>
+      )}
+
       {adminMode==='login'&&(
         <LoginPanel
           onLogin={login}
+          onSignup={signup}
           onClose={()=>setAdminMode('closed')}
         />
       )}
