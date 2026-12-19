@@ -5,7 +5,7 @@ import * as XLSX from 'xlsx'
 import JSZip from 'jszip'
 import {
   Flower2, Search, ShoppingBag, Menu, ArrowUpRight, ArrowLeft, ArrowRight,
-  MessageCircle, Instagram, Music2, Plus, Minus, X, Heart, LogOut,
+  MessageCircle, Camera, Music2, Plus, Minus, X, Heart, LogOut,
   RefreshCw, Package, Upload, Pencil, ImagePlus, Save
 } from 'lucide-react'
 import {
@@ -3161,7 +3161,7 @@ function App() {
         <p className="footer-care">Show you care.</p>
         <span className="footer-brand-mini">NIET FLORIST · EST. 2023</span>
         <div className="footer-icons">
-          <a href="https://www.instagram.com/nietflorist/" target="_blank" rel="noreferrer" aria-label="Instagram Niet Florist" title="Instagram Niet Florist"><Instagram size={21}/></a>
+          <a href="https://www.instagram.com/nietflorist/" target="_blank" rel="noreferrer" aria-label="Instagram Niet Florist" title="Instagram Niet Florist"><Camera size={21}/></a>
           <a href="https://www.tiktok.com/@nietfloristt?_r=1&_t=ZS-9CLzHPcZK7g" target="_blank" rel="noreferrer" aria-label="TikTok Niet Florist" title="TikTok Niet Florist"><Music2 size={21}/></a>
           <a href={`https://wa.me/${(siteContent.whatsapp || WA).replace(/\D/g,'')}`} target="_blank" rel="noreferrer" aria-label="WhatsApp Niet Florist" title="WhatsApp Niet Florist"><MessageCircle size={21}/></a>
         </div>
