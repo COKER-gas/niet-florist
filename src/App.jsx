@@ -545,7 +545,24 @@ function CategoryCatalogManager({ rows, onReload }) {
     if(!window.confirm(`Import ${previewRows.length} produk unik ke katalog? Data produk dengan kode sama digabung, tidak dibuat duplikat. Data katalog yang sudah ada dan tidak tercantum di file tidak akan dihapus.`)) return
     setBusy(true); setProgress(0); setMessage('Mengimpor katalog ke Appwrite...')
     const errors=[]; let created=0,updated=0,photoMapped=0
+    const describeAppwriteError = (e) => {
+      const code = e?.code ?? e?.status ?? 'unknown'
+      const type = e?.type || 'unknown'
+      const message = e?.message || 'Tidak ada pesan error.'
+      let response = ''
+      if (e?.response) {
+        try { response = ` | response: ${JSON.stringify(e.response)}` }
+        catch { response = '' }
+      }
+      return `code=${code}, type=${type}, message=${message}${response}`
+    }
     try {
+      // Pastikan request import benar-benar memakai session admin yang diharapkan.
+      const sessionUser = await account.get()
+      if (sessionUser?.$id !== ADMIN_USER_ID) {
+        throw new Error(`Session Appwrite tidak cocok. User aktif: ${sessionUser?.$id || 'tidak diketahui'}; ADMIN_USER_ID: ${ADMIN_USER_ID}. Tidak ada data yang diubah.`)
+      }
+      setMessage(`Session terverifikasi (${sessionUser.$id}). Memeriksa Storage dan memulai import...`)
       const storageFiles=await getPhotoFiles()
       const storageByName=new Map(storageFiles.map(f=>[clean(f.name).toLowerCase(),f.$id]))
       for(let i=0;i<previewRows.length;i++) {
@@ -575,14 +592,16 @@ function CategoryCatalogManager({ rows, onReload }) {
         try {
           if(old) { await tablesDB.updateRow({databaseId:DATABASE_ID,tableId:TABLE_ID,rowId:old.$id,data}); updated++ }
           else { await tablesDB.createRow({databaseId:DATABASE_ID,tableId:TABLE_ID,rowId:ID.unique(),data}); created++ }
-        } catch(e) { errors.push(`Baris ${r.__row} (${r.__name}): ${e?.message||'gagal disimpan'}`) }
+        } catch(e) {
+          errors.push(`Baris ${r.__row} (${r.__name}) [${old ? 'UPDATE' : 'CREATE'}]: ${describeAppwriteError(e)}`)
+        }
         setProgress(Math.round(((i+1)/previewRows.length)*100))
         setMessage(`Import ${i+1}/${previewRows.length} · ${created} baru · ${updated} diperbarui · ${errors.length} gagal`)
       }
       await onReload?.()
-      setMessage(`Import selesai: ${created} produk baru, ${updated} diperbarui, ${photoMapped} produk memiliki foto yang sudah cocok, ${errors.length} gagal.`+(errors.length?`\n${errors.slice(0,10).join('\n')}`:''))
+      setMessage(`Import selesai. Session: ${ADMIN_USER_ID}. Database: ${DATABASE_ID}. Tabel: ${TABLE_ID}. Hasil: ${created} produk baru, ${updated} diperbarui, ${photoMapped} produk memiliki foto yang sudah cocok, ${errors.length} gagal.`+(errors.length?`\n${errors.slice(0,10).join('\n')}`:''))
       setPreviewRows([]); setPreviewInfo(null); setExcelFile(null)
-    } catch(e) { setMessage(`Import berhenti: ${e?.message||'Periksa koneksi Appwrite.'}`) }
+    } catch(e) { setMessage(`Import berhenti sebelum selesai. ${e?.message || describeAppwriteError(e)}\nDatabase: ${DATABASE_ID} · Tabel: ${TABLE_ID}`) }
     finally { setBusy(false) }
   }
 
