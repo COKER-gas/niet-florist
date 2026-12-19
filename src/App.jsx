@@ -414,7 +414,10 @@ function CategoryCatalogManager({ rows, onReload }) {
     currentProducts.forEach(row => {
       const menus = splitValues(row.menu_katalog || row.menuKatalog)
       const submenus = splitValues(row.sub_menu || row.sub_menu_katalog || row.subMenu)
-      const menuNames = menus.length ? menus : ['Tanpa Katalog']
+      // Hanya menu yang diisi dari Excel/CMS yang menjadi katalog.
+      // Produk lama tanpa menu tetap tersimpan, tetapi tidak ditampilkan sebagai kategori.
+      if (!menus.length) return
+      const menuNames = menus
       menuNames.forEach(menuName => {
         if (!groups.has(menuName)) groups.set(menuName, {name:menuName, products:new Map(), submenus:new Map()})
         const group = groups.get(menuName)
@@ -742,7 +745,7 @@ function CategoryCatalogManager({ rows, onReload }) {
 
   const buttonStyle={padding:'10px 14px',border:'1px solid #d8c8bd',borderRadius:8,background:'#fffaf6',color:'#493a34',fontWeight:650,cursor:'pointer',display:'inline-flex',alignItems:'center',gap:8}
   return <div style={{maxWidth:1400,margin:'0 auto'}}>
-    <div style={{marginBottom:22}}><p className="eyebrow">NIET FLORIST · CATALOG MANAGEMENT</p><h2 style={{fontFamily:'Georgia,serif',fontSize:32,color:'#392a25',margin:'4px 0'}}>Kategori & Submenu</h2><p className="admin-hint">Kelola struktur katalog, import/export Excel, dan foto produk dari satu tempat.</p></div>
+    <div style={{marginBottom:22}}><p className="eyebrow">NIET FLORIST · CATALOG MANAGEMENT</p><h2 style={{fontFamily:'Georgia,serif',fontSize:32,color:'#392a25',margin:'4px 0'}}>Kategori & Submenu</h2><p className="admin-hint">Menu dan submenu katalog diambil dari Excel. Pengaturan Beranda, Cerita Kami, Kontak, Banner, Promo, dan Testimoni tetap dikelola melalui menu CMS masing-masing.</p></div>
     <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:18}}>
       {[['kategori','Kategori & Submenu'],['excel','Import / Export Excel'],['foto','Foto Produk']].map(([key,label])=><button key={key} type="button" onClick={()=>setActiveSection(key)} style={{...buttonStyle,background:activeSection===key?'#59483f':'#fffaf6',color:activeSection===key?'#fff':'#493a34'}}>{label}</button>)}
     </div>
@@ -786,7 +789,7 @@ function CategoryCatalogManager({ rows, onReload }) {
     </div>}
     {activeSection==='excel'&&<div className="admin-content-editor" style={{padding:20,border:'1px solid #e2d7cf',background:'#fffdf9',borderRadius:10}}>
       <h3>Import / Export Master Katalog Excel</h3>
-      <p className="admin-hint">Excel mengisi produk dan penempatan katalog menggunakan kolom menu_katalog dan sub_menu_katalog. Produk dikenali berdasarkan kode, nama unik, atau filename foto yang sudah terhubung. Produk yang sama diperbarui dan penempatan menu/submenu ditambahkan tanpa membuat duplikat. Data lama yang tidak ada di file tidak dihapus.</p>
+      <p className="admin-hint">Excel digunakan untuk import/update data produk serta membentuk menu dan submenu pada modul Kategori & Submenu. Di website, nilai menu_katalog dan sub_menu_katalog hanya mengatur navigasi serta filter pada menu Katalog. Menu website lain (Beranda, Cerita Kami, Testimoni, Kontak, dan seterusnya) tetap menggunakan pengaturan CMS masing-masing. Produk yang cocok diperbarui tanpa duplikat; data lama yang tidak ada di file tidak dihapus.</p>
       <div style={{display:'flex',gap:10,flexWrap:'wrap',margin:'16px 0'}}>
         <button type="button" className="primary-btn" onClick={exportExcel} disabled={busy}><Upload size={15}/> Export Excel</button>
         <label className="add-btn" style={{cursor:busy?'not-allowed':'pointer'}}><Upload size={15}/> Pilih Excel untuk Import<input type="file" accept=".xlsx,.xls" disabled={busy} onChange={e=>e.target.files?.[0]&&readExcel(e.target.files[0])} style={{display:'none'}}/></label>
@@ -2150,7 +2153,12 @@ function ProductPhotoCarousel({product,onOpen,compact=false}) {
   },[product.name,photos.length])
   const move=(delta,e)=>{e?.stopPropagation?.();setIndex(current=>(current+delta+photos.length)%photos.length)}
   return <div style={{position:'relative',width:'100%',height:'100%',overflow:'hidden'}} onTouchStart={e=>{e.currentTarget.dataset.touchX=String(e.touches[0].clientX)}} onTouchEnd={e=>{const start=Number(e.currentTarget.dataset.touchX||0),diff=e.changedTouches[0].clientX-start;if(Math.abs(diff)>35)move(diff<0?1:-1,e)}}>
-    {photos.length ? <img src={photos[index]} alt={`${product.name} foto ${index+1}`} loading="lazy" onClick={onOpen} style={{width:'100%',height:'100%',objectFit:compact?'cover':'contain',cursor:onOpen?'zoom-in':'default'}}/> : <BouquetArt tone={product.color}/>}
+    {photos.length ? <img src={photos[index]} alt={`${product.name} foto ${index+1}`} loading="lazy" onClick={onOpen} style={{width:'100%',height:'100%',objectFit:compact?'cover':'contain',cursor:onOpen?'zoom-in':'default'}}/> : (
+      <div style={{width:'100%',height:'100%',minHeight:220,display:'flex',alignItems:'center',justifyContent:'center',flexDirection:'column',gap:8,background:'#f3ece6',color:'#9a8177',textAlign:'center',padding:16}}>
+        <span aria-hidden="true" style={{fontSize:34,lineHeight:1}}>✿</span>
+        <span style={{fontSize:12}}>Foto akan ditampilkan setelah mapping katalog</span>
+      </div>
+    )}
     {photos.length>1&&<>
       <button type="button" aria-label="Foto sebelumnya" onClick={e=>move(-1,e)} style={{position:'absolute',left:7,top:'50%',transform:'translateY(-50%)',border:0,borderRadius:'50%',width:28,height:28,background:'rgba(255,255,255,.88)',color:'#59483f',cursor:'pointer'}}>‹</button>
       <button type="button" aria-label="Foto berikutnya" onClick={e=>move(1,e)} style={{position:'absolute',right:7,top:'50%',transform:'translateY(-50%)',border:0,borderRadius:'50%',width:28,height:28,background:'rgba(255,255,255,.88)',color:'#59483f',cursor:'pointer'}}>›</button>
@@ -2177,7 +2185,7 @@ function App() {
   const [adminUser,setAdminUser] = useState(null)
   const [customerUser,setCustomerUser] = useState(null)
   const [showCustomerAccount,setShowCustomerAccount] = useState(false)
-  const [products,setProducts] = useState(sampleProducts)
+  const [products,setProducts] = useState([])
   const [siteContent,setSiteContent] = useState(DEFAULT_CONTENT)
   const homeBannerItems = useMemo(()=>{try{return JSON.parse(siteContent.homeBanners||'[]')}catch{return []}},[siteContent.homeBanners])
   const storyBannerItems = useMemo(()=>{try{return JSON.parse(siteContent.storyBanners||'[]')}catch{return []}},[siteContent.storyBanners])
@@ -2231,7 +2239,9 @@ function App() {
       try {
         const allRows = await listAllProductRows()
         const active = [...allRows]
-          .filter(r=>Boolean(r.aktif))
+          // Storefront hanya menampilkan produk yang sudah ditempatkan ke menu katalog melalui CMS/Excel.
+          // Record produk lama tanpa relasi katalog tetap tersimpan dan tidak ditampilkan ke pelanggan.
+          .filter(r=>Boolean(r.aktif) && splitCatalogValues(r.menu_katalog ?? r.menuKatalog).length>0)
           .sort((a,b)=>new Date(b.$createdAt || 0).getTime()-new Date(a.$createdAt || 0).getTime())
           .map(r=>({
             id:r.$id,
@@ -2241,14 +2251,17 @@ function App() {
             menuCatalog:splitCatalogValues(r.menu_katalog ?? r.menuKatalog),
             subMenuCatalog:splitCatalogValues(r.sub_menu ?? r.sub_menu_katalog ?? r.subMenu),
             price:r.harga ?? r.Harga ?? r.price,
-            foto:getProductPhotoUrl(r.foto ?? r.Foto ?? r.photo ?? ''),
-            fotos:[r.foto ?? r.Foto ?? r.photo ?? '',r.foto_2 ?? '',r.foto_3 ?? ''].filter(Boolean).map(getProductPhotoUrl),
+            // Foto produk publik sementara disembunyikan sampai mapping filename Excel + ZIP selesai.
+            // ID foto lama di Appwrite tetap utuh; hanya tidak dirender di website pelanggan.
+            foto:'',
+            fotos:[],
             tag:'Niet Florist',
             color:'pink'
           }))
         setProducts(active)
       } catch(e) {
-        console.info('Catalog uses preview products until table read permissions are configured.',e.message)
+        console.info('Catalog remains empty until CMS catalog data is available.',e.message)
+        setProducts([])
       }
     })()
   },[])
@@ -2788,12 +2801,12 @@ function App() {
               <article className="product" key={p.name}>
                 <div
                   className="product-image"
-                  role="button"
-                  tabIndex={0}
-                  onClick={()=>setPreviewProduct(p)}
-                  onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setPreviewProduct(p)}}}
-                  title="Klik untuk melihat foto lebih besar"
-                  style={{cursor:'zoom-in',position:'relative'}}
+                  role={p.fotos?.length?'button':undefined}
+                  tabIndex={p.fotos?.length?0:undefined}
+                  onClick={()=>{if(p.fotos?.length)setPreviewProduct(p)}}
+                  onKeyDown={e=>{if(p.fotos?.length&&(e.key==='Enter'||e.key===' ')){e.preventDefault();setPreviewProduct(p)}}}
+                  title={p.fotos?.length?'Klik untuk melihat foto lebih besar':'Foto belum dimapping'}
+                  style={{cursor:p.fotos?.length?'zoom-in':'default',position:'relative'}}
                 >
                   <ProductPhotoCarousel product={p} onOpen={()=>setPreviewProduct(p)} compact/>
                   <button className="heart" aria-label="Favorit" onClick={e=>e.stopPropagation()}>
@@ -2817,10 +2830,12 @@ function App() {
             </div>
           </div>
 
-          <p className="catalog-note">
-            Katalog terhubung ke database Niet Florist.
-            Produk aktif akan tampil otomatis.
-          </p>
+          {dynamicCatalogMenus.length>0 && (
+            <p className="catalog-note">
+              Katalog terhubung ke database Niet Florist.
+              Produk yang sudah diatur melalui CMS akan tampil otomatis.
+            </p>
+          )}
         </section>
 
         <section className="story" id="story">
