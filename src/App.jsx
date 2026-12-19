@@ -366,6 +366,10 @@ function CategoryCatalogManager({ rows, onReload }) {
   const [menuName, setMenuName] = useState('')
   const [submenuName, setSubmenuName] = useState('')
   const [photoZipBusy, setPhotoZipBusy] = useState(false)
+  const [photoMappingRows, setPhotoMappingRows] = useState([])
+  const [zipPreview, setZipPreview] = useState([])
+  const [zipEntries, setZipEntries] = useState([])
+  const [zipFileName, setZipFileName] = useState('')
 
   const clean = value => String(value ?? '').trim()
   const slug = value => clean(value).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')
@@ -385,76 +389,60 @@ function CategoryCatalogManager({ rows, onReload }) {
     }
     return all
   }
-  const currentProducts = rows || []
-  const defaultCatalogStructure = [
-    {name:'Fresh Flower',submenus:['Small','Medium','Large','Extra Large']},
-    {name:'Artificial Flower',submenus:['Small','Medium','Large','Extra Large']}
-  ]
-  const [catalogStructure,setCatalogStructure] = useState(defaultCatalogStructure)
-  const [structureLoading,setStructureLoading] = useState(true)
-
-  // Struktur menu/submenu dikelola manual di CMS dan disimpan pada tabel konten_website.
-  useEffect(() => {
-    let active = true
-    async function loadCatalogStructure() {
-      setStructureLoading(true)
-      try {
-        const result = await tablesDB.listRows({databaseId:DATABASE_ID,tableId:CONTENT_TABLE_ID,queries:[Query.limit(100)]})
-        const row = (result.rows || []).find(item => (item.Key ?? item.key) === 'catalog_structure')
-        if (row) {
-          const parsed = JSON.parse(String(row.Value ?? row.value ?? '[]'))
-          if (active && Array.isArray(parsed)) {
-            const sizeLabels = {MINI:'Small',S:'Small',M:'Medium',L:'Large',XL:'Extra Large',G:'Extra Large',SMALL:'Small',MEDIUM:'Medium',LARGE:'Large','EXTRA LARGE':'Extra Large'}
-            const cleaned = parsed.filter(item=>item && typeof item.name==='string').map(item=>({
-              name:({ 'Fresh Flowers':'Fresh Flower', 'Artificial Flowers':'Artificial Flower' }[clean(item.name)] || clean(item.name)),
-              submenus:[...new Set((Array.isArray(item.submenus)?item.submenus:[]).map(value=>sizeLabels[clean(value).toUpperCase()] || clean(value)).filter(Boolean))]
-            }))
-            const requiredNames = ['Fresh Flower','Artificial Flower']
-            requiredNames.forEach(name=>{ if(!cleaned.some(item=>item.name===name)) cleaned.push({name,submenus:['Small','Medium','Large','Extra Large']}) })
-            cleaned.forEach(item=>{ if(!item.submenus.length) item.submenus=['Small','Medium','Large','Extra Large'] })
-            setCatalogStructure(cleaned)
-          }
-        }
-      } catch(error) {
-        if (active) setMessage(`Struktur kategori belum bisa dibaca dari Appwrite: ${error?.message || 'Periksa tabel konten_website.'}`)
-      } finally { if (active) setStructureLoading(false) }
+  const wait = ms => new Promise(resolve=>setTimeout(resolve,ms))
+  async function retryAppwrite(action,label) {
+    const delays=[2000,4000,8000,12000]
+    for(let attempt=0;;attempt++) {
+      try { return await action() }
+      catch(error) {
+        const message=String(error?.message||'').toLowerCase()
+        const limited=error?.code===429||error?.status===429||message.includes('rate limit')||message.includes('429')
+        if(!limited||attempt>=delays.length) throw error
+        setMessage(`${label}: Appwrite membatasi request. Coba lagi dalam ${Math.ceil(delays[attempt]/1000)} detik...`)
+        await wait(delays[attempt])
+      }
     }
-    loadCatalogStructure()
-    return () => { active=false }
-  }, [])
-
-  const categories = catalogStructure.map(item=>item.name)
-  const submenus = [...new Set(catalogStructure.flatMap(item=>item.submenus))]
-  const memberships = currentProducts.filter(r=>(r.kategori || r.Kategori) && (r.ukuran || r.Ukuran)).length
-
-  async function persistCatalogStructure(nextStructure) {
-    const result = await tablesDB.listRows({databaseId:DATABASE_ID,tableId:CONTENT_TABLE_ID,queries:[Query.limit(100)]})
-    const existing = (result.rows || []).find(item => (item.Key ?? item.key) === 'catalog_structure')
-    const value = JSON.stringify(nextStructure)
-    if (existing) {
-      await tablesDB.updateRow({databaseId:DATABASE_ID,tableId:CONTENT_TABLE_ID,rowId:existing.$id,data:{Value:value}})
-    } else {
-      await tablesDB.createRow({databaseId:DATABASE_ID,tableId:CONTENT_TABLE_ID,rowId:ID.unique(),data:{Key:'catalog_structure',Value:value}})
-    }
-    setCatalogStructure(nextStructure)
   }
+  const currentProducts = rows || []
+  const splitValues = value => clean(value).split('|').map(v=>v.trim()).filter(Boolean)
+  const catalogGroups = useMemo(() => {
+    const groups = new Map()
+    currentProducts.forEach(row => {
+      const menus = splitValues(row.menu_katalog || row.menuKatalog)
+      const submenus = splitValues(row.sub_menu || row.sub_menu_katalog || row.subMenu)
+      const menuNames = menus.length ? menus : ['Tanpa Katalog']
+      menuNames.forEach(menuName => {
+        if (!groups.has(menuName)) groups.set(menuName, {name:menuName, products:new Map(), submenus:new Map()})
+        const group = groups.get(menuName)
+        const code = clean(row.kode_produk) || row.$id
+        group.products.set(code, row)
+        submenus.forEach(subName => {
+          if (!group.submenus.has(subName)) group.submenus.set(subName, new Map())
+          group.submenus.get(subName).set(code, row)
+        })
+      })
+    })
+    return [...groups.values()].sort((a,b)=>a.name.localeCompare(b.name,'id'))
+  }, [currentProducts])
+
+  const catalogProductCount = currentProducts.length
 
   async function exportExcel() {
-    setBusy(true); setMessage('Menyiapkan file Excel...')
+    setBusy(true); setMessage('Menyiapkan master katalog Excel...')
     try {
       const storageFiles=await getPhotoFiles()
       const fileNames=new Map(storageFiles.map(f=>[f.$id,f.name]))
       const data=currentProducts.map(r=>({
         kode_produk:r.kode_produk || `NF-${String(r.$id||'').slice(-6).toUpperCase()}`,
         nama_produk:r.nama || r.Nama || '',
-        harga_normal:Number(r.harga ?? r.Harga ?? 0),
-        ukuran:r.ukuran || r.Ukuran || '-',
-        kategori:r.kategori || r.Kategori || 'Artificial Flowers',
+        harga:Number(r.harga ?? r.Harga ?? 0),
+        ukuran:r.ukuran || r.Ukuran || '',
+        jenis:r.kategori || r.Kategori || '',
         stok:Number(r.stok ?? r.Stok ?? 0),
-        deskripsi:r.deskripsi || r.Deskripsi || '',
+        deskripsi_produk:r.deskripsi || r.Deskripsi || '',
         menu_katalog:r.menu_katalog || '',
-        sub_menu:r.sub_menu || '',
-        persentase_promo:Number(r.persentase_promo || 0),
+        sub_menu_katalog:r.sub_menu || '',
+        diskon:Number(r.persentase_promo || r.diskon || 0),
         foto_1_filename:fileNames.get(r.foto || r.Foto || '') || '',
         foto_2_filename:fileNames.get(r.foto_2 || '') || '',
         foto_3_filename:fileNames.get(r.foto_3 || '') || '',
@@ -465,15 +453,15 @@ function CategoryCatalogManager({ rows, onReload }) {
       XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data), 'Import Produk')
       const guide=[
         ['PETUNJUK IMPORT KATALOG NIET FLORIST'],
-        ['Satu baris = satu produk. Menu utama ditentukan dari kolom kategori (Fresh Flowers / Artificial Flowers), sedangkan submenu ukuran ditentukan dari kolom ukuran (Mini, S, M, L, XL, G).'],
-        ['Identitas utama adalah kode_produk. Jangan mengubah appwrite_id untuk produk lama.'],
-        ['Foto yang sudah terhubung akan dipertahankan otomatis saat kolom nama foto kosong.'],
-        ['Kolom foto_1_filename, foto_2_filename, foto_3_filename hanya referensi nama file; gambar harus sudah ada di Storage agar dapat dihubungkan.'],
-        ['Jangan menghapus kolom header atau mengganti nama kolom. Menu dan submenu katalog dibentuk otomatis dari kategori dan ukuran produk.']
+        ['Satu baris = satu produk. Gunakan kode_produk yang sama untuk produk yang sama. Menu katalog diisi pada menu_katalog dan submenu pada sub_menu_katalog.'],
+        ['Kolom wajib: kode_produk, nama_produk, harga, ukuran, jenis.'],
+        ['Foto dicocokkan berdasarkan nama file persis pada foto_1_filename, foto_2_filename, dan foto_3_filename. Upload foto melalui menu Foto Produk dalam format ZIP.'],
+        ['Produk yang sudah ada akan dikenali berdasarkan appwrite_id, kode_produk, nama produk unik, atau filename foto yang sudah terhubung. Data yang cocok diperbarui, bukan dibuat duplikat.'],
+        ['Kolom database tidak ditambah atau diubah. Jenis dipetakan ke kategori, deskripsi_produk ke deskripsi, dan diskon ke persentase_promo.']
       ]
-      XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(guide),'Petunjuk')
+      XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(guide),'Petunjuk & Bulk Foto')
       XLSX.writeFile(wb,'Niet_Florist_Master_Katalog.xlsx')
-      setMessage(`Export berhasil: ${data.length} produk diekspor ke Excel.`)
+      setMessage(`Export berhasil: ${data.length} produk diekspor.`)
     } catch(e) { setMessage(`Export Excel gagal: ${e?.message||'Periksa izin database dan Storage.'}`) }
     finally { setBusy(false) }
   }
@@ -484,73 +472,108 @@ function CategoryCatalogManager({ rows, onReload }) {
       const buffer=await file.arrayBuffer()
       const wb=XLSX.read(buffer,{type:'array'})
       const sheet=wb.Sheets['Import Produk'] || wb.Sheets[wb.SheetNames[0]]
-      const parsed=XLSX.utils.sheet_to_json(sheet,{defval:''})
-      if(!parsed.length) throw new Error('Sheet tidak berisi data produk.')
-      const required=['kode_produk','nama_produk','harga_normal']
+      const parsed=XLSX.utils.sheet_to_json(sheet,{defval:''}).filter(r=>Object.values(r).some(v=>clean(v)!==''))
+      if(!parsed.length) throw new Error('Sheet Import Produk tidak berisi data.')
+      const required=['kode_produk','nama_produk','harga','ukuran','jenis','menu_katalog','sub_menu_katalog']
       const headers=Object.keys(parsed[0])
       const missing=required.filter(k=>!headers.includes(k))
       if(missing.length) throw new Error(`Kolom wajib tidak ditemukan: ${missing.join(', ')}`)
+
       const existing=await listAllProductRows()
-      const seen=new Set()
-      const enriched=parsed.map((r,i)=>{
+      const storageFiles=await getPhotoFiles()
+      const storageNameById=new Map(storageFiles.map(f=>[f.$id,clean(f.name).toLowerCase()]))
+      const byCode=new Map(existing.filter(x=>clean(x.kode_produk)).map(x=>[clean(x.kode_produk),x]))
+      const byName=new Map()
+      const byLinkedFilename=new Map()
+      const byId=new Map(existing.map(x=>[x.$id,x]))
+      const normalizeMatch=value=>clean(value).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()
+      existing.forEach(row=>{
+        const key=normalizeMatch(row.nama||row.Nama)
+        if(key){if(!byName.has(key))byName.set(key,[]);byName.get(key).push(row)}
+        ;['foto','foto_2','foto_3'].forEach(field=>{
+          const filename=storageNameById.get(row[field]||'')
+          if(filename){if(!byLinkedFilename.has(filename))byLinkedFilename.set(filename,[]);byLinkedFilename.get(filename).push(row)}
+        })
+      })
+      const grouped=new Map()
+      parsed.forEach((r,i)=>{
         const code=clean(r.kode_produk)
         const name=clean(r.nama_produk)
-        const size=clean(r.ukuran)||'-'
-        const category=clean(r.kategori)||'Artificial Flowers'
-        const id=clean(r.appwrite_id)
-        let match=(id && existing.find(x=>x.$id===id)) || (code && existing.find(x=>clean(x.kode_produk)===code)) || existing.find(x=>normalizeText(x.nama||x.Nama)===normalizeText(name) && normalizeText(x.ukuran||x.Ukuran||'-')===normalizeText(size) && normalizeText(x.kategori||x.Kategori||'Artificial Flowers')===normalizeText(category))
-        const key=code || `${slug(name)}|${size}|${category}`
-        const duplicate=seen.has(key); seen.add(key)
-        return {...r,__row:i+2,__match:match||null,__duplicate:duplicate,__code:code,__name:name}
+        if(!code || !name) return
+        if(!grouped.has(code)) grouped.set(code,{...r,__row:i+2,__rows:[i+2],__menus:[],__submenus:[]})
+        const item=grouped.get(code)
+        item.__rows.push(i+2)
+        const menu=clean(r.menu_katalog), sub=clean(r.sub_menu_katalog)
+        if(menu&&!item.__menus.includes(menu)) item.__menus.push(menu)
+        if(sub&&!item.__submenus.includes(sub)) item.__submenus.push(sub)
+        // Keep all non-empty filename mappings for the same product code.
+        ;['foto_1_filename','foto_2_filename','foto_3_filename'].forEach(k=>{if(clean(r[k])) item[k]=clean(r[k])})
       })
-      const duplicates=enriched.filter(x=>x.__duplicate).length
+      const enriched=[...grouped.values()].map((r)=>{
+        const id=clean(r.appwrite_id)
+        const nameMatches=byName.get(normalizeMatch(r.nama_produk))||[]
+        const filenameMatches=['foto_1_filename','foto_2_filename','foto_3_filename']
+          .map(field=>byLinkedFilename.get(clean(r[field]).toLowerCase())||[]).flat()
+        const uniqueFilenameMatches=[...new Map(filenameMatches.map(row=>[row.$id,row])).values()]
+        const match=(id&&byId.get(id))||byCode.get(clean(r.kode_produk))||
+          (nameMatches.length===1?nameMatches[0]:null)||
+          (uniqueFilenameMatches.length===1?uniqueFilenameMatches[0]:null)||null
+        const matchType=(id&&byId.get(id))?'Appwrite ID':byCode.has(clean(r.kode_produk))?'Kode produk':
+          (nameMatches.length===1?'Nama produk':uniqueFilenameMatches.length===1?'Nama filename':'Produk baru')
+        return {...r,__match:match,__matchType:matchType,__code:clean(r.kode_produk),__name:clean(r.nama_produk)}
+      })
       const matched=enriched.filter(x=>x.__match).length
-      const newProducts=enriched.filter(x=>!x.__match&&!x.__duplicate).length
+      const newProducts=enriched.length-matched
+      const duplicates=parsed.length-enriched.length
+      const mappingRows=enriched.map(r=>({...r,menu_katalog:r.__menus.join(' | '),sub_menu_katalog:r.__submenus.join(' | ')}))
+      setPhotoMappingRows(mappingRows)
       setPreviewRows(enriched)
-      setPreviewInfo({total:enriched.length,matched,newProducts,duplicates})
-      setMessage(`Preview siap. ${matched} produk akan diperbarui, ${newProducts} produk baru, ${duplicates} baris kode duplikat di dalam file akan dilewati.`)
+      setPreviewInfo({total:parsed.length,unique:enriched.length,matched,newProducts,duplicates})
+      setMessage(`Preview siap: ${enriched.length} produk unik dari ${parsed.length} baris penempatan. ${matched} akan diperbarui, ${newProducts} produk baru.`)
     } catch(e) { setMessage(`Tidak bisa membaca Excel: ${e?.message||'Format file tidak sesuai.'}`) }
   }
 
   async function applyImport() {
     if(!previewRows.length) return
-    const actionable=previewRows.filter(r=>!r.__duplicate)
-    if(!window.confirm(`Import ${actionable.length} baris? Produk lama akan diperbarui berdasarkan kode_produk/appwrite_id. Foto lama dipertahankan jika nama file foto kosong atau tidak ditemukan.`)) return
-    setBusy(true); setProgress(0); setMessage('Menyiapkan mapping foto dan produk...')
+    if(!window.confirm(`Import ${previewRows.length} produk unik ke katalog? Data produk dengan kode sama digabung, tidak dibuat duplikat. Data katalog yang sudah ada dan tidak tercantum di file tidak akan dihapus.`)) return
+    setBusy(true); setProgress(0); setMessage('Mengimpor katalog ke Appwrite...')
     const errors=[]; let created=0,updated=0,photoMapped=0
     try {
       const storageFiles=await getPhotoFiles()
       const storageByName=new Map(storageFiles.map(f=>[clean(f.name).toLowerCase(),f.$id]))
-      const freshRows=await listAllProductRows()
-      for(let i=0;i<actionable.length;i++) {
-        const r=actionable[i]
-        const old=r.__match || freshRows.find(x=>clean(x.kode_produk)===r.__code) || null
-        const photoId=(filename,oldId)=>{
-          const name=clean(filename).toLowerCase()
-          return (name && storageByName.get(name)) || oldId || ''
+      for(let i=0;i<previewRows.length;i++) {
+        const r=previewRows[i], old=r.__match
+        const findPhoto=(field,oldId)=>{
+          const name=clean(r[field]).toLowerCase()
+          return (name&&storageByName.get(name))||oldId||''
         }
-        const foto=photoId(r.foto_1_filename,old?.foto||old?.Foto)
-        const foto2=photoId(r.foto_2_filename,old?.foto_2)
-        const foto3=photoId(r.foto_3_filename,old?.foto_3)
-        if((foto && foto!==old?.foto)||(foto2&&foto2!==old?.foto_2)||(foto3&&foto3!==old?.foto_3)) photoMapped++
+        const foto=findPhoto('foto_1_filename',old?.foto||old?.Foto)
+        const foto2=findPhoto('foto_2_filename',old?.foto_2||'')
+        const foto3=findPhoto('foto_3_filename',old?.foto_3||'')
+        if(foto||foto2||foto3) photoMapped++
         const data={
-          nama:clean(r.nama_produk), harga:Math.round(parseNumber(r.harga_normal)),
-          ukuran:clean(r.ukuran)||'-', kategori:clean(r.kategori)||'Artificial Flowers',
-          stok:Math.max(0,Math.round(parseNumber(r.stok))), deskripsi:clean(r.deskripsi),
-          aktif:r.aktif==='' ? (old ? Boolean(old.aktif) : true) : parseBool(r.aktif),
-          kode_produk:r.__code || old?.kode_produk || `NF-${ID.unique().slice(-6).toUpperCase()}`,
-          menu_katalog:clean(r.menu_katalog), sub_menu:clean(r.sub_menu),
-          foto:String(foto||''), foto_2:String(foto2||''), foto_3:String(foto3||'')
+          kode_produk:r.__code,
+          nama:clean(r.nama_produk),
+          harga:Math.round(parseNumber(r.harga)),
+          ukuran:clean(r.ukuran)||'-',
+          kategori:clean(r.jenis)||'Artificial Flowers',
+          stok:Math.max(0,Math.round(parseNumber(r.stok))),
+          deskripsi:clean(r.deskripsi_produk),
+          aktif:r.aktif==='' ? (old?Boolean(old.aktif):true) : parseBool(r.aktif),
+          menu_katalog:r.__menus.join(' | '),
+          sub_menu:r.__submenus.join(' | '),
+          persentase_promo:Math.max(0,Math.min(100,parseNumber(r.diskon))),
+          foto:String(foto||''),foto_2:String(foto2||''),foto_3:String(foto3||'')
         }
         try {
           if(old) { await tablesDB.updateRow({databaseId:DATABASE_ID,tableId:TABLE_ID,rowId:old.$id,data}); updated++ }
           else { await tablesDB.createRow({databaseId:DATABASE_ID,tableId:TABLE_ID,rowId:ID.unique(),data}); created++ }
         } catch(e) { errors.push(`Baris ${r.__row} (${r.__name}): ${e?.message||'gagal disimpan'}`) }
-        setProgress(Math.round(((i+1)/actionable.length)*100))
-        setMessage(`Import ${i+1}/${actionable.length} · ${created} produk baru · ${updated} diperbarui · ${photoMapped} mapping foto · ${errors.length} gagal`)
+        setProgress(Math.round(((i+1)/previewRows.length)*100))
+        setMessage(`Import ${i+1}/${previewRows.length} · ${created} baru · ${updated} diperbarui · ${errors.length} gagal`)
       }
       await onReload?.()
-      setMessage(`Import selesai. ${created} produk baru, ${updated} diperbarui, ${photoMapped} mapping foto diperbarui, ${errors.length} gagal.`+(errors.length?`\n${errors.slice(0,8).join('\n')}`:''))
+      setMessage(`Import selesai: ${created} produk baru, ${updated} diperbarui, ${photoMapped} produk memiliki foto yang sudah cocok, ${errors.length} gagal.`+(errors.length?`\n${errors.slice(0,10).join('\n')}`:''))
       setPreviewRows([]); setPreviewInfo(null); setExcelFile(null)
     } catch(e) { setMessage(`Import berhenti: ${e?.message||'Periksa koneksi Appwrite.'}`) }
     finally { setBusy(false) }
@@ -578,110 +601,139 @@ function CategoryCatalogManager({ rows, onReload }) {
     finally { setPhotoZipBusy(false) }
   }
 
-  async function addSubmenu() {
-    const menu=clean(menuName), sub=clean(submenuName)
-    if(!menu||!sub) { setMessage('Isi nama menu dan submenu terlebih dahulu.'); return }
-    setBusy(true); setMessage('Menyimpan kategori dan submenu...')
-    try {
-      const next=catalogStructure.map(item=>({name:item.name,submenus:[...item.submenus]}))
-      let target=next.find(item=>item.name.toLowerCase()===menu.toLowerCase())
-      if(!target) { target={name:menu,submenus:[]}; next.push(target) }
-      if(!target.submenus.some(item=>item.toLowerCase()===sub.toLowerCase())) target.submenus.push(sub)
-      next.sort((a,b)=>a.name.localeCompare(b.name,'id'))
-      next.forEach(item=>item.submenus.sort((a,b)=>a.localeCompare(b,'id')))
-      await persistCatalogStructure(next)
-      setMenuName(''); setSubmenuName('')
-      setMessage(`Kategori “${menu}” dan submenu “${sub}” berhasil disimpan.`)
-    } catch(error) {
-      setMessage(`Gagal menyimpan: ${error?.message || 'Periksa izin tabel konten_website.'}`)
-    } finally { setBusy(false) }
-  }
-
-  async function addCategory() {
-    const name=clean(window.prompt('Nama kategori baru:'))
-    if(!name) return
-    if(catalogStructure.some(item=>item.name.toLowerCase()===name.toLowerCase())) {
-      setMessage('Kategori tersebut sudah ada.'); return
+  async function preparePhotoZip(file) {
+    if(!file) return
+    if(!photoMappingRows.length) {
+      setMessage('Upload dan baca Excel terlebih dahulu agar nama foto dapat dicocokkan ke tiga kolom filename.')
+      return
     }
-    setBusy(true)
+    setPhotoZipBusy(true); setZipPreview([]); setZipEntries([]); setZipFileName(file.name)
     try {
-      await persistCatalogStructure([...catalogStructure,{name,submenus:['Small','Medium','Large','Extra Large']}])
-      setMessage(`Kategori “${name}” berhasil ditambahkan.`)
-    } catch(error) { setMessage(`Gagal menambah kategori: ${error?.message || 'Periksa koneksi Appwrite.'}`) }
-    finally { setBusy(false) }
+      const zip=await JSZip.loadAsync(file)
+      const entries=[]
+      zip.forEach((relativePath,entry)=>{if(!entry.dir) entries.push({path:relativePath,name:relativePath.split('/').pop(),entry})})
+      const expected=new Map()
+      photoMappingRows.forEach(row=>{
+        const code=clean(row.kode_produk)
+        ;[['foto_1_filename','foto'],['foto_2_filename','foto_2'],['foto_3_filename','foto_3']].forEach(([source,target])=>{
+          const name=clean(row[source]).toLowerCase()
+          if(name) expected.set(`${code}::${target}`,{code,target,product:clean(row.nama_produk),filename:clean(row[source])})
+        })
+      })
+      const entryCounts=new Map()
+      entries.forEach(entry=>entryCounts.set(entry.name.toLowerCase(),(entryCounts.get(entry.name.toLowerCase())||0)+1))
+      const entryByName=new Map()
+      entries.forEach(entry=>{if(!entryByName.has(entry.name.toLowerCase()))entryByName.set(entry.name.toLowerCase(),entry)})
+      const storageFiles=await getPhotoFiles()
+      const existingStorageByName=new Map(storageFiles.map(file=>[clean(file.name).toLowerCase(),file]))
+      const preview=[...expected.values()].map(item=>{
+        const key=item.filename.toLowerCase()
+        const duplicateInZip=(entryCounts.get(key)||0)>1
+        const existingStorage=existingStorageByName.get(key)||null
+        return {...item,found:entryByName.has(key),duplicateInZip,alreadyInStorage:Boolean(existingStorage),existingFileId:existingStorage?.$id||'',
+          path:entryByName.get(key)?.path||''}
+      })
+      setZipEntries(entries); setZipPreview(preview)
+      const found=preview.filter(x=>x.found&&!x.duplicateInZip).length
+      const existingCount=preview.filter(x=>x.alreadyInStorage).length
+      const duplicateCount=preview.filter(x=>x.duplicateInZip).length
+      setMessage(`ZIP terbaca: ${entries.length} file. ${found}/${preview.length} nama foto cocok; ${existingCount} sudah ada di Storage (tidak diupload ulang); ${duplicateCount} nama ganda di dalam ZIP ditolak.`)
+    } catch(e) { setMessage(`ZIP tidak bisa dibaca: ${e?.message||'Pastikan file ZIP valid.'}`) }
+    finally { setPhotoZipBusy(false) }
   }
 
-  async function addSubmenuToMenu(menuNameToEdit) {
-    const name=clean(window.prompt(`Tambah ukuran untuk ${menuNameToEdit}:`))
-    if(!name) return
-    const target=catalogStructure.find(item=>item.name===menuNameToEdit)
-    if(target?.submenus.some(sub=>sub.toLowerCase()===name.toLowerCase())) {
-      setMessage('Submenu tersebut sudah ada.'); return
+  async function applyPhotoZip() {
+    const matched=zipPreview.filter(x=>x.found&&!x.duplicateInZip)
+    if(!matched.length) {setMessage('Tidak ada foto yang cocok dengan nama file pada Excel.');return}
+    if(!window.confirm(`Upload dan hubungkan ${matched.length} foto yang cocok ke produk? File yang tidak cocok akan dilewati.`)) return
+    setPhotoZipBusy(true); setProgress(0)
+    let uploaded=0,linked=0; const failed=[]
+    try {
+      const entryMap=new Map(zipEntries.map(e=>[e.name.toLowerCase(),e.entry]))
+      const productRows=await listAllProductRows()
+      const productByCode=new Map(productRows.map(r=>[clean(r.kode_produk),r]))
+      const storageFiles=await getPhotoFiles()
+      const storageByName=new Map(storageFiles.map(f=>[clean(f.name).toLowerCase(),f]))
+      for(let i=0;i<matched.length;i++) {
+        const item=matched[i], row=productByCode.get(item.code), entry=entryMap.get(item.filename.toLowerCase())
+        if(!row||!entry) {failed.push(`${item.filename}: produk/file tidak ditemukan`);continue}
+        try {
+          let fileId=storageByName.get(item.filename.toLowerCase())?.$id
+          if(!fileId) {
+            const blob=await entry.async('blob')
+            const file=new File([blob],item.filename,{type:blob.type||'application/octet-stream'})
+            await wait(1100)
+            const uploadedFile=await retryAppwrite(()=>storage.createFile({bucketId:BUCKET_ID,fileId:ID.unique(),file}),item.filename)
+            fileId=uploadedFile.$id; uploaded++
+            storageByName.set(item.filename.toLowerCase(),uploadedFile)
+          }
+          await wait(1100)
+          await retryAppwrite(()=>tablesDB.updateRow({databaseId:DATABASE_ID,tableId:TABLE_ID,rowId:row.$id,data:{[item.target]:fileId}}),`Mapping ${item.filename}`)
+          row[item.target]=fileId; linked++
+        } catch(e) {failed.push(`${item.filename}: ${e?.message||'gagal upload/link'}`)}
+        setProgress(Math.round(((i+1)/matched.length)*100))
+        setMessage(`Upload foto ${i+1}/${matched.length} · ${uploaded} file baru · ${linked} mapping berhasil · ${failed.length} gagal`)
+      }
+      await onReload?.()
+      setMessage(`Selesai: ${uploaded} file baru di Storage, ${linked} mapping berhasil, ${failed.length} gagal.`+(failed.length?`\n${failed.slice(0,10).join('\n')}`:''))
+      setZipPreview([])
+    } catch(e) { setMessage(`Upload ZIP gagal: ${e?.message||'Periksa permission Storage.'}`) }
+    finally { setPhotoZipBusy(false) }
+  }
+
+  async function deleteCatalog(menuName, subName='') {
+    const targets=currentProducts.filter(row=>{
+      const menus=splitValues(row.menu_katalog)
+      const subs=splitValues(row.sub_menu || row.sub_menu_katalog)
+      return menus.includes(menuName) && (!subName || subs.includes(subName))
+    })
+    if(!targets.length) {setMessage('Tidak ada relasi produk pada pilihan katalog ini.');return}
+    const label=subName?`${menuName} / ${subName}`:menuName
+    const prompt=subName
+      ? `Lepas submenu “${label}” dari ${targets.length} produk? Record produk dan semua foto tetap disimpan.`
+      : `Lepas menu “${menuName}” dan submenu terkait dari ${targets.length} produk? Record produk dan semua foto tetap disimpan.`
+    if(!window.confirm(prompt)) return
+    setBusy(true); setProgress(0)
+    let updated=0; const failed=[]
+    for(let i=0;i<targets.length;i++) {
+      const row=targets[i]
+      try {
+        if(subName) {
+          const remaining=splitValues(row.sub_menu || row.sub_menu_katalog).filter(value=>value!==subName)
+          await tablesDB.updateRow({databaseId:DATABASE_ID,tableId:TABLE_ID,rowId:row.$id,data:{sub_menu:remaining.join(' | ')}})
+        } else {
+          const remainingMenus=splitValues(row.menu_katalog).filter(value=>value!==menuName)
+          await tablesDB.updateRow({databaseId:DATABASE_ID,tableId:TABLE_ID,rowId:row.$id,data:{
+            menu_katalog:remainingMenus.join(' | '),
+            sub_menu:remainingMenus.length?clean(row.sub_menu || row.sub_menu_katalog):''
+          }})
+        }
+        updated++
+      } catch(e) {failed.push(`${row.nama||row.$id}: ${e?.message||'gagal diproses'}`)}
+      setProgress(Math.round(((i+1)/targets.length)*100))
     }
-    setBusy(true)
-    try {
-      const next=catalogStructure.map(item=>item.name===menuNameToEdit?{...item,submenus:[...item.submenus,name]}:item)
-      await persistCatalogStructure(next)
-      setMessage(`Submenu “${name}” berhasil ditambahkan ke ${menuNameToEdit}.`)
-    } catch(error) { setMessage(`Gagal menambah submenu: ${error?.message || 'Periksa koneksi Appwrite.'}`) }
-    finally { setBusy(false) }
+    await onReload?.()
+    setMessage(`Relasi “${label}” dilepas: ${updated} produk diperbarui, 0 produk dihapus, 0 foto dihapus, ${failed.length} gagal.`+(failed.length?`\n${failed.slice(0,8).join('\n')}`:''))
+    setBusy(false)
   }
 
-  async function renameSubmenu(menuNameToEdit, oldSubmenu) {
-    const nextName=clean(window.prompt('Nama submenu baru:',oldSubmenu))
-    if(!nextName || nextName===oldSubmenu) return
-    const target=catalogStructure.find(item=>item.name===menuNameToEdit)
-    if(target?.submenus.some(sub=>sub.toLowerCase()===nextName.toLowerCase())) {
-      setMessage('Nama submenu tersebut sudah ada.'); return
+  async function deleteAllCatalogs() {
+    const targets=currentProducts.filter(row=>clean(row.menu_katalog)||clean(row.sub_menu||row.sub_menu_katalog))
+    if(!targets.length) {setMessage('Belum ada relasi katalog untuk dihapus.');return}
+    if(!window.confirm(`Lepas SEMUA menu dan submenu katalog dari ${targets.length} produk? Semua record produk dan foto Storage tetap dipertahankan.`)) return
+    setBusy(true); setProgress(0)
+    let updated=0; const failed=[]
+    for(let i=0;i<targets.length;i++) {
+      const row=targets[i]
+      try {
+        await tablesDB.updateRow({databaseId:DATABASE_ID,tableId:TABLE_ID,rowId:row.$id,data:{menu_katalog:'',sub_menu:''}})
+        updated++
+      } catch(e) {failed.push(`${row.nama||row.$id}: ${e?.message||'gagal diproses'}`)}
+      setProgress(Math.round(((i+1)/targets.length)*100))
     }
-    setBusy(true)
-    try {
-      const next=catalogStructure.map(item=>item.name===menuNameToEdit
-        ? {...item,submenus:item.submenus.map(sub=>sub===oldSubmenu?nextName:sub)}
-        : item)
-      await persistCatalogStructure(next)
-      setMessage(`Submenu berhasil diubah menjadi “${nextName}”.`)
-    } catch(error) { setMessage(`Gagal mengubah submenu: ${error?.message || 'Periksa koneksi Appwrite.'}`) }
-    finally { setBusy(false) }
-  }
-
-  async function removeMenu(menuToRemove) {
-    if(!window.confirm(`Hapus menu “${menuToRemove}” beserta daftar submenu dari pengaturan CMS?`)) return
-    setBusy(true)
-    try {
-      const next=catalogStructure.filter(item=>item.name!==menuToRemove)
-      await persistCatalogStructure(next)
-      setMessage(`Menu “${menuToRemove}” dihapus dari pengaturan CMS.`)
-    } catch(error) { setMessage(`Gagal menghapus menu: ${error?.message || 'Periksa koneksi Appwrite.'}`) }
-    finally { setBusy(false) }
-  }
-
-  async function removeSubmenu(menuNameToEdit, submenuToRemove) {
-    if(!window.confirm(`Hapus submenu “${submenuToRemove}” dari ${menuNameToEdit}?`)) return
-    setBusy(true)
-    try {
-      const next=catalogStructure.map(item=>item.name===menuNameToEdit
-        ? {...item,submenus:item.submenus.filter(sub=>sub!==submenuToRemove)}
-        : item)
-      await persistCatalogStructure(next)
-      setMessage(`Submenu “${submenuToRemove}” berhasil dihapus dari pengaturan CMS.`)
-    } catch(error) { setMessage(`Gagal menghapus submenu: ${error?.message || 'Periksa koneksi Appwrite.'}`) }
-    finally { setBusy(false) }
-  }
-
-  async function renameMenu(oldName) {
-    const nextName=clean(window.prompt('Nama menu baru:',oldName))
-    if(!nextName || nextName===oldName) return
-    if(catalogStructure.some(item=>item.name.toLowerCase()===nextName.toLowerCase())) {
-      setMessage('Nama menu tersebut sudah ada.'); return
-    }
-    setBusy(true)
-    try {
-      const next=catalogStructure.map(item=>item.name===oldName?{...item,name:nextName}:item)
-      await persistCatalogStructure(next)
-      setMessage(`Nama menu berhasil diubah menjadi “${nextName}”.`)
-    } catch(error) { setMessage(`Gagal mengubah menu: ${error?.message || 'Periksa koneksi Appwrite.'}`) }
-    finally { setBusy(false) }
+    await onReload?.()
+    setMessage(`Semua relasi katalog selesai dilepas: ${updated} produk diperbarui. 0 produk dihapus dan 0 foto dihapus.`+(failed.length?`\n${failed.slice(0,8).join('\n')}`:''))
+    setBusy(false)
   }
 
   const buttonStyle={padding:'10px 14px',border:'1px solid #d8c8bd',borderRadius:8,background:'#fffaf6',color:'#493a34',fontWeight:650,cursor:'pointer',display:'inline-flex',alignItems:'center',gap:8}
@@ -692,48 +744,66 @@ function CategoryCatalogManager({ rows, onReload }) {
     </div>
     {activeSection==='kategori'&&<div className="admin-content-editor" style={{padding:20,border:'1px solid #e2d7cf',background:'#fffdf9',borderRadius:10}}>
       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
-        <div><h3 style={{margin:'0 0 5px'}}>Pengaturan kategori & submenu</h3><p className="admin-hint" style={{margin:0}}>Kelola kategori dan ukuran secara manual. Perubahan disimpan ke Appwrite.</p></div>
-        <button type="button" className="primary-btn" onClick={addCategory} disabled={busy||structureLoading}>＋ Tambah Kategori</button>
-      </div>
-      {structureLoading ? <p className="admin-hint">Memuat pengaturan kategori...</p> : <>
-        <div style={{display:'grid',gap:12,marginTop:14}}>
-          {catalogStructure.map(menu=>(
-            <div key={menu.name} style={{padding:14,border:'1px solid #eee2da',borderRadius:9}}>
-              <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
-                <b>{menu.name}</b>
-                <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
-                  <button type="button" className="add-btn" onClick={()=>addSubmenuToMenu(menu.name)} disabled={busy} style={{padding:'6px 10px',fontSize:12}}>＋ Tambah Submenu</button>
-                  <button type="button" className="add-btn" onClick={()=>renameMenu(menu.name)} disabled={busy} style={{padding:'6px 10px',fontSize:12}}>Edit Nama</button>
-                  <button type="button" className="add-btn" onClick={()=>removeMenu(menu.name)} disabled={busy} style={{padding:'6px 10px',fontSize:12,color:'#a33'}}>Hapus</button>
-                </div>
-              </div>
-              <div style={{display:'flex',gap:7,flexWrap:'wrap',marginTop:10}}>
-                {menu.submenus.map(sub=>(
-                  <span key={sub} style={{display:'inline-flex',alignItems:'center',gap:7,background:'#f3e8e1',padding:'6px 9px',borderRadius:20,fontSize:12}}>
-                    {sub}
-                    <button type="button" aria-label={`Edit ${sub}`} onClick={()=>renameSubmenu(menu.name,sub)} disabled={busy} style={{border:0,background:'transparent',cursor:'pointer',fontWeight:700,color:'#805e55'}}>✎</button>
-                    <button type="button" aria-label={`Hapus ${sub}`} onClick={()=>removeSubmenu(menu.name,sub)} disabled={busy} style={{border:0,background:'transparent',cursor:'pointer',fontWeight:800,color:'#805e55'}}>×</button>
-                  </span>
-                ))}
-                {!menu.submenus.length&&<small className="admin-hint">Belum ada submenu.</small>}
-              </div>
-            </div>
-          ))}
+        <div><h3 style={{margin:'0 0 5px'}}>Katalog yang sudah di-upload</h3><p className="admin-hint" style={{margin:0}}>Menu dan submenu dibuat otomatis dari kolom menu_katalog dan sub_menu_katalog pada Excel. Klik menu utama untuk membuka dropdown submenu.</p></div>
+        <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
+          <div className="admin-stat"><div><b>{catalogProductCount}</b><small>Total produk di database</small></div></div>
+          <button type="button" className="add-btn" onClick={deleteAllCatalogs} disabled={busy||catalogGroups.length===0} style={{color:'#a33',borderColor:'#e6caca'}}>Hapus seluruh katalog</button>
         </div>
-      </>}
-      <div style={{borderTop:'1px solid #eee2da',marginTop:20,paddingTop:16}}>
-        <h3>Produk yang terhubung</h3>
-        <p className="admin-hint">{memberships} produk memiliki kategori dan ukuran di database. Pengaturan menu/submenu di atas mengelola navigasi katalog. Data kategori dan ukuran pada produk di database tidak diubah oleh pengaturan ini.</p>
       </div>
+      {catalogGroups.length===0?<p className="admin-hint" style={{marginTop:16}}>Belum ada katalog. Upload file Excel melalui tab Import / Export Excel.</p>:<div style={{display:'grid',gap:12,marginTop:16}}>
+        {catalogGroups.map(group=><details key={group.name} style={{border:'1px solid #eaded6',borderRadius:10,background:'#fff',overflow:'hidden'}}>
+          <summary style={{cursor:'pointer',listStyle:'none',display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap',padding:'16px 18px',background:'#fffaf6'}}>
+            <div style={{display:'flex',alignItems:'center',gap:12}}>
+              <span aria-hidden="true" style={{fontSize:20,color:'#a86b70'}}>✿</span>
+              <div><b style={{fontSize:18,color:'#493a34'}}>{group.name}</b><div className="admin-hint" style={{marginTop:3}}>{group.products.size} produk · {group.submenus.size} submenu</div></div>
+            </div>
+            <span style={{color:'#8b7770',fontSize:13}}>Klik untuk membuka submenu⌄</span>
+          </summary>
+          <div style={{padding:16,borderTop:'1px solid #eee2da'}}>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap',marginBottom:12}}>
+              <b style={{fontSize:14}}>Submenu katalog</b>
+              <button type="button" className="add-btn" onClick={()=>deleteCatalog(group.name)} disabled={busy} style={{fontSize:12,color:'#a33',borderColor:'#e6caca'}}>Hapus menu ini</button>
+            </div>
+            {group.submenus.size===0?<p className="admin-hint">Belum ada submenu untuk menu ini.</p>:<div style={{display:'grid',gap:8}}>
+              {[...group.submenus.entries()].sort((a,b)=>a[0].localeCompare(b[0],'id')).map(([subName,products])=><div key={subName} style={{border:'1px solid #eee2da',borderRadius:8,overflow:'hidden'}}>
+                <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap',padding:'10px 12px',background:'#fffaf6'}}>
+                  <div><b>{subName}</b><span className="admin-hint"> · {products.size} produk</span></div>
+                  <button type="button" className="add-btn" onClick={()=>deleteCatalog(group.name,subName)} disabled={busy} style={{fontSize:12,color:'#a33'}}>Hapus submenu</button>
+                </div>
+                <div style={{padding:'8px 12px',display:'grid',gap:5}}>
+                  {[...products.values()].map(row=><div key={row.$id} style={{display:'flex',justifyContent:'space-between',gap:8,fontSize:12,padding:'5px 0',borderBottom:'1px solid #f0e8e2'}}><span>{row.nama||row.Nama} <span style={{color:'#99877f'}}>({row.kode_produk||row.$id})</span></span><b>{money(row.harga??row.Harga)}</b></div>)}
+                </div>
+              </div>)}
+            </div>}
+          </div>
+        </details>)}
+      </div>}
+      <p className="admin-hint" style={{marginTop:16}}>Hapus submenu, menu, atau seluruh katalog hanya melepas relasi menu_katalog dan sub_menu dari produk. Record produk, kode produk, stok, dan seluruh foto di Appwrite Storage tidak dihapus.</p>
     </div>}
     {activeSection==='excel'&&<div className="admin-content-editor" style={{padding:20,border:'1px solid #e2d7cf',background:'#fffdf9',borderRadius:10}}>
-      <h3>Import / Export Master Excel</h3><p className="admin-hint">Satu produk dapat muncul di beberapa submenu dengan kode_produk yang sama. Sistem mencari produk lama berdasarkan appwrite_id, kode_produk, lalu nama + ukuran + kategori. Foto yang sudah terhubung dipertahankan otomatis.</p>
-      <div style={{display:'flex',gap:10,flexWrap:'wrap',margin:'16px 0'}}><button type="button" className="primary-btn" onClick={exportExcel} disabled={busy}><Upload size={15}/> Export Excel</button><label className="add-btn" style={{cursor:busy?'not-allowed':'pointer'}}><Upload size={15}/> Pilih Excel untuk Import<input type="file" accept=".xlsx,.xls" disabled={busy} onChange={e=>e.target.files?.[0]&&readExcel(e.target.files[0])} style={{display:'none'}}/></label></div>
+      <h3>Import / Export Master Katalog Excel</h3>
+      <p className="admin-hint">Excel mengisi produk dan penempatan katalog menggunakan kolom menu_katalog dan sub_menu_katalog. Produk dikenali berdasarkan kode, nama unik, atau filename foto yang sudah terhubung. Produk yang sama diperbarui dan penempatan menu/submenu ditambahkan tanpa membuat duplikat. Data lama yang tidak ada di file tidak dihapus.</p>
+      <div style={{display:'flex',gap:10,flexWrap:'wrap',margin:'16px 0'}}>
+        <button type="button" className="primary-btn" onClick={exportExcel} disabled={busy}><Upload size={15}/> Export Excel</button>
+        <label className="add-btn" style={{cursor:busy?'not-allowed':'pointer'}}><Upload size={15}/> Pilih Excel untuk Import<input type="file" accept=".xlsx,.xls" disabled={busy} onChange={e=>e.target.files?.[0]&&readExcel(e.target.files[0])} style={{display:'none'}}/></label>
+      </div>
       {excelFile&&<p className="admin-hint">File dipilih: <b>{excelFile.name}</b></p>}
-      {previewInfo&&<div style={{display:'flex',gap:10,flexWrap:'wrap',margin:'14px 0'}}>{[['Total baris',previewInfo.total],['Produk diperbarui',previewInfo.matched],['Produk baru',previewInfo.newProducts],['Duplikat dilewati',previewInfo.duplicates]].map(([label,value])=><div key={label} className="admin-stat"><div><b>{value}</b><small>{label}</small></div></div>)}</div>}
-      {previewRows.length>0&&<><div style={{maxHeight:300,overflow:'auto',border:'1px solid #eee2da',borderRadius:8}}><table style={{width:'100%',borderCollapse:'collapse',fontSize:12}}><thead><tr>{['Kode','Nama','Menu','Submenu','Status mapping'].map(x=><th key={x} style={{textAlign:'left',padding:9,background:'#f5ebe5',position:'sticky',top:0}}>{x}</th>)}</tr></thead><tbody>{previewRows.slice(0,100).map(r=><tr key={r.__row}><td style={{padding:9,borderTop:'1px solid #eee'}}>{r.kode_produk}</td><td style={{padding:9,borderTop:'1px solid #eee'}}>{r.nama_produk}</td><td style={{padding:9,borderTop:'1px solid #eee'}}>{r.menu_katalog}</td><td style={{padding:9,borderTop:'1px solid #eee'}}>{r.sub_menu}</td><td style={{padding:9,borderTop:'1px solid #eee'}}>{r.__duplicate?'Duplikat file':r.__match?'Produk lama — foto dipertahankan':'Produk baru — cek foto'}</td></tr>)}</tbody></table></div><button type="button" className="primary-btn" onClick={applyImport} disabled={busy} style={{marginTop:14}}>Konfirmasi & Import</button></>}
+      {previewInfo&&<div style={{display:'flex',gap:10,flexWrap:'wrap',margin:'14px 0'}}>{[['Baris Excel',previewInfo.total],['Produk unik',previewInfo.unique],['Produk diperbarui',previewInfo.matched],['Produk baru',previewInfo.newProducts],['Baris digabung',previewInfo.duplicates]].map(([label,value])=><div key={label} className="admin-stat"><div><b>{value}</b><small>{label}</small></div></div>)}</div>}
+      {previewRows.length>0&&<><div style={{maxHeight:340,overflow:'auto',border:'1px solid #eee2da',borderRadius:8}}><table style={{width:'100%',borderCollapse:'collapse',fontSize:12}}><thead><tr>{['Kode','Nama','Jenis','Ukuran','Menu Katalog','Submenu','Status'].map(x=><th key={x} style={{textAlign:'left',padding:9,background:'#f5ebe5',position:'sticky',top:0}}>{x}</th>)}</tr></thead><tbody>{previewRows.slice(0,150).map(r=><tr key={r.__code}><td style={{padding:9,borderTop:'1px solid #eee'}}>{r.__code}</td><td style={{padding:9,borderTop:'1px solid #eee'}}>{r.__name}</td><td style={{padding:9,borderTop:'1px solid #eee'}}>{r.jenis}</td><td style={{padding:9,borderTop:'1px solid #eee'}}>{r.ukuran}</td><td style={{padding:9,borderTop:'1px solid #eee'}}>{r.__menus.join(' | ')}</td><td style={{padding:9,borderTop:'1px solid #eee'}}>{r.__submenus.join(' | ')}</td><td style={{padding:9,borderTop:'1px solid #eee'}}>{r.__match?`Cocok: ${r.__matchType}`:'Produk baru'}</td></tr>)}</tbody></table></div><button type="button" className="primary-btn" onClick={applyImport} disabled={busy} style={{marginTop:14}}>Konfirmasi & Import Katalog</button></>}
     </div>}
-    {activeSection==='foto'&&<div className="admin-content-editor" style={{padding:20,border:'1px solid #e2d7cf',background:'#fffdf9',borderRadius:10}}><h3>Manajemen Foto Produk</h3><p className="admin-hint">Export seluruh foto yang tersimpan di bucket produk-foto menjadi satu ZIP. Foto di Storage tidak dihapus atau diubah.</p><button type="button" className="primary-btn" onClick={exportPhotoZip} disabled={photoZipBusy}>{photoZipBusy?'Mengemas foto...':'Export Semua Foto ke ZIP'}</button><p className="admin-hint" style={{marginTop:14}}>Total produk: {currentProducts.length} · Produk dengan Foto 1: {currentProducts.filter(r=>r.foto).length}</p></div>}
+    {activeSection==='foto'&&<div className="admin-content-editor" style={{padding:20,border:'1px solid #e2d7cf',background:'#fffdf9',borderRadius:10}}>
+      <h3>Bulk Upload Foto Produk (ZIP)</h3>
+      <p className="admin-hint">Upload Excel terlebih dahulu pada tab Import / Export Excel. Lalu upload satu ZIP berisi foto. Nama file harus sama persis dengan foto_1_filename, foto_2_filename, atau foto_3_filename. Nama file yang sudah ada di Storage tidak akan diupload ulang; file yang sama akan dipakai untuk mapping. Nama file ganda dalam ZIP ditolak.</p>
+      <div style={{display:'flex',gap:10,flexWrap:'wrap',alignItems:'center',margin:'16px 0'}}>
+        <label className="add-btn" style={{cursor:photoZipBusy?'not-allowed':'pointer'}}><ImagePlus size={15}/> Pilih ZIP Foto<input type="file" accept=".zip,application/zip" disabled={photoZipBusy} onChange={e=>e.target.files?.[0]&&preparePhotoZip(e.target.files[0])} style={{display:'none'}}/></label>
+        <button type="button" className="primary-btn" onClick={applyPhotoZip} disabled={photoZipBusy||!zipPreview.some(x=>x.found&&!x.duplicateInZip)}>Upload & Mapping Foto</button>
+        <button type="button" className="add-btn" onClick={exportPhotoZip} disabled={photoZipBusy}>Export Semua Foto ke ZIP</button>
+      </div>
+      {zipFileName&&<p className="admin-hint">ZIP: <b>{zipFileName}</b> · {zipEntries.length} file ditemukan</p>}
+      {zipPreview.length>0&&<><div style={{display:'flex',gap:10,flexWrap:'wrap',marginBottom:12}}><div className="admin-stat"><div><b>{zipPreview.filter(x=>x.found&&!x.duplicateInZip).length}</b><small>Foto cocok</small></div></div><div className="admin-stat"><div><b>{zipPreview.filter(x=>!x.found).length}</b><small>Foto belum ditemukan</small></div></div></div><div style={{maxHeight:300,overflow:'auto',border:'1px solid #eee2da',borderRadius:8}}><table style={{width:'100%',borderCollapse:'collapse',fontSize:12}}><thead><tr>{['Kode Produk','Nama Produk','Field Foto','Nama File','Status'].map(x=><th key={x} style={{textAlign:'left',padding:9,background:'#f5ebe5',position:'sticky',top:0}}>{x}</th>)}</tr></thead><tbody>{zipPreview.map((r,i)=><tr key={`${r.code}-${r.target}-${i}`}><td style={{padding:9,borderTop:'1px solid #eee'}}>{r.code}</td><td style={{padding:9,borderTop:'1px solid #eee'}}>{r.product}</td><td style={{padding:9,borderTop:'1px solid #eee'}}>{r.target}</td><td style={{padding:9,borderTop:'1px solid #eee'}}>{r.filename}</td><td style={{padding:9,borderTop:'1px solid #eee',color:r.duplicateInZip?'#a33':r.alreadyInStorage||r.found?'#287a45':'#a33'}}>{r.duplicateInZip?'Nama ganda di ZIP — ditolak':r.alreadyInStorage?'Sudah ada di Storage — tidak upload ulang':r.found?'Cocok — siap upload':'Tidak ditemukan'}</td></tr>)}</tbody></table></div></>}
+      <p className="admin-hint" style={{marginTop:14}}>Foto yang tidak tercantum di Excel atau tidak ditemukan di ZIP akan dilewati. Foto lama tidak dihapus. Maksimal 3 foto per produk.</p>
+      <p className="admin-hint">Total produk: {currentProducts.length} · Produk dengan Foto 1: {currentProducts.filter(r=>r.foto).length}</p>
+    </div>}
     {message&&<div className="admin-hint" style={{whiteSpace:'pre-wrap',marginTop:16,padding:12,background:'#f5ebe5',borderRadius:8}}>{message}{(busy||photoZipBusy)&&<div style={{height:7,background:'#e8ddd7',borderRadius:10,marginTop:10,overflow:'hidden'}}><div style={{width:`${progress}%`,height:'100%',background:'#aa8176'}}/></div>}</div>}
   </div>
 }
@@ -1022,7 +1092,7 @@ function AdminPanel({user,onLogout,onClose}) {
       } catch (err) {
         if (!isRateLimitError(err) || attempt >= delays.length) throw err
         const delay = delays[attempt]
-        setPhotoMessage(`${label}: Appwrite sedang membatasi request. Mencoba ulang otomatis dalam ${Math.ceil(delay/1000)} detik (percobaan ${attempt+1}/${delays.length})...`)
+        setMessage(`${label}: Appwrite sedang membatasi request. Mencoba ulang otomatis dalam ${Math.ceil(delay/1000)} detik (percobaan ${attempt+1}/${delays.length})...`)
         await wait(delay)
       }
     }
@@ -1037,8 +1107,8 @@ function AdminPanel({user,onLogout,onClose}) {
     if (!confirmed) { e.target.value=''; return }
 
     setPhotoBusy(true)
-    setPhotoProgress(0)
-    setPhotoMessage('Menyiapkan foto dan mencocokkan produk...')
+    setProgress(0)
+    setMessage('Menyiapkan foto dan mencocokkan produk...')
     const categoryByPrefix = {
       artificial:'Artificial Flowers',
       fresh:'Fresh Flowers',
@@ -1054,7 +1124,7 @@ function AdminPanel({user,onLogout,onClose}) {
         const match=file.name.match(/^(artificial|fresh|vase-box)__([a-z0-9-]+)__p\d+__\d+\.jpe?g$/i)
         if (!match) {
           skipped++
-          setPhotoProgress(Math.round(((i+1)/files.length)*100))
+          setProgress(Math.round(((i+1)/files.length)*100))
           continue
         }
         const category=categoryByPrefix[match[1].toLowerCase()]
@@ -1065,15 +1135,15 @@ function AdminPanel({user,onLogout,onClose}) {
         )
         if (!targets.length) {
           skipped++
-          setPhotoProgress(Math.round(((i+1)/files.length)*100))
+          setProgress(Math.round(((i+1)/files.length)*100))
           continue
         }
 
         // Resume aman: jangan upload ulang jika seluruh varian produk sudah memiliki foto.
         if (targets.every(row => Boolean(row.foto ?? row.Foto))) {
           alreadyDone++
-          setPhotoProgress(Math.round(((i+1)/files.length)*100))
-          setPhotoMessage(`Memeriksa ${i+1}/${files.length} foto · ${linked} produk baru terhubung · ${alreadyDone} sudah selesai sebelumnya`)
+          setProgress(Math.round(((i+1)/files.length)*100))
+          setMessage(`Memeriksa ${i+1}/${files.length} foto · ${linked} produk baru terhubung · ${alreadyDone} sudah selesai sebelumnya`)
           continue
         }
 
@@ -1102,14 +1172,14 @@ function AdminPanel({user,onLogout,onClose}) {
         } catch(err) {
           failed.push(`${file.name}: ${err?.message || 'gagal upload/link'}`)
         }
-        setPhotoProgress(Math.round(((i+1)/files.length)*100))
-        setPhotoMessage(`Memproses ${i+1}/${files.length} foto · ${uploaded} file baru diupload · ${linked} produk terhubung · ${alreadyDone} sudah ada · ${failed.length} gagal`)
+        setProgress(Math.round(((i+1)/files.length)*100))
+        setMessage(`Memproses ${i+1}/${files.length} foto · ${uploaded} file baru diupload · ${linked} produk terhubung · ${alreadyDone} sudah ada · ${failed.length} gagal`)
       }
       setRows(currentRows)
-      setPhotoMessage(`Selesai! ${uploaded} file baru diupload, ${linked} baris produk terhubung, ${alreadyDone} foto yang sudah terhubung dilewati, ${skipped} file tidak cocok dilewati, ${failed.length} gagal.` +
+      setMessage(`Selesai! ${uploaded} file baru diupload, ${linked} baris produk terhubung, ${alreadyDone} foto yang sudah terhubung dilewati, ${skipped} file tidak cocok dilewati, ${failed.length} gagal.` +
         (failed.length ? `\n\nDetail kegagalan (maks. 8):\n${failed.slice(0,8).join('\n')}` : ''))
     } catch(err) {
-      setPhotoMessage(`Upload foto gagal: ${err?.message || 'Periksa Storage Bucket dan permission.'}`)
+      setMessage(`Upload foto gagal: ${err?.message || 'Periksa Storage Bucket dan permission.'}`)
     } finally {
       setPhotoBusy(false)
       e.target.value=''
