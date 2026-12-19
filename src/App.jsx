@@ -1578,8 +1578,35 @@ function AdminPanel({user,onLogout,onClose}) {
   }
 
   return (
-    <div className="overlay" style={{position:'fixed',inset:0,zIndex:3000,width:'100vw',height:'100dvh',minHeight:'100vh',overflow:'hidden',background:'#fbf8f2',display:'flex',flexDirection:'column',padding:0,margin:0}}>
-      <header style={{height:92,flex:'0 0 92px',background:'#fbf8f2',borderBottom:'1px solid #e6ddd4',display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 28px',boxSizing:'border-box'}}>
+    <div className="overlay admin-redesign" style={{position:'fixed',inset:0,zIndex:3000,width:'100vw',height:'100dvh',minHeight:'100vh',overflow:'hidden',background:'#fbf8f2',display:'flex',flexDirection:'column',padding:0,margin:0}}>
+      <style>{`
+        .admin-redesign { --nf-cream:#fbf4e9; --nf-paper:#fffaf1; --nf-maroon:#86143b; --nf-green:#315b32; --nf-ink:#392a25; --nf-line:#d9c8b8; }
+        .admin-redesign .admin-topbar { background:var(--nf-cream)!important; border-bottom:1px solid var(--nf-line)!important; }
+        .admin-redesign .admin-sidebar { background:#f4eadb!important; border-right:1px solid var(--nf-line)!important; }
+        .admin-redesign .admin-sidebar > div:first-child { background:#efe0c9!important; border:1px solid #e3cfb6; }
+        .admin-redesign .admin-sidebar button[style*="background: #59483f"] { background:var(--nf-maroon)!important; }
+        .admin-redesign .admin-sidebar button { transition:background .18s ease, transform .18s ease; }
+        .admin-redesign .admin-sidebar button:hover { background:#ead8c5!important; }
+        .admin-redesign .admin-sidebar button[style*="background: #59483f"]:hover { background:#6e1030!important; }
+        .admin-redesign .admin-main { background:var(--nf-cream)!important; }
+        .admin-redesign .admin-main h2 { color:var(--nf-maroon)!important; font-family:Georgia,serif!important; }
+        .admin-redesign .admin-main .primary-btn, .admin-redesign .admin-main .add-btn { border-radius:999px!important; }
+        .admin-redesign .admin-main .primary-btn { background:var(--nf-maroon)!important; color:#fffaf1!important; }
+        .admin-redesign .admin-main input, .admin-redesign .admin-main select, .admin-redesign .admin-main textarea { border-radius:10px!important; }
+        @media(max-width:760px) {
+          .admin-redesign .admin-topbar { height:70px!important; flex-basis:70px!important; padding:0 14px!important; }
+          .admin-redesign .admin-topbar img { width:42px!important;height:42px!important; }
+          .admin-redesign .admin-topbar div div { font-size:21px!important; }
+          .admin-redesign .admin-topbar span { display:none; }
+          .admin-redesign .admin-layout { display:flex!important; flex-direction:column!important; overflow:hidden!important; }
+          .admin-redesign .admin-sidebar { flex:0 0 auto!important; display:flex!important; flex-direction:row!important; gap:6px!important; padding:8px!important; overflow-x:auto!important; overflow-y:hidden!important; border-right:0!important; border-bottom:1px solid var(--nf-line)!important; }
+          .admin-redesign .admin-sidebar > div:first-child, .admin-redesign .admin-sidebar > div:last-child { display:none!important; }
+          .admin-redesign .admin-sidebar button { flex:0 0 auto!important; width:auto!important; white-space:nowrap!important; padding:10px 13px!important; border-radius:999px!important; font-size:12px!important; }
+          .admin-redesign .admin-sidebar button span { display:none!important; }
+          .admin-redesign .admin-main { flex:1; overflow:auto!important; padding:18px 13px!important; }
+        }
+      `}</style>
+      <header className="admin-topbar" style={{height:92,flex:'0 0 92px',background:'#fbf8f2',borderBottom:'1px solid #e6ddd4',display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 28px',boxSizing:'border-box'}}>
         <div style={{display:'flex',alignItems:'center',gap:13}}>
           <img src={NIET_LOGO} alt="Niet Florist" style={{width:54,height:54,objectFit:'contain',borderRadius:'50%'}}/>
           <div style={{fontFamily:'Georgia,serif',fontSize:27,color:'#392a25',lineHeight:1}}>niet florist<small style={{display:'block',fontFamily:'inherit',fontSize:9,letterSpacing:2.2,marginTop:7}}>FLOWERS WITH A STORY</small></div>
@@ -1589,8 +1616,8 @@ function AdminPanel({user,onLogout,onClose}) {
           <button type="button" onClick={onLogout} className="admin-logout" style={{padding:'10px 16px'}}>Logout <LogOut size={15}/></button>
         </div>
       </header>
-      <div style={{display:'grid',gridTemplateColumns:'270px minmax(0,1fr)',flex:1,minHeight:0}}>
-        <aside style={{background:'#f8eee7',borderRight:'1px solid #e6ddd4',padding:'22px 14px',display:'flex',flexDirection:'column',gap:9,overflowY:'auto'}}>
+      <div className="admin-layout" style={{display:'grid',gridTemplateColumns:'270px minmax(0,1fr)',flex:1,minHeight:0}}>
+        <aside className="admin-sidebar" style={{background:'#f8eee7',borderRight:'1px solid #e6ddd4',padding:'22px 14px',display:'flex',flexDirection:'column',gap:9,overflowY:'auto'}}>
           <div style={{padding:'18px 15px',background:'#f4e5dc',borderRadius:12,marginBottom:12}}>
             <b style={{fontSize:16}}>Halo, Admin 👋</b>
             <p style={{fontSize:12,lineHeight:1.5,color:'#705d54',margin:'7px 0 0'}}>Kelola toko Niet Florist dengan mudah.</p>
@@ -1601,7 +1628,7 @@ function AdminPanel({user,onLogout,onClose}) {
             <button type="button" onClick={onLogout} className="add-btn" style={{justifyContent:'center'}}>↪ Logout</button>
           </div>
         </aside>
-        <main style={{minWidth:0,overflowY:'auto',padding:'26px clamp(18px,2.4vw,42px)',background:'#fbf8f2'}}>
+        <main className="admin-main" style={{minWidth:0,overflowY:'auto',padding:'26px clamp(18px,2.4vw,42px)',background:'#fbf8f2'}}>
           {adminTab==='kategori' ? <CategoryCatalogManager rows={rows} onReload={load}/> : adminTab==='pesanan' ? <div style={{width:'100%',maxWidth:1600,margin:'0 auto'}}>
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:16,flexWrap:'wrap',marginBottom:22}}>
               <div><p className="eyebrow">NIET FLORIST · TRANSAKSI</p><h2 style={{fontFamily:'Georgia,serif',fontSize:34,margin:'4px 0',color:'#392a25'}}>🛒 Kelola Pesanan</h2><p style={{margin:0,color:'#75665e'}}>Lihat detail pesanan pelanggan dan hubungi mereka bila diperlukan.</p></div>
@@ -2111,7 +2138,25 @@ function PaymentOrderPage() {
   ]
   const inputStyle={width:'100%',padding:'12px',border:'1px solid #ded4cd',borderRadius:10,background:'#fff',font:'inherit'}
   const labelStyle={display:'block',fontWeight:600,marginBottom:6}
-  return <main style={{maxWidth:850,margin:'30px auto',padding:'20px',color:'#49352f'}}>
+  return <main className="payment-page" style={{maxWidth:850,margin:'30px auto',padding:'20px',color:'#49352f'}}>
+    <style>{`
+      .payment-page { --nf-cream:#fbf4e9; --nf-paper:#fffaf1; --nf-maroon:#86143b; --nf-green:#315b32; --nf-ink:#392a25; --nf-line:#d8c5b4; }
+      body:has(.payment-page) { background:var(--nf-cream)!important; }
+      .payment-page { background:var(--nf-cream); font-family:Georgia,serif; }
+      .payment-page header { padding:24px 18px 28px; border-bottom:1px solid var(--nf-line); margin-bottom:24px!important; }
+      .payment-page header img { background:#86143b; border-radius:0!important; padding:8px; object-fit:contain; }
+      .payment-page header h1 { color:var(--nf-maroon); font-family:Georgia,serif; font-size:clamp(25px,4vw,38px); letter-spacing:.02em; }
+      .payment-page header p { color:#705b4d; }
+      .payment-page form > section { background:var(--nf-paper); border:1px solid var(--nf-line); border-radius:18px; padding:20px; box-shadow:0 5px 18px rgba(70,43,30,.045); }
+      .payment-page form > section h2 { color:var(--nf-maroon); font-family:Georgia,serif; font-size:20px; border-bottom:1px solid #ead8c8; padding-bottom:10px; margin:0 0 5px; }
+      .payment-page input:not([type=checkbox]):not([type=file]), .payment-page select, .payment-page textarea { background:#fffdf8!important; border:1px solid #d9c8b8!important; border-radius:10px!important; color:var(--nf-ink); box-sizing:border-box; }
+      .payment-page input:focus, .payment-page select:focus, .payment-page textarea:focus { outline:2px solid rgba(134,20,59,.18); border-color:var(--nf-maroon)!important; }
+      .payment-page button { border-radius:999px; border:1px solid var(--nf-maroon); color:var(--nf-maroon); background:#fffaf1; padding:9px 14px; cursor:pointer; }
+      .payment-page button[type=submit] { background:var(--nf-maroon)!important; color:#fffaf1!important; padding:14px 24px!important; font-weight:700; }
+      .payment-page b { color:var(--nf-ink); }
+      .payment-page small { color:#806d5e; }
+      @media(max-width:600px) { .payment-page { margin:0 auto!important; padding:12px!important; } .payment-page form { gap:14px!important; } .payment-page form > section { padding:15px!important; border-radius:14px!important; } .payment-page header { padding:16px 8px 20px!important; } }
+    `}</style>
     <header style={{textAlign:'center',marginBottom:28}}><img src={NIET_LOGO} alt="Niet Florist" style={{width:76,height:76,objectFit:'contain'}}/><h1>PAYMENT & ORDER DETAILS 🌷</h1><p>Lengkapi detail pesanan dan pembayaran Niet Florist.</p></header>
     <form onSubmit={submit} style={{display:'grid',gap:22}}>
       <section style={{display:'grid',gap:12}}><h2>1. DATA PEMESAN</h2>
