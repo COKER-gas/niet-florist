@@ -2270,10 +2270,13 @@ function App() {
             menuCatalog:splitCatalogValues(r.menu_katalog ?? r.menuKatalog),
             subMenuCatalog:splitCatalogValues(r.sub_menu ?? r.sub_menu_katalog ?? r.subMenu),
             price:r.harga ?? r.Harga ?? r.price,
-            // Foto produk publik sementara disembunyikan sampai mapping filename Excel + ZIP selesai.
-            // ID foto lama di Appwrite tetap utuh; hanya tidak dirender di website pelanggan.
-            foto:'',
-            fotos:[],
+            // Render foto yang sudah dimapping ke field foto/foto_2/foto_3 di Appwrite.
+            // ID file Storage dikonversi menjadi URL view; data Storage tidak diubah.
+            foto:getProductPhotoUrl(r.foto ?? r.Foto ?? ''),
+            fotos:[r.foto ?? r.Foto ?? '',r.foto_2 ?? '',r.foto_3 ?? '']
+              .filter(Boolean)
+              .map(fileId=>getProductPhotoUrl(fileId))
+              .filter(Boolean),
             tag:'Niet Florist',
             color:'pink'
           }))
