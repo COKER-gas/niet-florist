@@ -35,7 +35,7 @@ const DEFAULT_CONTENT = {
   navStory: 'Cerita Kami',
   navContact: 'Kontak',
   homeEyebrow: 'THE ART OF GIVING FLOWERS',
-  homeTitle: 'Flowers that\\nsay it all.',
+  homeTitle: 'Flowers that\nsay it all.',
   homeText: 'Setiap rangkaian punya cerita. Temukan bunga yang tepat untuk menyampaikan rasa yang sulit diucapkan.',
   homeButton: 'Jelajahi koleksi',
   homeBanners: '[]',
@@ -2707,6 +2707,64 @@ function App() {
       .site .shop-main .product-image .product-photo-carousel { background:#fff !important; }
       .site .niet-editorial-hero .hero-visual:before { display:none !important; }
       .site .story-art:after { display:none !important; }
+      /* SAFE SCALLOPED FRAME: keep the media itself unmasked so Chrome never hides the photo/video. */
+      .site .niet-editorial-hero .hero-left-media,
+      .site .niet-editorial-hero .hero-video-media,
+      .site .shop-main .product-image,
+      .site .story-art {
+        position:relative !important;
+        overflow:hidden !important;
+        isolation:isolate !important;
+        -webkit-mask:none !important;
+        mask:none !important;
+        mask-composite:unset !important;
+        -webkit-mask-composite:unset !important;
+      }
+      .site .niet-editorial-hero .hero-left-media,
+      .site .niet-editorial-hero .hero-video-media { background:#68002C !important; padding:14px !important; }
+      .site .shop-main .product-image { background:#B9DCEB !important; padding:12px !important; }
+      .site .story-art { background:#68002C !important; }
+      .site .niet-editorial-hero .hero-left-media::after,
+      .site .niet-editorial-hero .hero-video-media::after,
+      .site .shop-main .product-image::after,
+      .site .story-art::after {
+        content:'' !important;
+        position:absolute !important;
+        inset:0 !important;
+        z-index:8 !important;
+        pointer-events:none !important;
+        background:
+          radial-gradient(circle at 9px 0, #FFF8E8 0 5.5px, transparent 6px) 0 0 / 18px 9px repeat-x,
+          radial-gradient(circle at 9px 100%, #FFF8E8 0 5.5px, transparent 6px) 0 100% / 18px 9px repeat-x,
+          radial-gradient(circle at 0 9px, #FFF8E8 0 5.5px, transparent 6px) 0 0 / 9px 18px repeat-y,
+          radial-gradient(circle at 100% 9px, #FFF8E8 0 5.5px, transparent 6px) 100% 0 / 9px 18px repeat-y !important;
+      }
+      .site .shop-main .product-image::after { background-color:transparent !important; }
+      .site .niet-editorial-hero .hero-left-media img,
+      .site .niet-editorial-hero .hero-video-media video {
+        position:absolute !important;
+        inset:14px !important;
+        width:calc(100% - 28px) !important;
+        height:calc(100% - 28px) !important;
+        min-height:0 !important;
+        object-fit:cover !important;
+        display:block !important;
+        z-index:2 !important;
+      }
+      .site .niet-editorial-hero .hero-left-media .niet-banner-slideshow {
+        position:absolute !important;
+        inset:14px !important;
+        z-index:2 !important;
+        width:auto !important;
+        height:auto !important;
+      }
+      .site .shop-main .product-image img,
+      .site .shop-main .product-image .product-photo-carousel {
+        position:relative !important;
+        z-index:2 !important;
+        background:#fff !important;
+      }
+      .site .shop-main .product-image .heart { z-index:9 !important; }
       .site, .site button, .site input, .site textarea, .site select { font-family:'Jost',Arial,sans-serif !important; }
       .site .header .brand span, .site .niet-editorial-hero h1, .site .shop .section-head h2, .site .shop-main .product-meta h3, .site .story-copy h2, .site footer .footer-care { font-family:'Pacifico',cursive !important; font-weight:400 !important; }
       .site footer .footer-brand-mini, .site footer .footer-journey { font-family:'Jost',Arial,sans-serif !important; }
@@ -3008,7 +3066,7 @@ function App() {
           </div>
           <div className="hero-copy">
             <p className="eyebrow">{siteContent.homeEyebrow}</p>
-            <h1>{siteContent.homeTitle.split('\n').map((line,index)=><React.Fragment key={index}>{index>0&&<br/>}{index===siteContent.homeTitle.split('\n').length-1?<i>{line}</i>:line}</React.Fragment>)}</h1>
+            <h1>{String(siteContent.homeTitle||'').replace(/\\n/g,'\n').split('\n').map((line,index,lines)=><React.Fragment key={index}>{index>0&&<br/>}{index===lines.length-1?<i>{line}</i>:line}</React.Fragment>)}</h1>
             <p className="hero-text">{siteContent.homeText}</p>
             <a className="primary-btn" href="#shop">{siteContent.homeButton} <ArrowUpRight size={17}/></a>
           </div>
