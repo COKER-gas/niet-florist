@@ -792,12 +792,14 @@ function CategoryCatalogManager({ rows, onReload }) {
               <span aria-hidden="true" style={{fontSize:20,color:'#a86b70'}}>✿</span>
               <div><b style={{fontSize:18,color:'#493a34'}}>{group.name}</b><div className="admin-hint" style={{marginTop:3}}>{group.products.size} produk · {group.submenus.size} submenu</div></div>
             </div>
-            <span style={{color:'#8b7770',fontSize:13}}>Klik untuk membuka submenu⌄</span>
+            <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>
+              <span style={{color:'#8b7770',fontSize:13}}>Klik untuk membuka submenu⌄</span>
+              <button type="button" className="add-btn" onClick={e=>{e.preventDefault();e.stopPropagation();deleteCatalog(group.name)}} disabled={busy} style={{fontSize:12,color:'#a33',borderColor:'#e6caca'}}>Hapus menu {group.name}</button>
+            </div>
           </summary>
           <div style={{padding:16,borderTop:'1px solid #eee2da'}}>
-            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap',marginBottom:12}}>
+            <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',marginBottom:12}}>
               <b style={{fontSize:14}}>Submenu katalog</b>
-              <button type="button" className="add-btn" onClick={()=>deleteCatalog(group.name)} disabled={busy} style={{fontSize:12,color:'#a33',borderColor:'#e6caca'}}>Hapus menu ini</button>
             </div>
             {group.submenus.size===0?<p className="admin-hint">Belum ada submenu untuk menu ini.</p>:<div style={{display:'grid',gap:8}}>
               {[...group.submenus.entries()].sort((a,b)=>a[0].localeCompare(b[0],'id')).map(([subName,products])=><div key={subName} style={{border:'1px solid #eee2da',borderRadius:8,overflow:'hidden'}}>
