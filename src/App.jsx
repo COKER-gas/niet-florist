@@ -125,6 +125,10 @@ function normalizeText(value) {
   return String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
 }
 
+function splitCatalogValues(value) {
+  return [...new Set(String(value ?? '').split('|').map(item=>item.trim()).filter(Boolean))]
+}
+
 function normalizeSize(value) {
   const raw = String(value ?? '').trim().toUpperCase()
   const compact = raw.replace(/[^A-Z]/g, '')
@@ -2158,9 +2162,9 @@ function ProductPhotoCarousel({product,onOpen,compact=false}) {
 
 function App() {
   const [query,setQuery] = useState('')
-  const [category,setCategory] = useState('Semua')
-  const [flowerType,setFlowerType] = useState('Semua Produk')
-  const [expandedFlowerMenu,setExpandedFlowerMenu] = useState('')
+  const [selectedCatalogMenu,setSelectedCatalogMenu] = useState('')
+  const [selectedCatalogSubmenu,setSelectedCatalogSubmenu] = useState('')
+  const [expandedCatalogMenu,setExpandedCatalogMenu] = useState('')
   const [cart,setCart] = useState([])
   const [showCart,setShowCart] = useState(false)
   const [checkoutOpen,setCheckoutOpen] = useState(false)
@@ -2234,6 +2238,8 @@ function App() {
             name:r.nama || r.Nama,
             category:normalizeFlowerType(r.kategori ?? r.Kategori ?? r.category),
             size:normalizeSize(r.ukuran ?? r.Ukuran ?? r.size ?? r.Size),
+            menuCatalog:splitCatalogValues(r.menu_katalog ?? r.menuKatalog),
+            subMenuCatalog:splitCatalogValues(r.sub_menu ?? r.sub_menu_katalog ?? r.subMenu),
             price:r.harga ?? r.Harga ?? r.price,
             foto:getProductPhotoUrl(r.foto ?? r.Foto ?? r.photo ?? ''),
             fotos:[r.foto ?? r.Foto ?? r.photo ?? '',r.foto_2 ?? '',r.foto_3 ?? ''].filter(Boolean).map(getProductPhotoUrl),
@@ -2296,6 +2302,7 @@ function App() {
         overflow-y:auto;
         padding:8px 0 18px;
       }
+      .shop-sidebar .search { width:100%; }
       .shop-sidebar .filters {
         display:flex;
         flex-direction:column;
@@ -2308,7 +2315,7 @@ function App() {
         justify-content:flex-start;
       }
       .shop-main { min-width:0; }
-      .shop-main .shop-tools { display:flex; justify-content:flex-end; margin-bottom:24px; }
+      .shop-main .shop-tools { display:none; }
       @media (min-width: 761px) and (max-width: 1250px) {
         .shop-layout {
           width:100%;
@@ -2475,14 +2482,26 @@ function App() {
     return ()=>style.remove()
   },[])
 
-  const sizeOptions = ['Mini','S','M','L','XL','G']
+  // Menu dan submenu katalog sepenuhnya dinamis dari kolom Excel/Appwrite.
+  // Tidak ada daftar Fresh/Artificial atau ukuran yang di-hardcode di storefront.
+  const dynamicCatalogMenus = useMemo(()=>{
+    const grouped=new Map()
+    products.forEach(product=>{
+      (product.menuCatalog||[]).forEach(menuName=>{
+        if(!grouped.has(menuName)) grouped.set(menuName,new Set())
+        ;(product.subMenuCatalog||[]).forEach(subName=>grouped.get(menuName).add(subName))
+      })
+    })
+    return [...grouped.entries()].map(([name,submenus])=>({name,submenus:[...submenus].sort((a,b)=>a.localeCompare(b,'id'))}))
+      .sort((a,b)=>a.name.localeCompare(b.name,'id'))
+  },[products])
   const filtered = useMemo(
     ()=>products.filter(p=>
-      (flowerType==='Semua Produk'||normalizeFlowerType(p.category)===flowerType) &&
-      (category==='Semua'||normalizeSize(p.size)===normalizeSize(category)) &&
+      (!selectedCatalogMenu || (p.menuCatalog||[]).includes(selectedCatalogMenu)) &&
+      (!selectedCatalogSubmenu || (p.subMenuCatalog||[]).includes(selectedCatalogSubmenu)) &&
       String(p.nama || p.name || '').toLowerCase().includes(query.toLowerCase())
     ),
-    [query,category,flowerType,products]
+    [query,selectedCatalogMenu,selectedCatalogSubmenu,products]
   )
 
   const add = p => setCart(old=>{
@@ -2718,34 +2737,45 @@ function App() {
           </div>
 
           <div className="shop-layout">
-            <aside className="shop-sidebar" aria-label="Filter kategori bunga dan ukuran">
+            <aside className="shop-sidebar" aria-label="Filter katalog">
               <div className="filters" style={{gap:10}}>
-                <button type="button" className={flowerType==='Semua Produk'?'filter active':'filter'} onClick={()=>{setFlowerType('Semua Produk');setCategory('Semua');setExpandedFlowerMenu('')}}>Semua Produk</button>
-                {['Fresh Flowers','Artificial Flowers'].map(type=>{
-                  const isExpanded=expandedFlowerMenu===type
-                  const isSelected=flowerType===type
-                  return <div key={type} style={{display:'grid',gap:5}}>
+                <label className="search" style={{width:'100%',boxSizing:'border-box',display:'flex',alignItems:'center',gap:10,padding:'11px 13px',border:'1px solid #ded3cc',borderRadius:4,background:'#fffdf9',marginBottom:8}}>
+                  <Search size={17} color="#8d7b73"/>
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={e=>setQuery(e.target.value)}
+                    placeholder="Cari rangkaian..."
+                    aria-label="Cari produk katalog"
+                    style={{width:'100%',minWidth:0,border:0,outline:0,background:'transparent',font:'inherit',fontSize:13,color:'#493a34'}}
+                  />
+                </label>
+                {dynamicCatalogMenus.map(menuItem=>{
+                  const isExpanded=expandedCatalogMenu===menuItem.name
+                  const isSelected=selectedCatalogMenu===menuItem.name
+                  return <div key={menuItem.name} style={{display:'grid',gap:5}}>
                     <button
                       type="button"
-                      className={isSelected&&category==='Semua'?'filter active':'filter'}
+                      className={isSelected&&!selectedCatalogSubmenu?'filter active':'filter'}
                       aria-expanded={isExpanded}
                       onClick={()=>{
-                        setFlowerType(type)
-                        setCategory('Semua')
-                        setExpandedFlowerMenu(current=>current===type?'':type)
+                        setSelectedCatalogMenu(menuItem.name)
+                        setSelectedCatalogSubmenu('')
+                        setExpandedCatalogMenu(current=>current===menuItem.name?'':menuItem.name)
                       }}
                       style={{fontWeight:750,display:'flex',alignItems:'center',justifyContent:'space-between',gap:8}}
                     >
-                      <span>{type}</span><span aria-hidden="true" style={{fontSize:13,transition:'transform .18s',transform:isExpanded?'rotate(180deg)':'rotate(0deg)'}}>⌄</span>
+                      <span>{menuItem.name}</span>
+                      <span aria-hidden="true" style={{fontSize:13,transition:'transform .18s',transform:isExpanded?'rotate(180deg)':'rotate(0deg)'}}>⌄</span>
                     </button>
-                    {isExpanded&&<div style={{display:'grid',gap:3,padding:'4px 0 5px 13px',borderLeft:'2px solid #e7d7ce',marginLeft:8}}>
-                      {sizeOptions.map(size=><button
-                        key={`${type}-${size}`}
+                    {isExpanded&&menuItem.submenus.length>0&&<div style={{display:'grid',gap:3,padding:'4px 0 5px 13px',borderLeft:'2px solid #e7d7ce',marginLeft:8}}>
+                      {menuItem.submenus.map(subName=><button
+                        key={`${menuItem.name}-${subName}`}
                         type="button"
-                        className={flowerType===type&&category===size?'filter active':'filter'}
-                        onClick={()=>{setFlowerType(type);setCategory(size)}}
+                        className={isSelected&&selectedCatalogSubmenu===subName?'filter active':'filter'}
+                        onClick={()=>{setSelectedCatalogMenu(menuItem.name);setSelectedCatalogSubmenu(subName)}}
                         style={{textAlign:'left',justifyContent:'flex-start',padding:'7px 10px',fontSize:12,borderRadius:5}}
-                      >{size}</button>)}
+                      >{subName}</button>)}
                     </div>}
                   </div>
                 })}
@@ -2753,17 +2783,6 @@ function App() {
             </aside>
 
             <div className="shop-main">
-              <div className="shop-tools">
-                <label className="search">
-                  <Search size={17}/>
-                  <input
-                    value={query}
-                    onChange={e=>setQuery(e.target.value)}
-                    placeholder="Cari rangkaian..."
-                  />
-                </label>
-              </div>
-
               <div className="product-grid">
                 {filtered.map(p=>(
               <article className="product" key={p.name}>
@@ -2785,7 +2804,7 @@ function App() {
                 <div className="product-meta">
                   <div>
                     <h3>{p.name}</h3>
-                    <p>{normalizeFlowerType(p.category)} · Size {p.size}</p>
+                    <p>{(p.menuCatalog||[]).join(', ')}{(p.subMenuCatalog||[]).length?` · ${(p.subMenuCatalog||[]).join(', ')}`:''}</p>
                   </div>
                   <strong>{money(p.price)}</strong>
                 </div>
