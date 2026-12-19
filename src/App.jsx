@@ -2711,7 +2711,8 @@ function App() {
       .custom-flower { color:#f1c64b !important; }
       /* FOOTER — slim editorial strip matching the approved reference. */
       .site footer { position:relative !important; display:flex !important; align-items:center !important; justify-content:space-between !important; gap:clamp(16px,2.4vw,42px) !important; min-height:92px !important; padding:24px clamp(24px,4.5vw,72px) 18px !important; margin-top:0 !important; box-sizing:border-box !important; background:#68002C !important; color:#FFF8E8 !important; border:0 !important; overflow:visible !important; }
-      .site footer:before { content:'' !important; position:absolute !important; left:0 !important; right:0 !important; top:-10px !important; height:11px !important; pointer-events:none !important; background:radial-gradient(circle at 10px 0, #68002C 7px, transparent 7.5px) repeat-x !important; background-size:20px 11px !important; }
+      /* Footer top edge uses the same 18px scallop rhythm as the postage-stamp frames. */
+      .site footer:before { content:'' !important; position:absolute !important; left:0 !important; right:0 !important; top:-9px !important; height:18px !important; pointer-events:none !important; z-index:2 !important; background:radial-gradient(circle at 9px 9px, #68002C 7px, transparent 7.6px) 0 0 / 18px 18px repeat-x !important; }
       .site footer:after { content:none !important; }
       .site footer a { color:#FFF8E8 !important; text-decoration:none !important; }
       .site footer .footer-care { flex:0 0 auto !important; margin:0 !important; white-space:nowrap !important; font-family:'Pacifico',cursive !important; font-style:normal !important; font-size:clamp(22px,2vw,32px) !important; line-height:1 !important; }
@@ -2722,7 +2723,7 @@ function App() {
       .site footer .footer-journey { display:inline-flex !important; align-items:center !important; justify-content:center !important; gap:14px !important; min-width:190px !important; padding:9px 22px !important; border:1px solid rgba(255,248,232,.75) !important; border-radius:999px !important; font-family:'Jost',Arial,sans-serif !important; font-size:13px !important; white-space:nowrap !important; }
       .site footer .footer-journey:hover { background:rgba(255,248,232,.1) !important; }
       .site footer .copyright { display:none !important; }
-      @media (max-width:760px) { .site footer { flex-wrap:wrap !important; justify-content:center !important; gap:15px 18px !important; padding:24px 18px 18px !important; min-height:unset !important; } .site footer .footer-care { width:100% !important; text-align:center !important; font-size:27px !important; } .site footer .footer-brand-mini { padding-left:0 !important; border-left:0 !important; font-size:8px !important; } .site footer .footer-icons { padding:0 16px !important; } .site footer .footer-journey { min-width:175px !important; } }
+      @media (max-width:760px) { .site footer { position:relative !important; flex-wrap:wrap !important; justify-content:center !important; gap:15px 18px !important; padding:30px 18px 20px !important; min-height:unset !important; margin-top:10px !important; } .site footer .footer-care { width:100% !important; text-align:center !important; font-size:27px !important; } .site footer .footer-brand-mini { padding-left:0 !important; border-left:0 !important; font-size:8px !important; } .site footer .footer-icons { padding:0 16px !important; border-left:0 !important; border-right:0 !important; } .site footer .footer-journey { min-width:175px !important; } }
       @media (max-width:1050px) { .shop-main .product-grid { grid-template-columns:repeat(3,minmax(0,1fr)) !important; } }
       /* FINAL TYPOGRAPHY + TRUE SCALLOPED POSTAGE-STAMP FRAMES */
       .site, .site button, .site input, .site textarea, .site select {
@@ -2834,11 +2835,11 @@ function App() {
         .header .brand span { font-size:21px !important; }
         .header .brand small { font-size:8px !important; }
         .header .nav.open { background:#FFF8E8 !important; border-top:1px solid #ead7bd !important; }
-        .niet-editorial-hero { width:calc(100% - 28px) !important; margin:12px auto 8px !important; grid-template-columns:1fr 1fr !important; gap:10px !important; height:auto !important; min-height:0 !important; padding:0 !important; }
-        .niet-editorial-hero .hero-copy { grid-column:1 / -1 !important; grid-row:1 !important; padding:26px 22px !important; border-radius:18px !important; }
-        .niet-editorial-hero .hero-left-media { grid-column:1 !important; grid-row:2 !important; }
-        .niet-editorial-hero .hero-video-media { grid-column:2 !important; grid-row:2 !important; }
-        .niet-editorial-hero .hero-left-media,.niet-editorial-hero .hero-video-media { min-height:190px !important; height:48vw !important; max-height:250px !important; padding:8px !important; }
+        /* MOBILE HERO: image first, video second, editorial copy last before catalog */
+        .niet-editorial-hero { width:calc(100% - 28px) !important; margin:12px auto 8px !important; display:grid !important; grid-template-columns:minmax(0,1fr) !important; grid-template-rows:auto auto auto !important; gap:14px !important; height:auto !important; min-height:0 !important; padding:0 !important; }
+        .niet-editorial-hero .hero-left-media { grid-column:1 !important; grid-row:1 !important; width:100% !important; min-height:0 !important; height:auto !important; aspect-ratio:4 / 3 !important; padding:12px !important; }
+        .niet-editorial-hero .hero-video-media { grid-column:1 !important; grid-row:2 !important; width:100% !important; min-height:0 !important; height:auto !important; aspect-ratio:4 / 3 !important; padding:12px !important; }
+        .niet-editorial-hero .hero-copy { grid-column:1 !important; grid-row:3 !important; width:100% !important; padding:24px 18px 28px !important; border-radius:0 !important; }
         .niet-editorial-hero .hero-left-media img,.niet-editorial-hero .hero-video-media video { min-height:0 !important; }
         .niet-editorial-hero h1 { font-size:clamp(36px,9vw,52px) !important; }
         .niet-editorial-hero .hero-visual { display:none !important; }
@@ -3282,9 +3283,15 @@ function App() {
         <p className="footer-care">Show you care.</p>
         <span className="footer-brand-mini">NIET FLORIST · EST. 2023</span>
         <div className="footer-icons">
-          <a href="https://www.instagram.com/nietflorist/" target="_blank" rel="noreferrer" aria-label="Instagram Niet Florist" title="Instagram Niet Florist"><Camera size={21}/></a>
-          <a href="https://www.tiktok.com/@nietfloristt?_r=1&_t=ZS-9CLzHPcZK7g" target="_blank" rel="noreferrer" aria-label="TikTok Niet Florist" title="TikTok Niet Florist"><Music2 size={21}/></a>
-          <a href={`https://wa.me/${(siteContent.whatsapp || WA).replace(/\D/g,'')}`} target="_blank" rel="noreferrer" aria-label="WhatsApp Niet Florist" title="WhatsApp Niet Florist"><MessageCircle size={21}/></a>
+          <a href="https://www.instagram.com/nietflorist/" target="_blank" rel="noreferrer" aria-label="Instagram Niet Florist" title="Instagram Niet Florist">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.6" cy="6.6" r=".9" fill="currentColor" stroke="none"/></svg>
+          </a>
+          <a href="https://www.tiktok.com/@nietfloristt?_r=1&_t=ZS-9CLzHPcZK7g" target="_blank" rel="noreferrer" aria-label="TikTok Niet Florist" title="TikTok Niet Florist">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M19.6 8.1a7.1 7.1 0 0 1-4.2-1.4v7.1a5.9 5.9 0 1 1-5.9-5.9c.4 0 .8 0 1.2.1v3.1a2.9 2.9 0 1 0 1.8 2.7V2.5h3.1c.2 2.1 1.8 3.8 4 4.1v1.5Z"/></svg>
+          </a>
+          <a href={`https://wa.me/${(siteContent.whatsapp || WA).replace(/\D/g,'')}`} target="_blank" rel="noreferrer" aria-label="WhatsApp Niet Florist" title="WhatsApp Niet Florist">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12.04 2a9.8 9.8 0 0 0-8.43 14.8L2.3 22l5.36-1.27A9.9 9.9 0 1 0 12.04 2Zm0 17.9c-1.45 0-2.87-.39-4.1-1.13l-.3-.18-3.18.75.78-3.1-.2-.32A8.1 8.1 0 1 1 12.04 19.9Zm4.45-6.06c-.24-.12-1.43-.7-1.65-.78-.22-.08-.38-.12-.54.12-.16.24-.62.78-.76.94-.14.16-.28.18-.52.06-.24-.12-1.02-.38-1.94-1.2-.72-.64-1.2-1.43-1.34-1.67-.14-.24-.02-.37.1-.49.1-.1.24-.28.36-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.54-1.3-.74-1.78-.2-.46-.4-.4-.54-.41h-.46c-.16 0-.42.06-.64.3-.22.24-.84.82-.84 2s.86 2.32.98 2.48c.12.16 1.7 2.6 4.12 3.64.58.25 1.03.4 1.38.51.58.18 1.1.15 1.51.09.46-.07 1.43-.58 1.63-1.14.2-.56.2-1.04.14-1.14-.06-.1-.22-.16-.46-.28Z"/></svg>
+          </a>
         </div>
         <a className="footer-journey" href="https://www.instagram.com/nietflorist/" target="_blank" rel="noreferrer">Follow Our Journey <ArrowUpRight size={15}/></a>
       </footer>
