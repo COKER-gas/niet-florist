@@ -5,7 +5,7 @@ import * as XLSX from 'xlsx'
 import JSZip from 'jszip'
 import {
   Flower2, Search, ShoppingBag, Menu, ArrowUpRight, ArrowLeft, ArrowRight,
-  MessageCircle, Plus, Minus, X, Heart, LogOut,
+  MessageCircle, Instagram, Music2, Plus, Minus, X, Heart, LogOut,
   RefreshCw, Package, Upload, Pencil, ImagePlus, Save
 } from 'lucide-react'
 import {
@@ -2400,6 +2400,7 @@ function App() {
     const style = document.createElement('style')
     style.setAttribute('data-niet-sticky-header','true')
     style.textContent = `
+      /* Candice and Futura are named here; load licensed font files before production embedding. */
       .site {
         overflow: visible !important;
       }
@@ -2581,11 +2582,11 @@ function App() {
         .shop-main .search { width:100%; }
       }
       /* NIET FLORIST — editorial stamp redesign. Storefront only; CMS and flows remain untouched. */
-      .site { background:#FFF8E8 !important; color:#351c1c !important; font-family:Georgia,'Times New Roman',serif !important; }
+      .site { background:#FFF8E8 !important; color:#351c1c !important; font-family:'Cormorant Garamond',Georgia,serif !important; }
       .site-topbar { background:#FFF8E8 !important; }
       .site-topbar .announcement { background:#68002C !important; color:#FFF8E8 !important; letter-spacing:.18em !important; font-size:10px !important; }
       .site-topbar .header { background:#FFF8E8 !important; border-bottom:1px solid rgba(104,0,31,.22) !important; box-shadow:none !important; }
-      .header .brand span { color:#68002C !important; font-family:Georgia,serif !important; font-style:italic; }
+      .header .brand span { color:#68002C !important; font-family:'Lobster',cursive !important; font-style:normal !important; font-weight:400 !important; letter-spacing:.01em !important; }
       .header .brand small { color:#315b32 !important; font-style:normal; letter-spacing:.12em; }
       .header .nav a { color:#351c1c !important; }
       .header .nav a:hover,.header .nav a:focus { color:#8c123c !important; }
@@ -2597,14 +2598,13 @@ function App() {
       .niet-editorial-hero .hero-left-media img,.niet-editorial-hero .hero-video-media video { width:100%;height:100%;min-height:0 !important;object-fit:cover;display:block; }
       .niet-editorial-hero .hero-video-media video { background:#68002C; }
       .niet-editorial-hero .hero-left-media .niet-banner-slideshow { inset:12px !important; }
-      .niet-editorial-hero .hero-left-media:after,.niet-editorial-hero .hero-video-media:after { content:'';position:absolute;inset:0;pointer-events:none;z-index:4;background:radial-gradient(circle,#FFF8E8 0 6px,transparent 6.5px) top left/18px 18px repeat-x,radial-gradient(circle,#FFF8E8 0 6px,transparent 6.5px) bottom left/18px 18px repeat-x,radial-gradient(circle,#FFF8E8 0 6px,transparent 6.5px) top left/18px 18px repeat-y,radial-gradient(circle,#FFF8E8 0 6px,transparent 6.5px) top right/18px 18px repeat-y; }
-      .niet-editorial-hero .hero-left-media:after,.niet-editorial-hero .hero-video-media:after { opacity:.9; }
+      
       .niet-editorial-hero .hero-copy { grid-column:2; grid-row:1; }
       .niet-editorial-hero .hero-left-media { grid-column:1; grid-row:1; }
       .niet-editorial-hero .hero-video-media { grid-column:3; grid-row:1; }
       .niet-editorial-hero .hero-copy { background:transparent !important; border-radius:0 !important; padding:clamp(16px,2vw,28px) !important; width:auto !important; max-width:none !important; margin:0 !important; display:flex; flex-direction:column; justify-content:center; }
       .niet-editorial-hero .eyebrow { color:#68002C !important; letter-spacing:.16em !important; }
-      .niet-editorial-hero h1 { color:#68002C !important; font-family:Georgia,serif !important; font-weight:700 !important; font-style:italic !important; line-height:1.02 !important; font-size:clamp(40px,4.15vw,68px) !important; }
+      .niet-editorial-hero h1 { color:#68002C !important; font-family:'Lobster',cursive !important; font-weight:400 !important; font-style:normal !important; line-height:1.04 !important; letter-spacing:-.015em !important; font-size:clamp(42px,4.25vw,70px) !important; }
       .niet-editorial-hero h1 i { color:#68002C !important; }
       .niet-editorial-hero .hero-text { color:#351c1c !important; }
       .niet-editorial-hero .primary-btn { background:#68002C !important; color:#FFF8E8 !important; border-radius:999px !important; }
@@ -2627,13 +2627,13 @@ function App() {
       .shop-main .product-grid { grid-template-columns:repeat(4,minmax(0,1fr)) !important; gap:16px !important; }
       .shop-main .product { background:#fff0d5 !important; border:1px solid #ead7bd !important; border-radius:18px !important; padding:12px !important; overflow:hidden; }
       .shop-main .product-image { aspect-ratio:3/4 !important; height:auto !important; width:100% !important; padding:10px !important; box-sizing:border-box !important; background:#68002C !important; border-radius:4px !important; position:relative !important; overflow:hidden !important; }
-      .shop-main .product-image:before { content:''; position:absolute; inset:0; pointer-events:none; z-index:3; background:radial-gradient(circle,#FFF8E8 0 5px,transparent 5.7px) top left/18px 18px repeat-x,radial-gradient(circle,#FFF8E8 0 5px,transparent 5.7px) bottom left/18px 18px repeat-x,radial-gradient(circle,#FFF8E8 0 5px,transparent 5.7px) top left/18px 18px repeat-y,radial-gradient(circle,#FFF8E8 0 5px,transparent 5.7px) top right/18px 18px repeat-y; }
+      
       .shop-main .product-image .product-photo-carousel,.shop-main .product-image img { width:100% !important; height:100% !important; object-fit:cover !important; }
       .shop-main .product-image img { display:block; }
       .shop-main .product-image .heart { z-index:5 !important; background:#FFF8E8 !important; color:#68002C !important; }
       .shop-main .product-tag { background:#FFF8E8 !important; color:#68002C !important; }
       .shop-main .product-meta { padding:12px 2px 8px !important; color:#351c1c !important; }
-      .shop-main .product-meta h3 { color:#68002C !important; font-family:Georgia,serif !important; font-style:italic !important; }
+      .shop-main .product-meta h3 { color:#68002C !important; font-family:'Lobster',cursive !important; font-style:normal !important; font-weight:400 !important; }
       .shop-main .product-meta p { color:#765e52 !important; }
       .shop-main .product-meta strong { color:#351c1c !important; }
       .shop-main .add-btn { background:#68002C !important; color:#FFF8E8 !important; border-radius:999px !important; }
@@ -2641,7 +2641,7 @@ function App() {
       .story { background:#fff0d5 !important; border:1px solid #ead7bd !important; border-radius:24px !important; overflow:hidden !important; }
       .story-art { background:#68002C !important; padding:10px !important; }
       .story-art:after { content:''; position:absolute; inset:5px; border:2px dashed #FFF8E8; pointer-events:none; z-index:4; }
-      .story-copy h2 { color:#68002C !important; font-family:Georgia,serif !important; font-style:italic !important; }
+      .story-copy h2 { color:#68002C !important; font-family:'Lobster',cursive !important; font-style:normal !important; font-weight:400 !important; }
       .story-copy .eyebrow { color:#315b32 !important; }
       .story-copy p { color:#351c1c !important; }
       .story-copy .text-link { color:#68002C !important; }
@@ -2649,9 +2649,63 @@ function App() {
       .custom h2,.custom .eyebrow,.custom p { color:#FFF8E8 !important; }
       .custom .light-btn { background:#fff0d5 !important; color:#68002C !important; border-radius:999px !important; }
       .custom-flower { color:#f1c64b !important; }
-      .site footer { background:#68002C !important; color:#FFF8E8 !important; border-top:10px solid #fff0d5 !important; }
-      .site footer .brand span,.site footer p,.site footer a { color:#FFF8E8 !important; }
+      /* FOOTER — slim editorial strip matching the approved reference. */
+      .site footer { position:relative !important; display:flex !important; align-items:center !important; justify-content:space-between !important; gap:clamp(16px,2.4vw,42px) !important; min-height:92px !important; padding:24px clamp(24px,4.5vw,72px) 18px !important; margin-top:0 !important; box-sizing:border-box !important; background:#68002C !important; color:#FFF8E8 !important; border:0 !important; overflow:visible !important; }
+      .site footer:before { content:'' !important; position:absolute !important; left:0 !important; right:0 !important; top:-10px !important; height:11px !important; pointer-events:none !important; background:radial-gradient(circle at 10px 0, #68002C 7px, transparent 7.5px) repeat-x !important; background-size:20px 11px !important; }
+      .site footer:after { content:none !important; }
+      .site footer a { color:#FFF8E8 !important; text-decoration:none !important; }
+      .site footer .footer-care { flex:0 0 auto !important; margin:0 !important; white-space:nowrap !important; font-family:'Candice','URW Chancery L',cursive !important; font-style:normal !important; font-size:clamp(22px,2vw,32px) !important; line-height:1 !important; }
+      .site footer .footer-brand-mini { flex:0 0 auto !important; padding-left:24px !important; border-left:1px solid rgba(255,248,232,.6) !important; font-family:'Futura','Century Gothic',Arial,sans-serif !important; font-size:9px !important; letter-spacing:.19em !important; white-space:nowrap !important; }
+      .site footer .footer-icons { display:flex !important; align-items:center !important; gap:17px !important; padding:0 24px !important; border-left:1px solid rgba(255,248,232,.6) !important; border-right:1px solid rgba(255,248,232,.6) !important; }
+      .site footer .footer-icons a { display:inline-flex !important; align-items:center !important; justify-content:center !important; opacity:.96 !important; }
+      .site footer .footer-icons a:hover { opacity:.7 !important; transform:translateY(-1px) !important; }
+      .site footer .footer-journey { display:inline-flex !important; align-items:center !important; justify-content:center !important; gap:14px !important; min-width:190px !important; padding:9px 22px !important; border:1px solid rgba(255,248,232,.75) !important; border-radius:999px !important; font-family:Georgia,serif !important; font-size:13px !important; white-space:nowrap !important; }
+      .site footer .footer-journey:hover { background:rgba(255,248,232,.1) !important; }
+      .site footer .copyright { display:none !important; }
+      @media (max-width:760px) { .site footer { flex-wrap:wrap !important; justify-content:center !important; gap:15px 18px !important; padding:24px 18px 18px !important; min-height:unset !important; } .site footer .footer-care { width:100% !important; text-align:center !important; font-size:27px !important; } .site footer .footer-brand-mini { padding-left:0 !important; border-left:0 !important; font-size:8px !important; } .site footer .footer-icons { padding:0 16px !important; } .site footer .footer-journey { min-width:175px !important; } }
       @media (max-width:1050px) { .shop-main .product-grid { grid-template-columns:repeat(3,minmax(0,1fr)) !important; } }
+      /* FINAL TYPOGRAPHY + TRUE SCALLOPED POSTAGE-STAMP FRAMES */
+      .site, .site button, .site input, .site textarea, .site select {
+        font-family:'Futura','Century Gothic',Arial,sans-serif !important;
+      }
+      .site .header .brand span,
+      .site .niet-editorial-hero h1,
+      .site .shop .section-head h2,
+      .site .shop-main .product-meta h3,
+      .site .story-copy h2 {
+        font-family:'Candice','URW Chancery L','Brush Script MT',cursive !important;
+      }
+      .site .niet-editorial-hero .hero-left-media,
+      .site .niet-editorial-hero .hero-video-media,
+      .site .shop-main .product-image,
+      .site .story-art {
+        border:0 !important;
+        border-radius:0 !important;
+        background:#68002C !important;
+        -webkit-mask:
+          radial-gradient(circle at 9px 0, transparent 0 7px, #000 7.6px) top/18px 9px repeat-x,
+          radial-gradient(circle at 9px 100%, transparent 0 7px, #000 7.6px) bottom/18px 9px repeat-x,
+          radial-gradient(circle at 0 9px, transparent 0 7px, #000 7.6px) left/9px 18px repeat-y,
+          radial-gradient(circle at 100% 9px, transparent 0 7px, #000 7.6px) right/9px 18px repeat-y,
+          linear-gradient(#000 0 0) center/100% calc(100% - 16px) no-repeat;
+        mask:
+          radial-gradient(circle at 9px 0, transparent 0 7px, #000 7.6px) top/18px 9px repeat-x,
+          radial-gradient(circle at 9px 100%, transparent 0 7px, #000 7.6px) bottom/18px 9px repeat-x,
+          radial-gradient(circle at 0 9px, transparent 0 7px, #000 7.6px) left/9px 18px repeat-y,
+          radial-gradient(circle at 100% 9px, transparent 0 7px, #000 7.6px) right/9px 18px repeat-y,
+          linear-gradient(#000 0 0) center/100% calc(100% - 16px) no-repeat;
+        mask-composite:intersect;
+        -webkit-mask-composite:source-in;
+      }
+      .site .niet-editorial-hero .hero-left-media,
+      .site .niet-editorial-hero .hero-video-media { padding:14px !important; }
+      .site .shop-main .product-image { padding:12px !important; }
+      .site .niet-editorial-hero .hero-left-media img,
+      .site .niet-editorial-hero .hero-video-media video,
+      .site .shop-main .product-image img,
+      .site .shop-main .product-image .product-photo-carousel { background:#fff !important; }
+      .site .niet-editorial-hero .hero-visual:before { display:none !important; }
+      .site .story-art:after { display:none !important; }
       @media (max-width:760px) {
         .site-topbar .announcement { font-size:8px !important; padding:7px 8px !important; }
         .header { padding:10px 14px !important; }
@@ -2940,7 +2994,13 @@ function App() {
       <main>
         <section className="hero niet-editorial-hero" id="home">
           <div className="hero-left-media niet-stamp-media">
-            {homeLeftImageItems.length>0 ? <BannerSlideshow items={homeLeftImageItems} className="hero-left-slideshow"/> : <BouquetArt tone="rose"/>}
+            {homeLeftImageItems.length>0
+              ? <BannerSlideshow items={homeLeftImageItems} className="hero-left-slideshow"/>
+              : homeBannerItems.length>0
+                ? <BannerSlideshow items={homeBannerItems} className="hero-left-slideshow"/>
+                : products.find(product=>product.fotos?.length)?.fotos?.[0]
+                  ? <img src={products.find(product=>product.fotos?.length).fotos[0]} alt="Rangkaian bunga Niet Florist" style={{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover'}}/>
+                  : <BouquetArt tone="rose"/>}
           </div>
           <div className="hero-copy">
             <p className="eyebrow">{siteContent.homeEyebrow}</p>
@@ -2949,7 +3009,13 @@ function App() {
             <a className="primary-btn" href="#shop">{siteContent.homeButton} <ArrowUpRight size={17}/></a>
           </div>
           <div className="hero-video-media niet-stamp-media">
-            {homeVideoItem?.id ? <video id="niet-home-hero-video" controls muted loop autoPlay playsInline preload="auto" src={storage.getFileView({bucketId:BUCKET_ID,fileId:homeVideoItem.id}).toString()} /> : <div style={{height:'100%',minHeight:304,display:'grid',placeItems:'center',color:'#FFF8E8',textAlign:'center',padding:18}}>Upload video melalui CMS Beranda</div>}
+            {homeVideoItem?.id
+              ? <video id="niet-home-hero-video" controls muted loop autoPlay playsInline preload="auto" src={storage.getFileView({bucketId:BUCKET_ID,fileId:homeVideoItem.id}).toString()} />
+              : homeBannerItems.length>0
+                ? <BannerSlideshow items={homeBannerItems} className="hero-video-fallback"/>
+                : products.find(product=>product.fotos?.length)?.fotos?.[1] || products.find(product=>product.fotos?.length)?.fotos?.[0]
+                  ? <img src={products.find(product=>product.fotos?.length)?.fotos?.[1] || products.find(product=>product.fotos?.length)?.fotos?.[0]} alt="Detail rangkaian bunga Niet Florist" style={{position:'absolute',inset:12,width:'calc(100% - 24px)',height:'calc(100% - 24px)',objectFit:'cover'}}/>
+                  : <BouquetArt tone="blue"/>}
           </div>
         </section>
         <section className="intro-strip niet-marquee">
@@ -3092,15 +3158,14 @@ function App() {
       </main>
 
       <footer>
-        <a className="brand footer-brand" href="#">
-          <img src={NIET_LOGO} alt="Logo Niet Florist" style={{width:46,height:46,objectFit:"contain",borderRadius:0,flexShrink:0}}/>
-          <span>niet florist<small>FLOWERS WITH A STORY</small></span>
-        </a>
-        <p>Small things, beautiful meanings.</p>
-        <a href={`https://wa.me/${(siteContent.whatsapp || WA).replace(/\\D/g,'')}`} target="_blank" rel="noreferrer">
-          <MessageCircle size={16}/> +62 878-2120-1690
-        </a>
-        <span className="copyright">© 2026 Niet Florist</span>
+        <p className="footer-care">Show you care.</p>
+        <span className="footer-brand-mini">NIET FLORIST · EST. 2023</span>
+        <div className="footer-icons">
+          <a href="https://www.instagram.com/nietflorist/" target="_blank" rel="noreferrer" aria-label="Instagram Niet Florist" title="Instagram Niet Florist"><Instagram size={21}/></a>
+          <a href="https://www.tiktok.com/@nietfloristt?_r=1&_t=ZS-9CLzHPcZK7g" target="_blank" rel="noreferrer" aria-label="TikTok Niet Florist" title="TikTok Niet Florist"><Music2 size={21}/></a>
+          <a href={`https://wa.me/${(siteContent.whatsapp || WA).replace(/\D/g,'')}`} target="_blank" rel="noreferrer" aria-label="WhatsApp Niet Florist" title="WhatsApp Niet Florist"><MessageCircle size={21}/></a>
+        </div>
+        <a className="footer-journey" href="https://www.instagram.com/nietflorist/" target="_blank" rel="noreferrer">Follow Our Journey <ArrowUpRight size={15}/></a>
       </footer>
 
       {previewProduct&&(
