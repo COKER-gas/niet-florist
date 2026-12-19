@@ -542,7 +542,7 @@ function CategoryCatalogManager({ rows, onReload }) {
 
   async function applyImport() {
     if(!previewRows.length) return
-    if(!window.confirm(`Import ${previewRows.length} produk unik ke katalog? Data produk dengan kode sama digabung, tidak dibuat duplikat. Data katalog yang sudah ada dan tidak tercantum di file tidak akan dihapus.`)) return
+    if(!window.confirm(`Import ${previewRows.length} produk unik ke katalog? Import dapat dilakukan per menu. Menu/submenu lama pada produk yang sama akan dipertahankan dan digabung dengan relasi dari file ini. Produk yang tidak ada di file tidak dihapus.`)) return
     setBusy(true); setProgress(0); setMessage('Mengimpor katalog ke Appwrite...')
     const errors=[]; let created=0,updated=0,photoMapped=0
     const describeAppwriteError = (e) => {
@@ -584,8 +584,17 @@ function CategoryCatalogManager({ rows, onReload }) {
           stok:Math.max(0,Math.round(parseNumber(r.stok))),
           deskripsi:clean(r.deskripsi_produk),
           aktif:r.aktif==='' ? (old?Boolean(old.aktif):true) : parseBool(r.aktif),
-          menu_katalog:r.__menus.join(' | '),
-          sub_menu:r.__submenus.join(' | '),
+          // Import boleh dilakukan per menu. Untuk produk yang sudah ada,
+          // gabungkan relasi menu/submenu baru dengan relasi lama agar menu
+          // lain tidak tertimpa ketika file Excel hanya berisi satu menu.
+          menu_katalog:[...new Set([
+            ...splitValues(old?.menu_katalog || old?.menuKatalog),
+            ...r.__menus
+          ])].join(' | '),
+          sub_menu:[...new Set([
+            ...splitValues(old?.sub_menu || old?.sub_menu_katalog || old?.subMenu),
+            ...r.__submenus
+          ])].join(' | '),
           persentase_promo:Math.max(0,Math.min(100,parseNumber(r.diskon))),
           foto:String(foto||''),foto_2:String(foto2||''),foto_3:String(foto3||'')
         }
@@ -770,7 +779,7 @@ function CategoryCatalogManager({ rows, onReload }) {
     </div>
     {activeSection==='kategori'&&<div className="admin-content-editor" style={{padding:20,border:'1px solid #e2d7cf',background:'#fffdf9',borderRadius:10}}>
       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
-        <div><h3 style={{margin:'0 0 5px'}}>Katalog yang sudah di-upload</h3><p className="admin-hint" style={{margin:0}}>Menu dan submenu dibuat otomatis dari kolom menu_katalog dan sub_menu_katalog pada Excel. Klik menu utama untuk membuka dropdown submenu.</p></div>
+        <div><h3 style={{margin:'0 0 5px'}}>Katalog yang sudah di-upload</h3><p className="admin-hint" style={{margin:0}}>Menu dan submenu dibuat otomatis dari kolom menu_katalog dan sub_menu_katalog pada Excel. Lu bisa import Excel per menu; relasi menu lain pada produk yang sama akan tetap dipertahankan. Klik menu utama untuk membuka dropdown submenu.</p></div>
         <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
           <div className="admin-stat"><div><b>{catalogProductCount}</b><small>Total produk di database</small></div></div>
           <button type="button" className="add-btn" onClick={deleteAllCatalogs} disabled={busy||catalogGroups.length===0} style={{color:'#a33',borderColor:'#e6caca'}}>Hapus seluruh katalog</button>
