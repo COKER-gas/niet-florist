@@ -2483,6 +2483,99 @@ function App() {
         .shop-main .shop-tools { justify-content:stretch; }
         .shop-main .search { width:100%; }
       }
+      /* NIET FLORIST — editorial stamp redesign. Storefront only; CMS and flows remain untouched. */
+      .site { background:#fff8ee !important; color:#351c1c !important; font-family:Georgia,'Times New Roman',serif !important; }
+      .site-topbar { background:#fff8ee !important; }
+      .site-topbar .announcement { background:#6b001f !important; color:#fff4e7 !important; letter-spacing:.18em !important; font-size:10px !important; }
+      .site-topbar .header { background:#fff8ee !important; border-bottom:1px solid rgba(104,0,31,.22) !important; box-shadow:none !important; }
+      .header .brand span { color:#6b001f !important; font-family:Georgia,serif !important; font-style:italic; }
+      .header .brand small { color:#315b32 !important; font-style:normal; letter-spacing:.12em; }
+      .header .nav a { color:#351c1c !important; }
+      .header .nav a:hover,.header .nav a:focus { color:#8c123c !important; }
+      .header .icon-btn { background:#fff0d8 !important; color:#6b001f !important; border:1px solid #e4cdb5 !important; }
+      .header .count { background:#6b001f !important; color:#fff8ee !important; }
+      .header .admin-link { background:#6b001f !important; color:#fff8ee !important; border-radius:999px !important; }
+      .niet-editorial-hero { display:grid !important; grid-template-columns:minmax(0,1fr) minmax(0,1.08fr) !important; gap:18px !important; align-items:stretch !important; min-height:330px !important; height:auto !important; padding:18px 0 10px !important; background:transparent !important; overflow:visible !important; }
+      .niet-editorial-hero .hero-copy { background:#fff0d5 !important; border-radius:24px !important; padding:clamp(26px,4vw,58px) !important; width:auto !important; max-width:none !important; margin:0 !important; display:flex; flex-direction:column; justify-content:center; }
+      .niet-editorial-hero .eyebrow { color:#315b32 !important; letter-spacing:.16em !important; }
+      .niet-editorial-hero h1 { color:#315b32 !important; font-family:Georgia,serif !important; font-weight:700 !important; font-style:italic !important; line-height:1.02 !important; }
+      .niet-editorial-hero h1 i { color:#6b001f !important; }
+      .niet-editorial-hero .hero-text { color:#351c1c !important; }
+      .niet-editorial-hero .primary-btn { background:#315b32 !important; color:#fff8ee !important; border-radius:999px !important; }
+      .niet-editorial-hero .hero-note { color:#6b001f !important; }
+      .niet-editorial-hero .hero-visual { display:block !important; min-height:330px !important; height:auto !important; border:12px solid #6b001f !important; border-radius:26px !important; background:#6b001f !important; box-shadow:none !important; }
+      .niet-editorial-hero .hero-visual:before { content:''; position:absolute; inset:-12px; pointer-events:none; z-index:4; border:2px dashed rgba(255,248,238,.8); border-radius:24px; }
+      .niet-editorial-hero .hero-visual .niet-banner-slideshow,.niet-editorial-hero .hero-visual > .bouquet-art { position:absolute !important; inset:0 !important; width:100% !important; height:100% !important; }
+      .niet-editorial-hero .hero-visual img { object-fit:cover !important; }
+      .niet-editorial-hero .hero-index { position:absolute !important; right:14px !important; bottom:12px !important; left:auto !important; top:auto !important; z-index:5 !important; color:#fff8ee !important; background:rgba(107,0,31,.72); padding:7px 12px; border-radius:99px; font-size:10px; letter-spacing:.14em; }
+      .niet-marquee { background:#6b001f !important; color:#fff8ee !important; border:0 !important; padding:13px 10px !important; display:flex !important; justify-content:space-around !important; gap:24px !important; overflow:hidden !important; white-space:nowrap !important; letter-spacing:.14em !important; font-size:11px !important; }
+      .shop.section { padding-top:42px !important; }
+      .shop .section-head { border-bottom:1px solid #9a6470 !important; padding-bottom:14px !important; margin-bottom:24px !important; }
+      .shop .section-head h2 { color:#6b001f !important; font-family:Georgia,serif !important; font-style:italic !important; }
+      .shop .section-head .eyebrow { color:#315b32 !important; }
+      .shop-layout { grid-template-columns:190px minmax(0,1fr) !important; gap:24px !important; width:100% !important; margin:0 !important; }
+      .shop-sidebar { background:#fff0d5 !important; border-radius:18px !important; padding:16px !important; }
+      .shop-sidebar .search { background:#fffaf3 !important; border:1px solid #d8bfa7 !important; border-radius:10px !important; }
+      .shop-sidebar .filter { color:#351c1c !important; border-radius:10px !important; }
+      .shop-sidebar .filter.active { background:#6b001f !important; color:#fff8ee !important; }
+      .shop-main .product-grid { grid-template-columns:repeat(4,minmax(0,1fr)) !important; gap:16px !important; }
+      .shop-main .product { background:#fff0d5 !important; border:1px solid #ead7bd !important; border-radius:18px !important; padding:12px !important; overflow:hidden; }
+      .shop-main .product-image { aspect-ratio:3/4 !important; height:auto !important; width:100% !important; padding:10px !important; box-sizing:border-box !important; background:#6b001f !important; border-radius:4px !important; position:relative !important; overflow:hidden !important; }
+      .shop-main .product-image:before { content:''; position:absolute; inset:4px; border:2px dashed rgba(255,248,238,.85); pointer-events:none; z-index:3; }
+      .shop-main .product-image .product-photo-carousel,.shop-main .product-image img { width:100% !important; height:100% !important; object-fit:cover !important; }
+      .shop-main .product-image img { display:block; }
+      .shop-main .product-image .heart { z-index:5 !important; background:#fff8ee !important; color:#6b001f !important; }
+      .shop-main .product-tag { background:#fff8ee !important; color:#6b001f !important; }
+      .shop-main .product-meta { padding:12px 2px 8px !important; color:#351c1c !important; }
+      .shop-main .product-meta h3 { color:#6b001f !important; font-family:Georgia,serif !important; font-style:italic !important; }
+      .shop-main .product-meta p { color:#765e52 !important; }
+      .shop-main .product-meta strong { color:#351c1c !important; }
+      .shop-main .add-btn { background:#6b001f !important; color:#fff8ee !important; border-radius:999px !important; }
+      .catalog-note { color:#765e52 !important; }
+      .story { background:#fff0d5 !important; border:1px solid #ead7bd !important; border-radius:24px !important; overflow:hidden !important; }
+      .story-art { background:#6b001f !important; padding:10px !important; }
+      .story-art:after { content:''; position:absolute; inset:5px; border:2px dashed #fff8ee; pointer-events:none; z-index:4; }
+      .story-copy h2 { color:#6b001f !important; font-family:Georgia,serif !important; font-style:italic !important; }
+      .story-copy .eyebrow { color:#315b32 !important; }
+      .story-copy p { color:#351c1c !important; }
+      .story-copy .text-link { color:#6b001f !important; }
+      .custom { background:#315b32 !important; color:#fff8ee !important; border-radius:24px !important; }
+      .custom h2,.custom .eyebrow,.custom p { color:#fff8ee !important; }
+      .custom .light-btn { background:#fff0d5 !important; color:#6b001f !important; border-radius:999px !important; }
+      .custom-flower { color:#f1c64b !important; }
+      .site footer { background:#6b001f !important; color:#fff8ee !important; border-top:10px solid #fff0d5 !important; }
+      .site footer .brand span,.site footer p,.site footer a { color:#fff8ee !important; }
+      @media (max-width:1050px) { .shop-main .product-grid { grid-template-columns:repeat(3,minmax(0,1fr)) !important; } }
+      @media (max-width:760px) {
+        .site-topbar .announcement { font-size:8px !important; padding:7px 8px !important; }
+        .header { padding:10px 14px !important; }
+        .header .brand img { width:42px !important; height:42px !important; }
+        .header .brand span { font-size:21px !important; }
+        .header .brand small { font-size:8px !important; }
+        .header .nav.open { background:#fff8ee !important; border-top:1px solid #ead7bd !important; }
+        .niet-editorial-hero { grid-template-columns:1fr !important; gap:12px !important; min-height:0 !important; padding:12px 0 6px !important; }
+        .niet-editorial-hero .hero-copy { padding:26px 22px !important; border-radius:18px !important; }
+        .niet-editorial-hero h1 { font-size:clamp(38px,11vw,58px) !important; }
+        .niet-editorial-hero .hero-visual { min-height:240px !important; height:62vw !important; max-height:360px !important; border-width:9px !important; border-radius:20px !important; }
+        .niet-marquee { justify-content:flex-start !important; font-size:9px !important; gap:26px !important; }
+        .shop.section { padding-top:28px !important; }
+        .shop-layout { grid-template-columns:1fr !important; gap:12px !important; }
+        .shop-sidebar { position:static !important; max-height:none !important; overflow:visible !important; padding:12px !important; }
+        .shop-sidebar .filters { flex-direction:row !important; flex-wrap:wrap !important; }
+        .shop-sidebar .search { flex:1 0 100%; }
+        .shop-sidebar .filters > div { flex:1 1 140px; }
+        .shop-main .product-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:10px !important; }
+        .shop-main .product { padding:8px !important; border-radius:13px !important; }
+        .shop-main .product-image { aspect-ratio:3/4 !important; padding:7px !important; }
+        .shop-main .product-meta { min-height:76px !important; display:block !important; }
+        .shop-main .product-meta h3 { font-size:15px !important; line-height:1.2 !important; }
+        .shop-main .product-meta strong { display:block; margin-top:5px; font-size:13px !important; }
+        .shop-main .add-btn { min-height:38px !important; font-size:11px !important; }
+        .story { grid-template-columns:1fr !important; border-radius:18px !important; }
+        .story-art { min-height:220px !important; }
+        .story-copy { padding:22px !important; }
+        .custom { padding:28px 20px !important; border-radius:18px !important; }
+      }
       .cms-field { display:block; min-width:0; }
       .cms-field > span { display:block; font-size:13px; margin-bottom:7px; font-weight:600; color:#51433d; }
       .cms-field input, .cms-field select, .cms-field textarea {
@@ -2735,42 +2828,21 @@ function App() {
       </div>
 
       <main>
-        <section className={`hero ${homeBannerItems.length>0 ? 'has-full-banner' : ''}`} id="home">
-          {homeBannerItems.length>0 && (
-            <>
-              <BannerSlideshow items={homeBannerItems} className="hero-full-background"/>
-              <div className="hero-full-overlay" aria-hidden="true"></div>
-            </>
-          )}
+        <section className="hero niet-editorial-hero" id="home">
           <div className="hero-copy">
             <p className="eyebrow">{siteContent.homeEyebrow}</p>
             <h1>{siteContent.homeTitle.split('\\n').map((line,index)=><React.Fragment key={index}>{index>0&&<br/>}{index===siteContent.homeTitle.split('\\n').length-1?<i>{line}</i>:line}</React.Fragment>)}</h1>
             <p className="hero-text">{siteContent.homeText}</p>
-            <a className="primary-btn" href="#shop">
-              {siteContent.homeButton} <ArrowUpRight size={17}/>
-            </a>
-            <div className="hero-note">
-              <span>✳</span> Thoughtfully arranged, just for you.
-            </div>
+            <a className="primary-btn" href="#shop">{siteContent.homeButton} <ArrowUpRight size={17}/></a>
+            <div className="hero-note"><span>✿</span> Thoughtfully arranged, just for you.</div>
           </div>
-
-          {homeBannerItems.length===0 && (
-            <div className="hero-visual" style={{position:'relative',overflow:'hidden'}}>
-              <div className="hero-orbit"></div>
-              <div className="hero-card">
-                <BouquetArt tone="rose"/>
-                <span className="vertical-note">HANDMADE WITH LOVE · NIET FLORIST ·</span>
-              </div>
-              <div className="floating-stamp">BLOOM<br/>YOUR<br/>DAY ✿</div>
-              <div className="hero-index">01 <span>/</span> 03</div>
-            </div>
-          )}
+          <div className="hero-visual niet-stamp-media" style={{position:'relative',overflow:'hidden'}}>
+            {homeBannerItems.length>0 ? <BannerSlideshow items={homeBannerItems} className="hero-media-slideshow"/> : <BouquetArt tone="rose"/>}
+            <span className="hero-index">NIET FLORIST <span>✦</span></span>
+          </div>
         </section>
-
-        <section className="intro-strip">
-          <span>✿ FRESH & ARTIFICIAL FLOWERS</span>
-          <span>✿ CUSTOM BOUQUET</span>
-          <span>✿ MADE WITH HEART</span>
+        <section className="intro-strip niet-marquee">
+          <span>✦ FLOWERS LOUDER THAN WORDS</span><span>✦ HANDMADE WITH LOVE</span><span>✦ NIET FLORIST</span><span>✦ FLOWERS LOUDER THAN WORDS</span>
         </section>
 
         <section className="shop section" id="shop">
