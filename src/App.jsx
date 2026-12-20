@@ -51,7 +51,10 @@ const DEFAULT_CONTENT = {
   contactEyebrow: 'MADE JUST FOR YOU',
   contactTitle: 'Have something\\nspecial in mind?',
   contactText: 'Ceritakan bunga impianmu. Kami bantu wujudkan rangkaian yang personal dan berkesan.',
-  whatsapp: '6287821201690'
+  whatsapp: '6287821201690',
+  frameEnabled: 'true',
+  frameHeroColor: '#68002C',
+  frameProductColor: '#B9DCEB'
 }
 
 const sampleProducts = [
@@ -347,6 +350,15 @@ const CONTENT_SECTIONS = {
       ['contactTitle','Judul kontak (gunakan baris baru untuk pindah baris)','textarea'],
       ['contactText','Deskripsi kontak','textarea'],
       ['whatsapp','Nomor WhatsApp (format 62...)','input']
+    ]
+  },
+  frame: {
+    title: 'Tampilan Frame',
+    description: 'Atur frame prangko untuk foto banner, video banner, dan seluruh foto produk katalog. Bentuk scallop dan rasio media dijaga tetap agar hasilnya konsisten.',
+    fields: [
+      ['frameEnabled','Aktifkan frame prangko','toggle'],
+      ['frameHeroColor','Warna frame banner foto & video','color'],
+      ['frameProductColor','Warna frame foto produk katalog','color']
     ]
   },
   navigasi: {
@@ -1523,7 +1535,7 @@ function AdminPanel({user,onLogout,onClose}) {
 
   const navItems=[
     ['beranda','⌂','Beranda CMS'],['produk','▣','Kelola Produk'],['kategori','▦','Kategori & Submenu'],['pesanan','🛒','Pesanan'],
-    ['katalog','▤','Katalog'],['cerita','▧','Cerita Kami'],['kontak','✉','Kontak'],['navigasi','☷','Menu Header']
+    ['katalog','▤','Katalog'],['cerita','▧','Cerita Kami'],['kontak','✉','Kontak'],['navigasi','☷','Menu Header'],['frame','▧','Tampilan Frame']
   ]
   const selectedOrder=paymentOrders.find(order=>order.$id===expandedOrderId)
   const getOrderStatus=order=>{const value=String(order?.status_pembayaran||order?.status||'').toLowerCase();if(value==='dikirim'||value.includes('ready to pickup')||value.includes('ready-to-pickup'))return 'Ready to Pickup';if(['konsultasi','pembayaran','proses','selesai','refund'].includes(value))return value[0].toUpperCase()+value.slice(1);if(value.includes('selesai'))return 'Selesai';if(value.includes('proses'))return 'Proses';return 'Pembayaran'}
@@ -1645,7 +1657,7 @@ function AdminPanel({user,onLogout,onClose}) {
             <b style={{fontSize:16}}>Halo, Admin 👋</b>
             <p style={{fontSize:12,lineHeight:1.5,color:'#705d54',margin:'7px 0 0'}}>Kelola toko Niet Florist dengan mudah.</p>
           </div>
-          {navItems.map(([key,icon,label])=><button key={key} type="button" onClick={()=>{setAdminTab(key);if(key==='pesanan')loadPaymentOrders();if(['beranda','katalog','cerita','kontak','navigasi'].includes(key)&&!contentRows.length)loadContent()}} style={{display:'flex',alignItems:'center',gap:13,width:'100%',padding:'13px 14px',border:0,borderRadius:8,textAlign:'left',font:'inherit',fontSize:14,cursor:'pointer',background:adminTab===key?'#59483f':'transparent',color:adminTab===key?'#fffaf5':'#493a34',fontWeight:adminTab===key?700:500}}><span style={{fontSize:18,width:22,textAlign:'center'}}>{icon}</span>{label}</button>)}
+          {navItems.map(([key,icon,label])=><button key={key} type="button" onClick={()=>{setAdminTab(key);if(key==='pesanan')loadPaymentOrders();if(['beranda','katalog','cerita','kontak','navigasi','frame'].includes(key)&&!contentRows.length)loadContent()}} style={{display:'flex',alignItems:'center',gap:13,width:'100%',padding:'13px 14px',border:0,borderRadius:8,textAlign:'left',font:'inherit',fontSize:14,cursor:'pointer',background:adminTab===key?'#59483f':'transparent',color:adminTab===key?'#fffaf5':'#493a34',fontWeight:adminTab===key?700:500}}><span style={{fontSize:18,width:22,textAlign:'center'}}>{icon}</span>{label}</button>)}
           <div style={{marginTop:'auto',display:'grid',gap:8,paddingTop:18,borderTop:'1px solid #e4d5cc'}}>
             <button type="button" onClick={closeAdminToHome} className="add-btn" style={{justifyContent:'center'}}>← Kembali ke Website</button>
             <button type="button" onClick={onLogout} className="add-btn" style={{justifyContent:'center'}}>↪ Logout</button>
@@ -1941,6 +1953,16 @@ function AdminPanel({user,onLogout,onClose}) {
                           <input type="file" accept="video/*" disabled={bannerUploading} onChange={e=>{uploadBannerVideo(key,e.target.files?.[0]);e.target.value=''}} />
                           <p className="admin-hint">Video akan tampil di frame perangko merah sisi kanan banner utama.</p>
                           {(()=>{let item={};try{item=JSON.parse(contentForm[key]||'{}')}catch{};return item.id ? <div style={{maxWidth:360,marginTop:12}}><video controls src={storage.getFileView({bucketId:BUCKET_ID,fileId:item.id}).toString()} style={{width:'100%',maxHeight:180,objectFit:'cover',background:'#68002C',padding:8,borderRadius:6}}/><button type="button" className="add-btn" style={{width:'100%',marginTop:6}} onClick={()=>removeBannerVideo(key)}>Hapus video</button></div> : <p className="admin-hint">Belum ada video diunggah.</p>})()}
+                        </div>
+                      ) : type==='toggle' ? (
+                        <label style={{display:'flex',alignItems:'center',gap:12,padding:'12px 14px',border:'1px solid #d9cec7',borderRadius:10,background:'#fffdf9',cursor:'pointer'}}>
+                          <input type="checkbox" checked={(contentForm[key] ?? 'true')==='true'} onChange={e=>setContentForm(old=>({...old,[key]:e.target.checked?'true':'false'}))} style={{width:18,height:18,accentColor:'#68002C'}}/>
+                          <span>{(contentForm[key] ?? 'true')==='true'?'Frame prangko aktif di website':'Frame prangko nonaktif'}</span>
+                        </label>
+                      ) : type==='color' ? (
+                        <div style={{display:'flex',alignItems:'center',gap:12,padding:'10px 12px',border:'1px solid #d9cec7',borderRadius:10,background:'#fffdf9'}}>
+                          <input type="color" value={/^#[0-9a-fA-F]{6}$/.test(contentForm[key]||'')?contentForm[key]:(key==='frameProductColor'?'#B9DCEB':'#68002C')} onChange={e=>setContentForm(old=>({...old,[key]:e.target.value}))} style={{width:48,height:38,padding:2,border:0,background:'transparent'}}/>
+                          <span style={{fontSize:13,color:'#6f5b52'}}>{contentForm[key]|| (key==='frameProductColor'?'#B9DCEB':'#68002C')}</span>
                         </div>
                       ) : type==='textarea' ? (
                         <textarea
@@ -2663,7 +2685,7 @@ function App() {
         height:20px !important;
         pointer-events:none !important;
         z-index:2 !important;
-        background:radial-gradient(circle at 10px 10px, #68002C 0 9px, transparent 9.5px) 0 0 / 20px 20px repeat-x !important;
+        background:radial-gradient(circle at 14px 10px, #68002C 0 9.5px, transparent 10px) 0 0 / 28px 20px repeat-x !important;
       }
       .site footer:after { content:none !important; }
       .site footer a { color:#FFF8E8 !important; text-decoration:none !important; }
@@ -3010,7 +3032,7 @@ function App() {
   if (window.location.pathname === '/payment-order' || window.location.pathname === '/payment-order/') return <PaymentOrderPage />
 
   return (
-    <div className="site">
+    <div className={`site ${(siteContent.frameEnabled??'true')==='true'?'':'frame-disabled'}`} style={{'--nf-frame-hero':siteContent.frameHeroColor||'#68002C','--nf-frame-product':siteContent.frameProductColor||'#B9DCEB'}}>
       <style>{`
       /* POSTAGE STAMP — one consistent rounded scallop treatment */
       .site .niet-editorial-hero .hero-left-media,
@@ -3021,7 +3043,7 @@ function App() {
         isolation:isolate !important;
         overflow:hidden !important;
         border:0 !important;
-        border-radius:16px !important;
+        border-radius:18px !important;
         clip-path:none !important;
       }
       .site .niet-editorial-hero .hero-left-media,
@@ -3047,12 +3069,12 @@ function App() {
         display:block !important;
         z-index:8 !important;
         pointer-events:none !important;
-        border-radius:16px !important;
+        border-radius:18px !important;
         background:
-          radial-gradient(circle at 12px 0, #FFF8E8 0 11px, transparent 11.4px) 16px 0 / 24px 12px repeat-x,
-          radial-gradient(circle at 12px 100%, #FFF8E8 0 11px, transparent 11.4px) 16px 100% / 24px 12px repeat-x,
-          radial-gradient(circle at 0 12px, #FFF8E8 0 11px, transparent 11.4px) 0 16px / 12px 24px repeat-y,
-          radial-gradient(circle at 100% 12px, #FFF8E8 0 11px, transparent 11.4px) 100% 16px / 12px 24px repeat-y !important;
+          radial-gradient(circle at 14px 0, #FFF8E8 0 9.5px, transparent 10px) 18px 0 / 28px 12px repeat-x,
+          radial-gradient(circle at 14px 100%, #FFF8E8 0 9.5px, transparent 10px) 18px 100% / 28px 12px repeat-x,
+          radial-gradient(circle at 0 14px, #FFF8E8 0 9.5px, transparent 10px) 0 18px / 12px 28px repeat-y,
+          radial-gradient(circle at 100% 14px, #FFF8E8 0 9.5px, transparent 10px) 100% 18px / 12px 28px repeat-y !important;
       }
       .site .niet-editorial-hero .hero-left-media .niet-banner-slideshow,
       .site .niet-editorial-hero .hero-video-media .niet-banner-slideshow,
@@ -3105,6 +3127,94 @@ function App() {
         }
         .site .shop-main .product-image { padding:14px !important; }
         .site .story-art { padding:14px !important; }
+      }
+
+      /* NIET FLORIST — single shared postage-stamp system (authoritative overrides) */
+      .site .niet-editorial-hero .hero-left-media,
+      .site .niet-editorial-hero .hero-video-media,
+      .site .shop-main .product-image {
+        position:relative !important;
+        display:block !important;
+        box-sizing:border-box !important;
+        border:0 !important;
+        border-radius:16px !important;
+        clip-path:none !important;
+        overflow:hidden !important;
+        isolation:isolate !important;
+        padding:26px !important;
+        background:var(--nf-frame-hero,#68002C) !important;
+      }
+      .site .niet-editorial-hero .hero-left-media { aspect-ratio:1 / 1 !important; height:auto !important; min-height:0 !important; }
+      .site .niet-editorial-hero .hero-video-media,
+      .site .shop-main .product-image { aspect-ratio:3 / 4 !important; height:auto !important; min-height:0 !important; }
+      .site .shop-main .product-image { background:var(--nf-frame-product,#B9DCEB) !important; }
+      .site .niet-editorial-hero .hero-left-media::before,
+      .site .niet-editorial-hero .hero-video-media::before,
+      .site .shop-main .product-image::before {
+        content:'' !important;
+        position:absolute !important;
+        inset:0 !important;
+        border-radius:16px !important;
+        z-index:6 !important;
+        pointer-events:none !important;
+        background:
+          radial-gradient(circle at 14px 0, #FFF8E8 0 12.5px, transparent 13px) 0 0 / 28px 14px repeat-x,
+          radial-gradient(circle at 14px 100%, #FFF8E8 0 12.5px, transparent 13px) 0 100% / 28px 14px repeat-x,
+          radial-gradient(circle at 0 14px, #FFF8E8 0 12.5px, transparent 13px) 0 0 / 14px 28px repeat-y,
+          radial-gradient(circle at 100% 14px, #FFF8E8 0 12.5px, transparent 13px) 100% 0 / 14px 28px repeat-y !important;
+      }
+      .site .niet-editorial-hero .hero-left-media .niet-banner-slideshow,
+      .site .niet-editorial-hero .hero-video-media .niet-banner-slideshow,
+      .site .niet-editorial-hero .hero-left-media > img,
+      .site .niet-editorial-hero .hero-video-media > img,
+      .site .niet-editorial-hero .hero-video-media > video,
+      .site .shop-main .product-image > img,
+      .site .shop-main .product-image > .product-photo-carousel {
+        position:absolute !important;
+        inset:26px !important;
+        width:calc(100% - 52px) !important;
+        height:calc(100% - 52px) !important;
+        max-width:none !important;
+        max-height:none !important;
+        min-height:0 !important;
+        box-sizing:border-box !important;
+        z-index:2 !important;
+        object-fit:contain !important;
+        background:#fff !important;
+      }
+      .site .niet-editorial-hero .hero-left-media .niet-banner-slideshow img,
+      .site .niet-editorial-hero .hero-video-media .niet-banner-slideshow img,
+      .site .shop-main .product-image .product-photo-carousel img {
+        width:100% !important;
+        height:100% !important;
+        object-fit:contain !important;
+        background:#fff !important;
+      }
+      .site .shop-main .product-image .heart { z-index:8 !important; }
+      .site.frame-disabled .niet-editorial-hero .hero-left-media,
+      .site.frame-disabled .niet-editorial-hero .hero-video-media,
+      .site.frame-disabled .shop-main .product-image { padding:0 !important; background:transparent !important; }
+      .site.frame-disabled .niet-editorial-hero .hero-left-media::before,
+      .site.frame-disabled .niet-editorial-hero .hero-video-media::before,
+      .site.frame-disabled .shop-main .product-image::before { display:none !important; }
+      .site.frame-disabled .niet-editorial-hero .hero-left-media .niet-banner-slideshow,
+      .site.frame-disabled .niet-editorial-hero .hero-video-media > video,
+      .site.frame-disabled .shop-main .product-image > .product-photo-carousel { inset:0 !important; width:100% !important; height:100% !important; }
+      @media(max-width:760px) {
+        .site .niet-editorial-hero .hero-left-media { aspect-ratio:1 / 1 !important; }
+        .site .niet-editorial-hero .hero-video-media,
+        .site .shop-main .product-image { aspect-ratio:3 / 4 !important; }
+      }
+
+
+      /* VIDEO BANNER — fill the fixed portrait frame edge-to-edge.
+         Cover prevents letterbox/gaps when uploaded portrait ratios vary. */
+      .site .niet-editorial-hero .hero-video-media > video {
+        object-fit:cover !important;
+        object-position:center center !important;
+        background:transparent !important;
+        border:0 !important;
+        border-radius:0 !important;
       }
 
       `}</style>
