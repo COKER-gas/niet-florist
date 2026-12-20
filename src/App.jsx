@@ -3002,13 +3002,13 @@ function App() {
   return (
     <div className="site">
       <style>{`
-      /* FINAL STAMP FRAME FIX: scalloped silhouette is clipped on the outer wrapper.
-         Media stays inside a white inset so every banner slide has a clean backing. */
+      /* FINAL STAMP FRAME FIX: true rounded scallops on frame edges; never across the media. */
       .site .niet-editorial-hero .hero-left-media,
       .site .niet-editorial-hero .hero-video-media,
       .site .shop-main .product-image,
       .site .story-art {
-        clip-path: polygon(0.00% 4.00%,0.00% 0.00%,0.67% 0.00%,1.56% 2.20%,2.78% 4.00%,4.00% 2.20%,4.89% 0.00%,5.56% 0.00%,6.22% 0.00%,7.11% 2.20%,8.33% 4.00%,9.56% 2.20%,10.44% 0.00%,11.11% 0.00%,11.78% 0.00%,12.67% 2.20%,13.89% 4.00%,15.11% 2.20%,16.00% 0.00%,16.67% 0.00%,17.33% 0.00%,18.22% 2.20%,19.44% 4.00%,20.67% 2.20%,21.56% 0.00%,22.22% 0.00%,22.89% 0.00%,23.78% 2.20%,25.00% 4.00%,26.22% 2.20%,27.11% 0.00%,27.78% 0.00%,28.44% 0.00%,29.33% 2.20%,30.56% 4.00%,31.78% 2.20%,32.67% 0.00%,33.33% 0.00%,34.00% 0.00%,34.89% 2.20%,36.11% 4.00%,37.33% 2.20%,38.22% 0.00%,38.89% 0.00%,39.56% 0.00%,40.44% 2.20%,41.67% 4.00%,42.89% 2.20%,43.78% 0.00%,44.44% 0.00%,45.11% 0.00%,46.00% 2.20%,47.22% 4.00%,48.44% 2.20%,49.33% 0.00%,50.00% 0.00%,50.67% 0.00%,51.56% 2.20%,52.78% 4.00%,54.00% 2.20%,54.89% 0.00%,55.56% 0.00%,56.22% 0.00%,57.11% 2.20%,58.33% 4.00%,59.56% 2.20%,60.44% 0.00%,61.11% 0.00%,61.78% 0.00%,62.67% 2.20%,63.89% 4.00%,65.11% 2.20%,66.00% 0.00%,66.67% 0.00%,67.33% 0.00%,68.22% 2.20%,69.44% 4.00%,70.67% 2.20%,71.56% 0.00%,72.22% 0.00%,72.89% 0.00%,73.78% 2.20%,75.00% 4.00%,76.22% 2.20%,77.11% 0.00%,77.78% 0.00%,78.44% 0.00%,79.33% 2.20%,80.56% 4.00%,81.78% 2.20%,82.67% 0.00%,83.33% 0.00%,84.00% 0.00%,84.89% 2.20%,86.11% 4.00%,87.33% 2.20%,88.22% 0.00%,88.89% 0.00%,89.56% 0.00%,90.44% 2.20%,91.67% 4.00%,92.89% 2.20%,93.78% 0.00%,94.44% 0.00%,95.11% 0.00%,96.00% 2.20%,97.22% 4.00%,98.44% 2.20%,99.33% 0.00%,100.00% 0.00%,96.00% 0.00%,100.00% 1.00%,97.80% 2.33%,96.00% 4.17%,97.80% 6.00%,100.00% 8.33%,100.00% 9.33%,97.80% 10.67%,96.00% 12.50%,97.80% 14.33%,100.00% 16.67%,100.00% 17.67%,97.80% 19.00%,96.00% 20.83%,97.80% 22.67%,100.00% 25.00%,100.00% 26.00%,97.80% 27.33%,96.00% 29.17%,97.80% 31.00%,100.00% 33.33%,100.00% 34.33%,97.80% 35.67%,96.00% 37.50%,97.80% 39.33%,100.00% 41.67%,100.00% 42.67%,97.80% 44.00%,96.00% 45.83%,97.80% 47.67%,100.00% 50.00%,100.00% 51.00%,97.80% 52.33%,96.00% 54.17%,97.80% 56.00%,100.00% 58.33%,100.00% 59.33%,97.80% 60.67%,96.00% 62.50%,97.80% 64.33%,100.00% 66.67%,100.00% 67.67%,97.80% 69.00%,96.00% 70.83%,97.80% 72.67%,100.00% 75.00%,100.00% 76.00%,97.80% 77.33%,96.00% 79.17%,97.80% 81.00%,100.00% 83.33%,100.00% 84.33%,97.80% 85.67%,96.00% 87.50%,97.80% 89.33%,100.00% 91.67%,100.00% 92.67%,97.80% 94.00%,96.00% 95.83%,97.80% 97.67%,100.00% 100.00%,100.00% 96.00%,99.33% 100.00%,98.44% 97.80%,97.22% 96.00%,96.00% 97.80%,95.11% 100.00%,94.44% 100.00%,93.78% 100.00%,92.89% 97.80%,91.67% 96.00%,90.44% 97.80%,89.56% 100.00%,88.89% 100.00%,88.22% 100.00%,87.33% 97.80%,86.11% 96.00%,84.89% 97.80%,84.00% 100.00%,83.33% 100.00%,82.67% 100.00%,81.78% 97.80%,80.56% 96.00%,79.33% 97.80%,78.44% 100.00%,77.78% 100.00%,77.11% 100.00%,76.22% 97.80%,75.00% 96.00%,73.78% 97.80%,72.89% 100.00%,72.22% 100.00%,71.56% 100.00%,70.67% 97.80%,69.44% 96.00%,68.22% 97.80%,67.33% 100.00%,66.67% 100.00%,66.00% 100.00%,65.11% 97.80%,63.89% 96.00%,62.67% 97.80%,61.78% 100.00%,61.11% 100.00%,60.44% 100.00%,59.56% 97.80%,58.33% 96.00%,57.11% 97.80%,56.22% 100.00%,55.56% 100.00%,54.89% 100.00%,54.00% 97.80%,52.78% 96.00%,51.56% 97.80%,50.67% 100.00%,50.00% 100.00%,49.33% 100.00%,48.44% 97.80%,47.22% 96.00%,46.00% 97.80%,45.11% 100.00%,44.44% 100.00%,43.78% 100.00%,42.89% 97.80%,41.67% 96.00%,40.44% 97.80%,39.56% 100.00%,38.89% 100.00%,38.22% 100.00%,37.33% 97.80%,36.11% 96.00%,34.89% 97.80%,34.00% 100.00%,33.33% 100.00%,32.67% 100.00%,31.78% 97.80%,30.56% 96.00%,29.33% 97.80%,28.44% 100.00%,27.78% 100.00%,27.11% 100.00%,26.22% 97.80%,25.00% 96.00%,23.78% 97.80%,22.89% 100.00%,22.22% 100.00%,21.56% 100.00%,20.67% 97.80%,19.44% 96.00%,18.22% 97.80%,17.33% 100.00%,16.67% 100.00%,16.00% 100.00%,15.11% 97.80%,13.89% 96.00%,12.67% 97.80%,11.78% 100.00%,11.11% 100.00%,10.44% 100.00%,9.56% 97.80%,8.33% 96.00%,7.11% 97.80%,6.22% 100.00%,5.56% 100.00%,4.89% 100.00%,4.00% 97.80%,2.78% 96.00%,1.56% 97.80%,0.67% 100.00%,0.00% 100.00%,4.00% 100.00%,0.00% 99.00%,2.20% 97.67%,4.00% 95.83%,2.20% 94.00%,0.00% 91.67%,0.00% 90.67%,2.20% 89.33%,4.00% 87.50%,2.20% 85.67%,0.00% 83.33%,0.00% 82.33%,2.20% 81.00%,4.00% 79.17%,2.20% 77.33%,0.00% 75.00%,0.00% 74.00%,2.20% 72.67%,4.00% 70.83%,2.20% 69.00%,0.00% 66.67%,0.00% 65.67%,2.20% 64.33%,4.00% 62.50%,2.20% 60.67%,0.00% 58.33%,0.00% 57.33%,2.20% 56.00%,4.00% 54.17%,2.20% 52.33%,0.00% 50.00%,0.00% 49.00%,2.20% 47.67%,4.00% 45.83%,2.20% 44.00%,0.00% 41.67%,0.00% 40.67%,2.20% 39.33%,4.00% 37.50%,2.20% 35.67%,0.00% 33.33%,0.00% 32.33%,2.20% 31.00%,4.00% 29.17%,2.20% 27.33%,0.00% 25.00%,0.00% 24.00%,2.20% 22.67%,4.00% 20.83%,2.20% 19.00%,0.00% 16.67%,0.00% 15.67%,2.20% 14.33%,4.00% 12.50%,2.20% 10.67%,0.00% 8.33%,0.00% 7.33%,2.20% 6.00%,4.00% 4.17%,2.20% 2.33%,0.00% 0.00%) !important;
+        clip-path:none !important;
+        border:0 !important;
         border-radius:0 !important;
         overflow:hidden !important;
         position:relative !important;
@@ -3019,12 +3019,23 @@ function App() {
         background:#68002C !important;
         padding:16px !important;
       }
+      .site .shop-main .product-image { background:#B9DCEB !important; padding:12px !important; }
+      .site .story-art { background:#68002C !important; }
       .site .niet-editorial-hero .hero-left-media::after,
       .site .niet-editorial-hero .hero-video-media::after,
       .site .shop-main .product-image::after,
       .site .story-art::after {
-        display:none !important;
-        content:none !important;
+        content:'' !important;
+        display:block !important;
+        position:absolute !important;
+        inset:0 !important;
+        z-index:8 !important;
+        pointer-events:none !important;
+        background:
+          radial-gradient(circle at 9px 0, #FFF8E8 0 7.5px, transparent 8px) 0 0 / 18px 9px repeat-x,
+          radial-gradient(circle at 9px 100%, #FFF8E8 0 7.5px, transparent 8px) 0 100% / 18px 9px repeat-x,
+          radial-gradient(circle at 0 9px, #FFF8E8 0 7.5px, transparent 8px) 0 0 / 9px 18px repeat-y,
+          radial-gradient(circle at 100% 9px, #FFF8E8 0 7.5px, transparent 8px) 100% 0 / 9px 18px repeat-y !important;
       }
       .site .niet-editorial-hero .hero-left-media .niet-banner-slideshow,
       .site .niet-editorial-hero .hero-video-media .niet-banner-slideshow {
@@ -3032,95 +3043,17 @@ function App() {
         inset:16px !important;
         overflow:hidden !important;
       }
-      .site .niet-editorial-hero .niet-banner-slideshow img {
-        background:#fff !important;
-        object-fit:contain !important;
-      }
+      .site .niet-editorial-hero .niet-banner-slideshow img { background:#fff !important; object-fit:contain !important; }
       .site .niet-editorial-hero .hero-left-media > img,
       .site .niet-editorial-hero .hero-video-media > img,
-      .site .niet-editorial-hero .hero-video-media > video {
-        background:#fff !important;
-        object-fit:contain !important;
-      }
-      .site .shop-main .product-image {
-        background:#B9DCEB !important;
-        padding:12px !important;
-      }
+      .site .niet-editorial-hero .hero-video-media > video { background:#fff !important; object-fit:contain !important; }
       .site .shop-main .product-image .product-photo-carousel,
-      .site .shop-main .product-image img {
-        background:#fff !important;
-      }
+      .site .shop-main .product-image img { background:#fff !important; }
       @media (max-width:760px) {
         .site .niet-editorial-hero .hero-left-media,
-        .site .niet-editorial-hero .hero-video-media {
-          padding:10px !important;
-        }
+        .site .niet-editorial-hero .hero-video-media { padding:10px !important; }
         .site .niet-editorial-hero .hero-left-media .niet-banner-slideshow,
-        .site .niet-editorial-hero .hero-video-media .niet-banner-slideshow {
-          inset:10px !important;
-        }
-      }
-
-      /* APPROVED POSTAGE-STAMP FRAME — smooth rounded scallops, not dots or zigzags. */
-      .site .niet-editorial-hero .hero-left-media,
-      .site .niet-editorial-hero .hero-video-media,
-      .site .shop-main .product-image,
-      .site .story-art {
-        position:relative !important; isolation:isolate !important; overflow:visible !important;
-        clip-path:none !important; -webkit-mask:none !important; mask:none !important;
-        border:0 !important; border-radius:0 !important; padding:0 !important;
-        background:transparent !important;
-      }
-      .site .niet-editorial-hero .hero-left-media::before,
-      .site .niet-editorial-hero .hero-video-media::before,
-      .site .shop-main .product-image::before,
-      .site .story-art::before {
-        content:'' !important; position:absolute !important; inset:0 !important; z-index:7 !important;
-        pointer-events:none !important; background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAwIDgwMCI+PGRlZnM+PG1hc2sgaWQ9Im0iPjxyZWN0IHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgZmlsbD0id2hpdGUiLz48cmVjdCB4PSI5MiIgeT0iMTEyIiB3aWR0aD0iMTAxNiIgaGVpZ2h0PSI1NzYiIHJ4PSI2OCIgZmlsbD0iYmxhY2siLz48L21hc2s+PC9kZWZzPjxwYXRoIGQ9Ik0gMjQgMjggTCA1NCAyOCBBIDM0IDM0IDAgMCAwIDEyMiAyOCBBIDM0IDM0IDAgMCAwIDE5MCAyOCBBIDM0IDM0IDAgMCAwIDI1OCAyOCBBIDM0IDM0IDAgMCAwIDMyNiAyOCBBIDM0IDM0IDAgMCAwIDM5NCAyOCBBIDM0IDM0IDAgMCAwIDQ2MiAyOCBBIDM0IDM0IDAgMCAwIDUzMCAyOCBBIDM0IDM0IDAgMCAwIDU5OCAyOCBBIDM0IDM0IDAgMCAwIDY2NiAyOCBBIDM0IDM0IDAgMCAwIDczNCAyOCBBIDM0IDM0IDAgMCAwIDgwMiAyOCBBIDM0IDM0IDAgMCAwIDg3MCAyOCBBIDM0IDM0IDAgMCAwIDkzOCAyOCBBIDM0IDM0IDAgMCAwIDEwMDYgMjggQSAzNCAzNCAwIDAgMCAxMDc0IDI4IEEgMzQgMzQgMCAwIDAgMTE0MiAyOCBMIDExNzYgMjggTCAxMTc2IDkwIEEgMzIgMzIgMCAwIDAgMTE3NiAxNTIgQSAzMiAzMiAwIDAgMCAxMTc2IDIxNCBBIDMyIDMyIDAgMCAwIDExNzYgMjc2IEEgMzIgMzIgMCAwIDAgMTE3NiAzMzggQSAzMiAzMiAwIDAgMCAxMTc2IDQwMCBBIDMyIDMyIDAgMCAwIDExNzYgNDYyIEEgMzIgMzIgMCAwIDAgMTE3NiA1MjQgQSAzMiAzMiAwIDAgMCAxMTc2IDU4NiBBIDMyIDMyIDAgMCAwIDExNzYgNjQ4IEEgMzIgMzIgMCAwIDAgMTE3NiA3MTAgTCAxMTc2IDc3MiBMIDExNDYgNzcyIEEgMzQgMzQgMCAwIDAgMTA3OCA3NzIgQSAzNCAzNCAwIDAgMCAxMDEwIDc3MiBBIDM0IDM0IDAgMCAwIDk0MiA3NzIgQSAzNCAzNCAwIDAgMCA4NzQgNzcyIEEgMzQgMzQgMCAwIDAgODA2IDc3MiBBIDM0IDM0IDAgMCAwIDczOCA3NzIgQSAzNCAzNCAwIDAgMCA2NzAgNzcyIEEgMzQgMzQgMCAwIDAgNjAyIDc3MiBBIDM0IDM0IDAgMCAwIDUzNCA3NzIgQSAzNCAzNCAwIDAgMCA0NjYgNzcyIEEgMzQgMzQgMCAwIDAgMzk4IDc3MiBBIDM0IDM0IDAgMCAwIDMzMCA3NzIgQSAzNCAzNCAwIDAgMCAyNjIgNzcyIEEgMzQgMzQgMCAwIDAgMTk0IDc3MiBBIDM0IDM0IDAgMCAwIDEyNiA3NzIgQSAzNCAzNCAwIDAgMCA1OCA3NzIgTCAyNCA3NzIgTCAyNCA3MTAgQSAzMiAzMiAwIDAgMCAyNCA2NDggQSAzMiAzMiAwIDAgMCAyNCA1ODYgQSAzMiAzMiAwIDAgMCAyNCA1MjQgQSAzMiAzMiAwIDAgMCAyNCA0NjIgQSAzMiAzMiAwIDAgMCAyNCA0MDAgQSAzMiAzMiAwIDAgMCAyNCAzMzggQSAzMiAzMiAwIDAgMCAyNCAyNzYgQSAzMiAzMiAwIDAgMCAyNCAyMTQgQSAzMiAzMiAwIDAgMCAyNCAxNTIgQSAzMiAzMiAwIDAgMCAyNCA5MCBaIiBmaWxsPSIjNjgwMDJDIiBtYXNrPSJ1cmwoI20pIi8+PHJlY3QgeD0iOTIiIHk9IjExMiIgd2lkdGg9IjEwMTYiIGhlaWdodD0iNTc2IiByeD0iNjgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzY4MDAyQyIgc3Ryb2tlLXdpZHRoPSIxMCIvPjwvc3ZnPg==") !important;
-        background-size:100% 100% !important; background-repeat:no-repeat !important;
-      }
-      .site .niet-editorial-hero .hero-left-media,
-      .site .niet-editorial-hero .hero-video-media { aspect-ratio: 1 / 1 !important; }
-      .site .niet-editorial-hero .hero-left-media .niet-banner-slideshow,
-      .site .niet-editorial-hero .hero-left-media > img,
-      .site .niet-editorial-hero .hero-video-media .niet-banner-slideshow,
-      .site .niet-editorial-hero .hero-video-media > img,
-      .site .niet-editorial-hero .hero-video-media > video {
-        position:absolute !important; left:8% !important; top:14% !important;
-        width:84% !important; height:72% !important; inset:auto !important;
-        object-fit:cover !important; border:0 !important; border-radius:42px !important;
-        overflow:hidden !important; z-index:2 !important;
-      }
-      .site .shop-main .product-image { background:transparent !important; aspect-ratio: 4 / 5 !important; }
-      .site .shop-main .product-image::before {
-        filter:none !important;
-        background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAwIDgwMCI+PGRlZnM+PG1hc2sgaWQ9Im0iPjxyZWN0IHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgZmlsbD0id2hpdGUiLz48cmVjdCB4PSI5MiIgeT0iMTEyIiB3aWR0aD0iMTAxNiIgaGVpZ2h0PSI1NzYiIHJ4PSI2OCIgZmlsbD0iYmxhY2siLz48L21hc2s+PC9kZWZzPjxwYXRoIGQ9Ik0gMjQgMjggTCA1NCAyOCBBIDM0IDM0IDAgMCAwIDEyMiAyOCBBIDM0IDM0IDAgMCAwIDE5MCAyOCBBIDM0IDM0IDAgMCAwIDI1OCAyOCBBIDM0IDM0IDAgMCAwIDMyNiAyOCBBIDM0IDM0IDAgMCAwIDM5NCAyOCBBIDM0IDM0IDAgMCAwIDQ2MiAyOCBBIDM0IDM0IDAgMCAwIDUzMCAyOCBBIDM0IDM0IDAgMCAwIDU5OCAyOCBBIDM0IDM0IDAgMCAwIDY2NiAyOCBBIDM0IDM0IDAgMCAwIDczNCAyOCBBIDM0IDM0IDAgMCAwIDgwMiAyOCBBIDM0IDM0IDAgMCAwIDg3MCAyOCBBIDM0IDM0IDAgMCAwIDkzOCAyOCBBIDM0IDM0IDAgMCAwIDEwMDYgMjggQSAzNCAzNCAwIDAgMCAxMDc0IDI4IEEgMzQgMzQgMCAwIDAgMTE0MiAyOCBMIDExNzYgMjggTCAxMTc2IDkwIEEgMzIgMzIgMCAwIDAgMTE3NiAxNTIgQSAzMiAzMiAwIDAgMCAxMTc2IDIxNCBBIDMyIDMyIDAgMCAwIDExNzYgMjc2IEEgMzIgMzIgMCAwIDAgMTE3NiAzMzggQSAzMiAzMiAwIDAgMCAxMTc2IDQwMCBBIDMyIDMyIDAgMCAwIDExNzYgNDYyIEEgMzIgMzIgMCAwIDAgMTE3NiA1MjQgQSAzMiAzMiAwIDAgMCAxMTc2IDU4NiBBIDMyIDMyIDAgMCAwIDExNzYgNjQ4IEEgMzIgMzIgMCAwIDAgMTE3NiA3MTAgTCAxMTc2IDc3MiBMIDExNDYgNzcyIEEgMzQgMzQgMCAwIDAgMTA3OCA3NzIgQSAzNCAzNCAwIDAgMCAxMDEwIDc3MiBBIDM0IDM0IDAgMCAwIDk0MiA3NzIgQSAzNCAzNCAwIDAgMCA4NzQgNzcyIEEgMzQgMzQgMCAwIDAgODA2IDc3MiBBIDM0IDM0IDAgMCAwIDczOCA3NzIgQSAzNCAzNCAwIDAgMCA2NzAgNzcyIEEgMzQgMzQgMCAwIDAgNjAyIDc3MiBBIDM0IDM0IDAgMCAwIDUzNCA3NzIgQSAzNCAzNCAwIDAgMCA0NjYgNzcyIEEgMzQgMzQgMCAwIDAgMzk4IDc3MiBBIDM0IDM0IDAgMCAwIDMzMCA3NzIgQSAzNCAzNCAwIDAgMCAyNjIgNzcyIEEgMzQgMzQgMCAwIDAgMTk0IDc3MiBBIDM0IDM0IDAgMCAwIDEyNiA3NzIgQSAzNCAzNCAwIDAgMCA1OCA3NzIgTCAyNCA3NzIgTCAyNCA3MTAgQSAzMiAzMiAwIDAgMCAyNCA2NDggQSAzMiAzMiAwIDAgMCAyNCA1ODYgQSAzMiAzMiAwIDAgMCAyNCA1MjQgQSAzMiAzMiAwIDAgMCAyNCA0NjIgQSAzMiAzMiAwIDAgMCAyNCA0MDAgQSAzMiAzMiAwIDAgMCAyNCAzMzggQSAzMiAzMiAwIDAgMCAyNCAyNzYgQSAzMiAzMiAwIDAgMCAyNCAyMTQgQSAzMiAzMiAwIDAgMCAyNCAxNTIgQSAzMiAzMiAwIDAgMCAyNCA5MCBaIiBmaWxsPSIjNjgwMDJDIiBtYXNrPSJ1cmwoI20pIi8+PHJlY3QgeD0iOTIiIHk9IjExMiIgd2lkdGg9IjEwMTYiIGhlaWdodD0iNTc2IiByeD0iNjgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzY4MDAyQyIgc3Ryb2tlLXdpZHRoPSIxMCIvPjwvc3ZnPg==") !important;
-      }
-      .site .shop-main .product-image img,
-      .site .shop-main .product-image .product-photo-carousel {
-        position:relative !important; z-index:2 !important; width:84% !important;
-        height:72% !important; margin:14% 8% !important; object-fit:cover !important;
-        border-radius:34px !important; background:transparent !important;
-      }
-      .site .shop-main .product-image .heart { z-index:9 !important; }
-      .site .story-art::before { background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAwIDgwMCI+PGRlZnM+PG1hc2sgaWQ9Im0iPjxyZWN0IHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgZmlsbD0id2hpdGUiLz48cmVjdCB4PSI5MiIgeT0iMTEyIiB3aWR0aD0iMTAxNiIgaGVpZ2h0PSI1NzYiIHJ4PSI2OCIgZmlsbD0iYmxhY2siLz48L21hc2s+PC9kZWZzPjxwYXRoIGQ9Ik0gMjQgMjggTCA1NCAyOCBBIDM0IDM0IDAgMCAwIDEyMiAyOCBBIDM0IDM0IDAgMCAwIDE5MCAyOCBBIDM0IDM0IDAgMCAwIDI1OCAyOCBBIDM0IDM0IDAgMCAwIDMyNiAyOCBBIDM0IDM0IDAgMCAwIDM5NCAyOCBBIDM0IDM0IDAgMCAwIDQ2MiAyOCBBIDM0IDM0IDAgMCAwIDUzMCAyOCBBIDM0IDM0IDAgMCAwIDU5OCAyOCBBIDM0IDM0IDAgMCAwIDY2NiAyOCBBIDM0IDM0IDAgMCAwIDczNCAyOCBBIDM0IDM0IDAgMCAwIDgwMiAyOCBBIDM0IDM0IDAgMCAwIDg3MCAyOCBBIDM0IDM0IDAgMCAwIDkzOCAyOCBBIDM0IDM0IDAgMCAwIDEwMDYgMjggQSAzNCAzNCAwIDAgMCAxMDc0IDI4IEEgMzQgMzQgMCAwIDAgMTE0MiAyOCBMIDExNzYgMjggTCAxMTc2IDkwIEEgMzIgMzIgMCAwIDAgMTE3NiAxNTIgQSAzMiAzMiAwIDAgMCAxMTc2IDIxNCBBIDMyIDMyIDAgMCAwIDExNzYgMjc2IEEgMzIgMzIgMCAwIDAgMTE3NiAzMzggQSAzMiAzMiAwIDAgMCAxMTc2IDQwMCBBIDMyIDMyIDAgMCAwIDExNzYgNDYyIEEgMzIgMzIgMCAwIDAgMTE3NiA1MjQgQSAzMiAzMiAwIDAgMCAxMTc2IDU4NiBBIDMyIDMyIDAgMCAwIDExNzYgNjQ4IEEgMzIgMzIgMCAwIDAgMTE3NiA3MTAgTCAxMTc2IDc3MiBMIDExNDYgNzcyIEEgMzQgMzQgMCAwIDAgMTA3OCA3NzIgQSAzNCAzNCAwIDAgMCAxMDEwIDc3MiBBIDM0IDM0IDAgMCAwIDk0MiA3NzIgQSAzNCAzNCAwIDAgMCA4NzQgNzcyIEEgMzQgMzQgMCAwIDAgODA2IDc3MiBBIDM0IDM0IDAgMCAwIDczOCA3NzIgQSAzNCAzNCAwIDAgMCA2NzAgNzcyIEEgMzQgMzQgMCAwIDAgNjAyIDc3MiBBIDM0IDM0IDAgMCAwIDUzNCA3NzIgQSAzNCAzNCAwIDAgMCA0NjYgNzcyIEEgMzQgMzQgMCAwIDAgMzk4IDc3MiBBIDM0IDM0IDAgMCAwIDMzMCA3NzIgQSAzNCAzNCAwIDAgMCAyNjIgNzcyIEEgMzQgMzQgMCAwIDAgMTk0IDc3MiBBIDM0IDM0IDAgMCAwIDEyNiA3NzIgQSAzNCAzNCAwIDAgMCA1OCA3NzIgTCAyNCA3NzIgTCAyNCA3MTAgQSAzMiAzMiAwIDAgMCAyNCA2NDggQSAzMiAzMiAwIDAgMCAyNCA1ODYgQSAzMiAzMiAwIDAgMCAyNCA1MjQgQSAzMiAzMiAwIDAgMCAyNCA0NjIgQSAzMiAzMiAwIDAgMCAyNCA0MDAgQSAzMiAzMiAwIDAgMCAyNCAzMzggQSAzMiAzMiAwIDAgMCAyNCAyNzYgQSAzMiAzMiAwIDAgMCAyNCAyMTQgQSAzMiAzMiAwIDAgMCAyNCAxNTIgQSAzMiAzMiAwIDAgMCAyNCA5MCBaIiBmaWxsPSIjNjgwMDJDIiBtYXNrPSJ1cmwoI20pIi8+PHJlY3QgeD0iOTIiIHk9IjExMiIgd2lkdGg9IjEwMTYiIGhlaWdodD0iNTc2IiByeD0iNjgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzY4MDAyQyIgc3Ryb2tlLXdpZHRoPSIxMCIvPjwvc3ZnPg==") !important; }
-      /* Footer uses the same scallop silhouette along its upper edge. */
-      .site footer { border-top:0 !important; }
-      .site footer::before {
-        content:'' !important; position:absolute !important; left:0 !important; right:0 !important;
-        top:-13px !important; height:26px !important; z-index:3 !important; pointer-events:none !important;
-        background:radial-gradient(ellipse 13px 13px at 13px 13px,#68002C 12px,transparent 12.8px) 0 0/26px 26px repeat-x !important;
-      }
-      @media (max-width:760px) {
-        .site .niet-editorial-hero { grid-template-columns:minmax(0,1fr) !important; grid-template-rows:auto auto auto !important; }
-        .site .niet-editorial-hero .hero-left-media { grid-column:1 !important; grid-row:1 !important; aspect-ratio:4/3 !important; }
-        .site .niet-editorial-hero .hero-video-media { grid-column:1 !important; grid-row:2 !important; aspect-ratio:4/3 !important; }
-        .site .niet-editorial-hero .hero-copy { grid-column:1 !important; grid-row:3 !important; }
-        .site .niet-editorial-hero .hero-left-media .niet-banner-slideshow,
-        .site .niet-editorial-hero .hero-left-media > img,
-        .site .niet-editorial-hero .hero-video-media .niet-banner-slideshow,
-        .site .niet-editorial-hero .hero-video-media > img,
-        .site .niet-editorial-hero .hero-video-media > video { left:8% !important; top:14% !important; width:84% !important; height:72% !important; }
+        .site .niet-editorial-hero .hero-video-media .niet-banner-slideshow { inset:10px !important; }
       }
       `}</style>
       <div className="site-topbar">
