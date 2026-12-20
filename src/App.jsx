@@ -2653,8 +2653,18 @@ function App() {
       .custom-flower { color:#f1c64b !important; }
       /* FOOTER — slim editorial strip matching the approved reference. */
       .site footer { position:relative !important; display:flex !important; align-items:center !important; justify-content:space-between !important; gap:clamp(16px,2.4vw,42px) !important; min-height:92px !important; padding:24px clamp(24px,4.5vw,72px) 18px !important; margin-top:0 !important; box-sizing:border-box !important; background:#68002C !important; color:#FFF8E8 !important; border:0 !important; overflow:visible !important; }
-      /* Footer top edge uses the same 18px scallop rhythm as the postage-stamp frames. */
-      .site footer:before { content:'' !important; position:absolute !important; left:0 !important; right:0 !important; top:-9px !important; height:18px !important; pointer-events:none !important; z-index:2 !important; background:radial-gradient(circle at 9px 9px, #68002C 7px, transparent 7.6px) 0 0 / 18px 18px repeat-x !important; }
+      /* Footer edge: broad, soft semicircular stamp scallops matching the supplied reference. */
+      .site footer:before {
+        content:'' !important;
+        position:absolute !important;
+        left:0 !important;
+        right:0 !important;
+        top:-10px !important;
+        height:20px !important;
+        pointer-events:none !important;
+        z-index:2 !important;
+        background:radial-gradient(circle at 10px 10px, #68002C 0 9px, transparent 9.5px) 0 0 / 20px 20px repeat-x !important;
+      }
       .site footer:after { content:none !important; }
       .site footer a { color:#FFF8E8 !important; text-decoration:none !important; }
       .site footer .footer-care { flex:0 0 auto !important; margin:0 !important; white-space:nowrap !important; font-family:'Pacifico',cursive !important; font-style:normal !important; font-size:clamp(22px,2vw,32px) !important; line-height:1 !important; }
