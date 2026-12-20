@@ -2617,9 +2617,12 @@ function App() {
       .niet-editorial-hero .hero-visual img { object-fit:cover !important; }
       .niet-editorial-hero .hero-index { position:absolute !important; right:14px !important; bottom:12px !important; left:auto !important; top:auto !important; z-index:5 !important; color:#FFF8E8 !important; background:rgba(107,0,31,.72); padding:7px 12px; border-radius:99px; font-size:10px; letter-spacing:.14em; }
       .niet-marquee { background:#68002C !important; color:#FFF8E8 !important; border:0 !important; padding:13px 10px !important; display:flex !important; justify-content:space-around !important; gap:24px !important; overflow:hidden !important; white-space:nowrap !important; letter-spacing:.14em !important; font-size:11px !important; }
-      .shop.section { padding-top:42px !important; }
+      .shop.section { padding-top:14px !important; }
       .shop .section-head { border-bottom:1px solid #9a6470 !important; padding-bottom:14px !important; margin-bottom:24px !important; }
-      .shop .section-head h2 { color:#68002C !important; font-family:'Jost',Arial,sans-serif !important; font-style:italic !important; }
+      .shop .section-head h2 { color:#315b32 !important; font-family:'Jost',Arial,sans-serif !important; font-style:italic !important; }
+      @media (max-width: 760px) {
+        .shop.section { padding-top:10px !important; }
+      }
       .shop .section-head .eyebrow { color:#315b32 !important; }
       .shop-layout { grid-template-columns:190px minmax(0,1fr) !important; gap:24px !important; width:100% !important; margin:0 !important; }
       .shop-sidebar { background:#fff0d5 !important; border-radius:18px !important; padding:16px !important; }
@@ -2854,6 +2857,204 @@ function App() {
       @media (max-width:760px) {
         .shop-main .product .product-meta { min-height:76px; gap:6px; }
         .shop-main .product .add-btn { min-height:46px; padding-left:8px; padding-right:8px; }
+      }
+
+      /* APPROVED DESKTOP CATALOG + STORY + CTA + FOOTER COMPOSITION */
+      .site .shop.section {
+        padding:14px 10% 64px !important;
+        margin-top:0 !important;
+      }
+      .site .shop.section .section-head {
+        display:grid !important;
+        grid-template-columns:minmax(0,1fr) minmax(280px,.55fr) !important;
+        align-items:start !important;
+        gap:36px !important;
+        padding:0 0 18px !important;
+        margin:0 0 24px !important;
+        border-bottom:1px solid #9a8173 !important;
+      }
+      .site .shop.section .section-head > div { min-width:0 !important; }
+      .site .shop.section .section-head .eyebrow { display:none !important; }
+      .site .shop.section .section-head h2 {
+        margin:0 !important;
+        color:#315b32 !important;
+        font-family:'Pacifico',cursive !important;
+        font-size:clamp(38px,4.5vw,68px) !important;
+        line-height:1.2 !important;
+        font-weight:400 !important;
+        font-style:normal !important;
+      }
+      .site .shop.section .section-head h2 i { color:#315b32 !important; }
+      .site .shop.section .section-head .section-desc {
+        margin:6px 0 0 !important;
+        color:#85786d !important;
+        font-size:15px !important;
+        line-height:1.9 !important;
+        max-width:440px !important;
+        justify-self:end !important;
+      }
+      .site .shop.section .shop-layout {
+        display:grid !important;
+        grid-template-columns:minmax(220px,285px) minmax(0,1fr) !important;
+        align-items:start !important;
+        gap:34px !important;
+        width:100% !important;
+        margin:0 !important;
+      }
+      .site .shop.section .shop-sidebar {
+        position:relative !important;
+        top:auto !important;
+        max-height:none !important;
+        overflow:visible !important;
+        padding:20px !important;
+        border-radius:24px !important;
+        background:#fff0d5 !important;
+      }
+      .site .shop.section .shop-sidebar .filters { gap:12px !important; }
+      .site .shop.section .shop-sidebar .search {
+        min-height:52px !important;
+        padding:12px 16px !important;
+        border-radius:15px !important;
+        background:#fffaf3 !important;
+        border:1px solid #ddcbb8 !important;
+        margin-bottom:8px !important;
+      }
+      .site .shop.section .shop-sidebar .filter {
+        min-height:48px !important;
+        padding:12px 14px !important;
+        border-radius:12px !important;
+        color:#351c1c !important;
+        background:transparent !important;
+      }
+      .site .shop.section .shop-sidebar .filter.active {
+        color:#fff8e8 !important;
+        background:#315b32 !important;
+      }
+      .site .shop.section .shop-main .product-grid {
+        grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+        gap:20px !important;
+      }
+      .site .shop.section .shop-main .product {
+        border-radius:22px !important;
+        padding:12px !important;
+      }
+      .site .shop.section .shop-main .product-image {
+        padding:10px !important;
+        background:#b9dceb !important;
+      }
+
+      /* Keep the existing Cerita Kami section in the same order and preserve its content. */
+      .site .story { display:grid !important; }
+
+      /* Custom order CTA: full-width forest green panel, cream button, scalloped footer join. */
+      .site .custom {
+        position:relative !important;
+        display:flex !important;
+        flex-direction:column !important;
+        align-items:center !important;
+        justify-content:center !important;
+        text-align:center !important;
+        width:100% !important;
+        min-height:390px !important;
+        margin:0 !important;
+        padding:54px 24px 66px !important;
+        border:0 !important;
+        border-radius:0 !important;
+        background:#315b32 !important;
+        color:#fff8e8 !important;
+        overflow:visible !important;
+        box-sizing:border-box !important;
+      }
+      .site .custom .eyebrow { color:#fff8e8 !important; }
+      .site .custom h2 {
+        margin:0 0 20px !important;
+        color:#fff8e8 !important;
+        font-family:Georgia,'Times New Roman',serif !important;
+        font-size:clamp(42px,5vw,76px) !important;
+        font-weight:400 !important;
+        line-height:1.02 !important;
+      }
+      .site .custom h2 i { color:#e9b3bd !important; }
+      .site .custom > p:not(.eyebrow) {
+        max-width:560px !important;
+        margin:0 auto 30px !important;
+        color:#fff8e8 !important;
+        font-size:16px !important;
+        line-height:1.9 !important;
+      }
+      .site .custom .light-btn {
+        display:inline-flex !important;
+        align-items:center !important;
+        justify-content:center !important;
+        gap:14px !important;
+        min-height:68px !important;
+        padding:16px 34px !important;
+        border:0 !important;
+        border-radius:999px !important;
+        background:#fff0d5 !important;
+        color:#68002c !important;
+        font-size:16px !important;
+        text-decoration:none !important;
+      }
+      .site .custom .custom-flower {
+        position:absolute !important;
+        right:7% !important;
+        top:22px !important;
+        color:#a6a83e !important;
+        opacity:.72 !important;
+        font-size:clamp(90px,12vw,170px) !important;
+        line-height:1 !important;
+        pointer-events:none !important;
+      }
+
+      /* Footer scallop is cream cut-outs across the top edge, not maroon bumps. */
+      .site footer {
+        position:relative !important;
+        min-height:150px !important;
+        margin:0 !important;
+        padding:48px clamp(24px,4.5vw,82px) 30px !important;
+        background:#68002c !important;
+        border-radius:0 !important;
+        overflow:visible !important;
+      }
+      .site footer:before {
+        content:'' !important;
+        position:absolute !important;
+        z-index:3 !important;
+        pointer-events:none !important;
+        left:0 !important;
+        right:0 !important;
+        top:-10px !important;
+        height:20px !important;
+        background:radial-gradient(circle at 10px 10px,#fff8e8 0 9px,transparent 9.5px) 0 0/20px 20px repeat-x !important;
+      }
+      .site footer:after { content:none !important; }
+
+      @media (max-width:1050px) and (min-width:761px) {
+        .site .shop.section { padding-left:5% !important; padding-right:5% !important; }
+        .site .shop.section .shop-layout { grid-template-columns:220px minmax(0,1fr) !important; gap:22px !important; }
+        .site .shop.section .shop-main .product-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+      }
+      @media (max-width:760px) {
+        .site .shop.section { padding:14px 16px 42px !important; }
+        .site .shop.section .section-head {
+          grid-template-columns:1fr !important;
+          gap:8px !important;
+          margin-bottom:16px !important;
+        }
+        .site .shop.section .section-head h2 { font-size:clamp(34px,9vw,48px) !important; }
+        .site .shop.section .section-head .section-desc { justify-self:start !important; margin:0 !important; font-size:13px !important; }
+        .site .shop.section .shop-layout { grid-template-columns:1fr !important; gap:12px !important; }
+        .site .shop.section .shop-sidebar { padding:12px !important; }
+        .site .shop.section .shop-sidebar .filters { flex-direction:row !important; flex-wrap:wrap !important; }
+        .site .shop.section .shop-sidebar .search { flex:1 0 100% !important; }
+        .site .shop.section .shop-sidebar .filters > div { flex:1 1 140px !important; }
+        .site .shop.section .shop-main .product-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:10px !important; }
+        .site .custom { min-height:340px !important; padding:46px 20px 56px !important; }
+        .site .custom h2 { font-size:clamp(34px,9vw,48px) !important; }
+        .site .custom > p:not(.eyebrow) { font-size:14px !important; }
+        .site .custom .custom-flower { right:8px !important; top:12px !important; font-size:72px !important; }
+        .site footer { min-height:unset !important; padding:40px 18px 24px !important; }
       }
     `
     document.head.appendChild(style)
