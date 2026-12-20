@@ -2936,10 +2936,7 @@ function App() {
     }
   }
 
-  async function waOrder() {
-    if (!cart.length) return
-
-    const consultationNo = `NF-K-${Date.now()}`
+  function buildCartWhatsAppMessage() {
     const itemLines = cart.map((item, index) => {
       const qty = Math.max(1, Number(item.qty || 1))
       return [
@@ -2952,7 +2949,7 @@ function App() {
     }).join('\n\n')
 
     const total = cart.reduce((sum, item) => sum + Number(item.price || 0) * Math.max(1, Number(item.qty || 1)), 0)
-    const message = [
+    return [
       'Halo Niet Florist,',
       '',
       'Saya ingin konsultasi untuk produk berikut:',
@@ -2965,12 +2962,21 @@ function App() {
       '',
       'Terima kasih.'
     ].join('\n')
+  }
 
-    const adminWa = String(siteContent.whatsapp || WA).replace(/\D/g, '')
-    const waUrl = `https://wa.me/${adminWa}?text=${encodeWhatsAppText(message)}`
-    // Buka WhatsApp segera; penyimpanan dashboard berjalan terpisah dan tidak boleh menghalangi konsultasi.
-    window.location.assign(waUrl)
+  function buildCartWhatsAppUrl() {
+    const adminWa = String(siteContent?.whatsapp || WA).replace(/\D/g, '').replace(/^0/, '62') || WA
+    return `https://wa.me/${adminWa}?text=${encodeURIComponent(buildCartWhatsAppMessage())}`
+  }
 
+  async function waOrder() {
+    if (!cart.length) return
+
+    const consultationNo = `NF-K-${Date.now()}`
+    const total = cart.reduce((sum, item) => sum + Number(item.price || 0) * Math.max(1, Number(item.qty || 1)), 0)
+
+    // WhatsApp dibuka oleh tautan native pada tombol. Fungsi ini hanya mencatat
+    // konsultasi di dashboard agar proses penyimpanan tidak memblokir navigasi.
     try {
       const consultationItems = cart.map(item => ({
         jenis_produk: 'produk',
@@ -3004,8 +3010,7 @@ function App() {
       setCart([])
       setShowCart(false)
     } catch (err) {
-      // Konsultasi tetap diteruskan ke WhatsApp walaupun pencatatan dashboard gagal.
-      console.error('WhatsApp sudah dibuka, tetapi pengajuan konsultasi gagal dicatat di dashboard:', err)
+      console.error('WhatsApp dibuka melalui tautan tombol, tetapi pengajuan konsultasi gagal dicatat di dashboard:', err)
     }
   }
 
@@ -3037,10 +3042,18 @@ function App() {
       }
       .site .niet-editorial-hero .hero-left-media > img,
       .site .niet-editorial-hero .hero-left-media .niet-banner-slideshow {
-        position:absolute !important; left:6.1% !important; top:6.1% !important;
-        width:87.8% !important; height:83.8% !important; min-height:0 !important;
-        max-width:none !important; object-fit:cover !important; border:0 !important;
-        border-radius:0 !important; z-index:2 !important;
+        position:absolute !important;
+        left:5.8% !important;
+        top:6% !important;
+        width:88.4% !important;
+        height:88% !important;
+        min-height:0 !important;
+        max-width:none !important;
+        object-fit:cover !important;
+        border:0 !important;
+        border-radius:0 !important;
+        z-index:2 !important;
+        overflow:hidden !important;
       }
       /* Video: portrait template recolored maroon; product photos retain the original blue template. */
       .site .niet-editorial-hero .hero-video-media { aspect-ratio:499 / 622 !important; }
@@ -3473,9 +3486,16 @@ function App() {
                   <span>Total</span>
                   <b>{money(total)}</b>
                 </div>
-                <button className="primary-btn full" onClick={waOrder}>
+                <a
+                  className="primary-btn full"
+                  href={buildCartWhatsAppUrl()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => { void waOrder() }}
+                  style={{display:'flex',alignItems:'center',justifyContent:'center',textDecoration:'none',cursor:'pointer'}}
+                >
                   Konsultasi via WhatsApp <ArrowUpRight size={17}/>
-                </button>
+                </a>
               </>
             )}
           </aside>
