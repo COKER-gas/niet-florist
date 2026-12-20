@@ -2257,7 +2257,7 @@ function ProductPhotoCarousel({product,onOpen,compact=false}) {
     return ()=>clearInterval(timer)
   },[product.name,photos.length])
   const move=(delta,e)=>{e?.stopPropagation?.();setIndex(current=>(current+delta+photos.length)%photos.length)}
-  return <div style={{position:'relative',width:'100%',height:'100%',overflow:'hidden'}} onTouchStart={e=>{e.currentTarget.dataset.touchX=String(e.touches[0].clientX)}} onTouchEnd={e=>{const start=Number(e.currentTarget.dataset.touchX||0),diff=e.changedTouches[0].clientX-start;if(Math.abs(diff)>35)move(diff<0?1:-1,e)}}>
+  return <div className="product-photo-carousel" style={{position:'relative',width:'100%',height:'100%',overflow:'hidden'}} onTouchStart={e=>{e.currentTarget.dataset.touchX=String(e.touches[0].clientX)}} onTouchEnd={e=>{const start=Number(e.currentTarget.dataset.touchX||0),diff=e.changedTouches[0].clientX-start;if(Math.abs(diff)>35)move(diff<0?1:-1,e)}}>
     {photos.length ? <img src={photos[index]} alt={`${product.name} foto ${index+1}`} loading="lazy" onClick={onOpen} style={{width:'100%',height:'100%',objectFit:compact?'cover':'contain',cursor:onOpen?'zoom-in':'default'}}/> : (
       <div style={{width:'100%',height:'100%',minHeight:220,display:'flex',alignItems:'center',justifyContent:'center',flexDirection:'column',gap:8,background:'#f3ece6',color:'#9a8177',textAlign:'center',padding:16}}>
         <span aria-hidden="true" style={{fontSize:34,lineHeight:1}}>✿</span>
