@@ -3060,6 +3060,68 @@ function App() {
           inset:10px !important;
         }
       }
+
+      /* APPROVED POSTAGE-STAMP FRAME — smooth rounded scallops, not dots or zigzags. */
+      .site .niet-editorial-hero .hero-left-media,
+      .site .niet-editorial-hero .hero-video-media,
+      .site .shop-main .product-image,
+      .site .story-art {
+        position:relative !important; isolation:isolate !important; overflow:visible !important;
+        clip-path:none !important; -webkit-mask:none !important; mask:none !important;
+        border:0 !important; border-radius:0 !important; padding:0 !important;
+        background:transparent !important;
+      }
+      .site .niet-editorial-hero .hero-left-media::before,
+      .site .niet-editorial-hero .hero-video-media::before,
+      .site .shop-main .product-image::before,
+      .site .story-art::before {
+        content:'' !important; position:absolute !important; inset:0 !important; z-index:7 !important;
+        pointer-events:none !important; background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAwIDgwMCI+PGRlZnM+PG1hc2sgaWQ9Im0iPjxyZWN0IHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgZmlsbD0id2hpdGUiLz48cmVjdCB4PSI5MiIgeT0iMTEyIiB3aWR0aD0iMTAxNiIgaGVpZ2h0PSI1NzYiIHJ4PSI2OCIgZmlsbD0iYmxhY2siLz48L21hc2s+PC9kZWZzPjxwYXRoIGQ9Ik0gMjQgMjggTCA1NCAyOCBBIDM0IDM0IDAgMCAwIDEyMiAyOCBBIDM0IDM0IDAgMCAwIDE5MCAyOCBBIDM0IDM0IDAgMCAwIDI1OCAyOCBBIDM0IDM0IDAgMCAwIDMyNiAyOCBBIDM0IDM0IDAgMCAwIDM5NCAyOCBBIDM0IDM0IDAgMCAwIDQ2MiAyOCBBIDM0IDM0IDAgMCAwIDUzMCAyOCBBIDM0IDM0IDAgMCAwIDU5OCAyOCBBIDM0IDM0IDAgMCAwIDY2NiAyOCBBIDM0IDM0IDAgMCAwIDczNCAyOCBBIDM0IDM0IDAgMCAwIDgwMiAyOCBBIDM0IDM0IDAgMCAwIDg3MCAyOCBBIDM0IDM0IDAgMCAwIDkzOCAyOCBBIDM0IDM0IDAgMCAwIDEwMDYgMjggQSAzNCAzNCAwIDAgMCAxMDc0IDI4IEEgMzQgMzQgMCAwIDAgMTE0MiAyOCBMIDExNzYgMjggTCAxMTc2IDkwIEEgMzIgMzIgMCAwIDAgMTE3NiAxNTIgQSAzMiAzMiAwIDAgMCAxMTc2IDIxNCBBIDMyIDMyIDAgMCAwIDExNzYgMjc2IEEgMzIgMzIgMCAwIDAgMTE3NiAzMzggQSAzMiAzMiAwIDAgMCAxMTc2IDQwMCBBIDMyIDMyIDAgMCAwIDExNzYgNDYyIEEgMzIgMzIgMCAwIDAgMTE3NiA1MjQgQSAzMiAzMiAwIDAgMCAxMTc2IDU4NiBBIDMyIDMyIDAgMCAwIDExNzYgNjQ4IEEgMzIgMzIgMCAwIDAgMTE3NiA3MTAgTCAxMTc2IDc3MiBMIDExNDYgNzcyIEEgMzQgMzQgMCAwIDAgMTA3OCA3NzIgQSAzNCAzNCAwIDAgMCAxMDEwIDc3MiBBIDM0IDM0IDAgMCAwIDk0MiA3NzIgQSAzNCAzNCAwIDAgMCA4NzQgNzcyIEEgMzQgMzQgMCAwIDAgODA2IDc3MiBBIDM0IDM0IDAgMCAwIDczOCA3NzIgQSAzNCAzNCAwIDAgMCA2NzAgNzcyIEEgMzQgMzQgMCAwIDAgNjAyIDc3MiBBIDM0IDM0IDAgMCAwIDUzNCA3NzIgQSAzNCAzNCAwIDAgMCA0NjYgNzcyIEEgMzQgMzQgMCAwIDAgMzk4IDc3MiBBIDM0IDM0IDAgMCAwIDMzMCA3NzIgQSAzNCAzNCAwIDAgMCAyNjIgNzcyIEEgMzQgMzQgMCAwIDAgMTk0IDc3MiBBIDM0IDM0IDAgMCAwIDEyNiA3NzIgQSAzNCAzNCAwIDAgMCA1OCA3NzIgTCAyNCA3NzIgTCAyNCA3MTAgQSAzMiAzMiAwIDAgMCAyNCA2NDggQSAzMiAzMiAwIDAgMCAyNCA1ODYgQSAzMiAzMiAwIDAgMCAyNCA1MjQgQSAzMiAzMiAwIDAgMCAyNCA0NjIgQSAzMiAzMiAwIDAgMCAyNCA0MDAgQSAzMiAzMiAwIDAgMCAyNCAzMzggQSAzMiAzMiAwIDAgMCAyNCAyNzYgQSAzMiAzMiAwIDAgMCAyNCAyMTQgQSAzMiAzMiAwIDAgMCAyNCAxNTIgQSAzMiAzMiAwIDAgMCAyNCA5MCBaIiBmaWxsPSIjNjgwMDJDIiBtYXNrPSJ1cmwoI20pIi8+PHJlY3QgeD0iOTIiIHk9IjExMiIgd2lkdGg9IjEwMTYiIGhlaWdodD0iNTc2IiByeD0iNjgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzY4MDAyQyIgc3Ryb2tlLXdpZHRoPSIxMCIvPjwvc3ZnPg==") !important;
+        background-size:100% 100% !important; background-repeat:no-repeat !important;
+      }
+      .site .niet-editorial-hero .hero-left-media,
+      .site .niet-editorial-hero .hero-video-media { aspect-ratio: 1 / 1 !important; }
+      .site .niet-editorial-hero .hero-left-media .niet-banner-slideshow,
+      .site .niet-editorial-hero .hero-left-media > img,
+      .site .niet-editorial-hero .hero-video-media .niet-banner-slideshow,
+      .site .niet-editorial-hero .hero-video-media > img,
+      .site .niet-editorial-hero .hero-video-media > video {
+        position:absolute !important; left:8% !important; top:14% !important;
+        width:84% !important; height:72% !important; inset:auto !important;
+        object-fit:cover !important; border:0 !important; border-radius:42px !important;
+        overflow:hidden !important; z-index:2 !important;
+      }
+      .site .shop-main .product-image { background:transparent !important; aspect-ratio: 4 / 5 !important; }
+      .site .shop-main .product-image::before {
+        filter:none !important;
+        background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAwIDgwMCI+PGRlZnM+PG1hc2sgaWQ9Im0iPjxyZWN0IHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgZmlsbD0id2hpdGUiLz48cmVjdCB4PSI5MiIgeT0iMTEyIiB3aWR0aD0iMTAxNiIgaGVpZ2h0PSI1NzYiIHJ4PSI2OCIgZmlsbD0iYmxhY2siLz48L21hc2s+PC9kZWZzPjxwYXRoIGQ9Ik0gMjQgMjggTCA1NCAyOCBBIDM0IDM0IDAgMCAwIDEyMiAyOCBBIDM0IDM0IDAgMCAwIDE5MCAyOCBBIDM0IDM0IDAgMCAwIDI1OCAyOCBBIDM0IDM0IDAgMCAwIDMyNiAyOCBBIDM0IDM0IDAgMCAwIDM5NCAyOCBBIDM0IDM0IDAgMCAwIDQ2MiAyOCBBIDM0IDM0IDAgMCAwIDUzMCAyOCBBIDM0IDM0IDAgMCAwIDU5OCAyOCBBIDM0IDM0IDAgMCAwIDY2NiAyOCBBIDM0IDM0IDAgMCAwIDczNCAyOCBBIDM0IDM0IDAgMCAwIDgwMiAyOCBBIDM0IDM0IDAgMCAwIDg3MCAyOCBBIDM0IDM0IDAgMCAwIDkzOCAyOCBBIDM0IDM0IDAgMCAwIDEwMDYgMjggQSAzNCAzNCAwIDAgMCAxMDc0IDI4IEEgMzQgMzQgMCAwIDAgMTE0MiAyOCBMIDExNzYgMjggTCAxMTc2IDkwIEEgMzIgMzIgMCAwIDAgMTE3NiAxNTIgQSAzMiAzMiAwIDAgMCAxMTc2IDIxNCBBIDMyIDMyIDAgMCAwIDExNzYgMjc2IEEgMzIgMzIgMCAwIDAgMTE3NiAzMzggQSAzMiAzMiAwIDAgMCAxMTc2IDQwMCBBIDMyIDMyIDAgMCAwIDExNzYgNDYyIEEgMzIgMzIgMCAwIDAgMTE3NiA1MjQgQSAzMiAzMiAwIDAgMCAxMTc2IDU4NiBBIDMyIDMyIDAgMCAwIDExNzYgNjQ4IEEgMzIgMzIgMCAwIDAgMTE3NiA3MTAgTCAxMTc2IDc3MiBMIDExNDYgNzcyIEEgMzQgMzQgMCAwIDAgMTA3OCA3NzIgQSAzNCAzNCAwIDAgMCAxMDEwIDc3MiBBIDM0IDM0IDAgMCAwIDk0MiA3NzIgQSAzNCAzNCAwIDAgMCA4NzQgNzcyIEEgMzQgMzQgMCAwIDAgODA2IDc3MiBBIDM0IDM0IDAgMCAwIDczOCA3NzIgQSAzNCAzNCAwIDAgMCA2NzAgNzcyIEEgMzQgMzQgMCAwIDAgNjAyIDc3MiBBIDM0IDM0IDAgMCAwIDUzNCA3NzIgQSAzNCAzNCAwIDAgMCA0NjYgNzcyIEEgMzQgMzQgMCAwIDAgMzk4IDc3MiBBIDM0IDM0IDAgMCAwIDMzMCA3NzIgQSAzNCAzNCAwIDAgMCAyNjIgNzcyIEEgMzQgMzQgMCAwIDAgMTk0IDc3MiBBIDM0IDM0IDAgMCAwIDEyNiA3NzIgQSAzNCAzNCAwIDAgMCA1OCA3NzIgTCAyNCA3NzIgTCAyNCA3MTAgQSAzMiAzMiAwIDAgMCAyNCA2NDggQSAzMiAzMiAwIDAgMCAyNCA1ODYgQSAzMiAzMiAwIDAgMCAyNCA1MjQgQSAzMiAzMiAwIDAgMCAyNCA0NjIgQSAzMiAzMiAwIDAgMCAyNCA0MDAgQSAzMiAzMiAwIDAgMCAyNCAzMzggQSAzMiAzMiAwIDAgMCAyNCAyNzYgQSAzMiAzMiAwIDAgMCAyNCAyMTQgQSAzMiAzMiAwIDAgMCAyNCAxNTIgQSAzMiAzMiAwIDAgMCAyNCA5MCBaIiBmaWxsPSIjNjgwMDJDIiBtYXNrPSJ1cmwoI20pIi8+PHJlY3QgeD0iOTIiIHk9IjExMiIgd2lkdGg9IjEwMTYiIGhlaWdodD0iNTc2IiByeD0iNjgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzY4MDAyQyIgc3Ryb2tlLXdpZHRoPSIxMCIvPjwvc3ZnPg==") !important;
+      }
+      .site .shop-main .product-image img,
+      .site .shop-main .product-image .product-photo-carousel {
+        position:relative !important; z-index:2 !important; width:84% !important;
+        height:72% !important; margin:14% 8% !important; object-fit:cover !important;
+        border-radius:34px !important; background:transparent !important;
+      }
+      .site .shop-main .product-image .heart { z-index:9 !important; }
+      .site .story-art::before { background-image:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAwIDgwMCI+PGRlZnM+PG1hc2sgaWQ9Im0iPjxyZWN0IHdpZHRoPSIxMjAwIiBoZWlnaHQ9IjgwMCIgZmlsbD0id2hpdGUiLz48cmVjdCB4PSI5MiIgeT0iMTEyIiB3aWR0aD0iMTAxNiIgaGVpZ2h0PSI1NzYiIHJ4PSI2OCIgZmlsbD0iYmxhY2siLz48L21hc2s+PC9kZWZzPjxwYXRoIGQ9Ik0gMjQgMjggTCA1NCAyOCBBIDM0IDM0IDAgMCAwIDEyMiAyOCBBIDM0IDM0IDAgMCAwIDE5MCAyOCBBIDM0IDM0IDAgMCAwIDI1OCAyOCBBIDM0IDM0IDAgMCAwIDMyNiAyOCBBIDM0IDM0IDAgMCAwIDM5NCAyOCBBIDM0IDM0IDAgMCAwIDQ2MiAyOCBBIDM0IDM0IDAgMCAwIDUzMCAyOCBBIDM0IDM0IDAgMCAwIDU5OCAyOCBBIDM0IDM0IDAgMCAwIDY2NiAyOCBBIDM0IDM0IDAgMCAwIDczNCAyOCBBIDM0IDM0IDAgMCAwIDgwMiAyOCBBIDM0IDM0IDAgMCAwIDg3MCAyOCBBIDM0IDM0IDAgMCAwIDkzOCAyOCBBIDM0IDM0IDAgMCAwIDEwMDYgMjggQSAzNCAzNCAwIDAgMCAxMDc0IDI4IEEgMzQgMzQgMCAwIDAgMTE0MiAyOCBMIDExNzYgMjggTCAxMTc2IDkwIEEgMzIgMzIgMCAwIDAgMTE3NiAxNTIgQSAzMiAzMiAwIDAgMCAxMTc2IDIxNCBBIDMyIDMyIDAgMCAwIDExNzYgMjc2IEEgMzIgMzIgMCAwIDAgMTE3NiAzMzggQSAzMiAzMiAwIDAgMCAxMTc2IDQwMCBBIDMyIDMyIDAgMCAwIDExNzYgNDYyIEEgMzIgMzIgMCAwIDAgMTE3NiA1MjQgQSAzMiAzMiAwIDAgMCAxMTc2IDU4NiBBIDMyIDMyIDAgMCAwIDExNzYgNjQ4IEEgMzIgMzIgMCAwIDAgMTE3NiA3MTAgTCAxMTc2IDc3MiBMIDExNDYgNzcyIEEgMzQgMzQgMCAwIDAgMTA3OCA3NzIgQSAzNCAzNCAwIDAgMCAxMDEwIDc3MiBBIDM0IDM0IDAgMCAwIDk0MiA3NzIgQSAzNCAzNCAwIDAgMCA4NzQgNzcyIEEgMzQgMzQgMCAwIDAgODA2IDc3MiBBIDM0IDM0IDAgMCAwIDczOCA3NzIgQSAzNCAzNCAwIDAgMCA2NzAgNzcyIEEgMzQgMzQgMCAwIDAgNjAyIDc3MiBBIDM0IDM0IDAgMCAwIDUzNCA3NzIgQSAzNCAzNCAwIDAgMCA0NjYgNzcyIEEgMzQgMzQgMCAwIDAgMzk4IDc3MiBBIDM0IDM0IDAgMCAwIDMzMCA3NzIgQSAzNCAzNCAwIDAgMCAyNjIgNzcyIEEgMzQgMzQgMCAwIDAgMTk0IDc3MiBBIDM0IDM0IDAgMCAwIDEyNiA3NzIgQSAzNCAzNCAwIDAgMCA1OCA3NzIgTCAyNCA3NzIgTCAyNCA3MTAgQSAzMiAzMiAwIDAgMCAyNCA2NDggQSAzMiAzMiAwIDAgMCAyNCA1ODYgQSAzMiAzMiAwIDAgMCAyNCA1MjQgQSAzMiAzMiAwIDAgMCAyNCA0NjIgQSAzMiAzMiAwIDAgMCAyNCA0MDAgQSAzMiAzMiAwIDAgMCAyNCAzMzggQSAzMiAzMiAwIDAgMCAyNCAyNzYgQSAzMiAzMiAwIDAgMCAyNCAyMTQgQSAzMiAzMiAwIDAgMCAyNCAxNTIgQSAzMiAzMiAwIDAgMCAyNCA5MCBaIiBmaWxsPSIjNjgwMDJDIiBtYXNrPSJ1cmwoI20pIi8+PHJlY3QgeD0iOTIiIHk9IjExMiIgd2lkdGg9IjEwMTYiIGhlaWdodD0iNTc2IiByeD0iNjgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzY4MDAyQyIgc3Ryb2tlLXdpZHRoPSIxMCIvPjwvc3ZnPg==") !important; }
+      /* Footer uses the same scallop silhouette along its upper edge. */
+      .site footer { border-top:0 !important; }
+      .site footer::before {
+        content:'' !important; position:absolute !important; left:0 !important; right:0 !important;
+        top:-13px !important; height:26px !important; z-index:3 !important; pointer-events:none !important;
+        background:radial-gradient(ellipse 13px 13px at 13px 13px,#68002C 12px,transparent 12.8px) 0 0/26px 26px repeat-x !important;
+      }
+      @media (max-width:760px) {
+        .site .niet-editorial-hero { grid-template-columns:minmax(0,1fr) !important; grid-template-rows:auto auto auto !important; }
+        .site .niet-editorial-hero .hero-left-media { grid-column:1 !important; grid-row:1 !important; aspect-ratio:4/3 !important; }
+        .site .niet-editorial-hero .hero-video-media { grid-column:1 !important; grid-row:2 !important; aspect-ratio:4/3 !important; }
+        .site .niet-editorial-hero .hero-copy { grid-column:1 !important; grid-row:3 !important; }
+        .site .niet-editorial-hero .hero-left-media .niet-banner-slideshow,
+        .site .niet-editorial-hero .hero-left-media > img,
+        .site .niet-editorial-hero .hero-video-media .niet-banner-slideshow,
+        .site .niet-editorial-hero .hero-video-media > img,
+        .site .niet-editorial-hero .hero-video-media > video { left:8% !important; top:14% !important; width:84% !important; height:72% !important; }
+      }
       `}</style>
       <div className="site-topbar">
         <div className="announcement">
