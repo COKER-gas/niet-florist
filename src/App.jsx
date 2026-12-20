@@ -1632,7 +1632,7 @@ function AdminPanel({user,onLogout,onClose}) {
       <header className="admin-topbar" style={{height:92,flex:'0 0 92px',background:'#fbf8f2',borderBottom:'1px solid #e6ddd4',display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 28px',boxSizing:'border-box'}}>
         <div style={{display:'flex',alignItems:'center',gap:13}}>
           <img src={NIET_LOGO} alt="Niet Florist" style={{width:54,height:54,objectFit:'contain',borderRadius:0}}/>
-          <div style={{fontFamily:'Georgia,serif',fontSize:27,color:'#392a25',lineHeight:1}}>niet florist</small></div>
+          <div style={{fontFamily:'Georgia,serif',fontSize:27,color:'#392a25',lineHeight:1}}>niet florist</div>
         </div>
         <div style={{display:'flex',alignItems:'center',gap:12}}>
           <span style={{fontSize:13,color:'#6f5b52'}}>Login sebagai {user.name||user.email}</span>
@@ -3012,101 +3012,59 @@ function App() {
   return (
     <div className="site">
       <style>{`
-      /* POSTAGE STAMP — one consistent rounded scallop treatment */
+      /* FINAL STAMP FRAME FIX: true rounded scallops on frame edges; never across the media. */
       .site .niet-editorial-hero .hero-left-media,
       .site .niet-editorial-hero .hero-video-media,
       .site .shop-main .product-image,
       .site .story-art {
+        clip-path:none !important;
+        border:0 !important;
+        border-radius:0 !important;
+        overflow:hidden !important;
         position:relative !important;
         isolation:isolate !important;
-        overflow:hidden !important;
-        border:0 !important;
-        border-radius:16px !important;
-        clip-path:none !important;
       }
       .site .niet-editorial-hero .hero-left-media,
       .site .niet-editorial-hero .hero-video-media {
         background:#68002C !important;
-        padding:20px !important;
+        padding:16px !important;
       }
-      .site .shop-main .product-image {
-        background:#B9DCEB !important;
-        padding:18px !important;
-      }
-      .site .story-art {
-        background:#68002C !important;
-        padding:18px !important;
-      }
+      .site .shop-main .product-image { background:#B9DCEB !important; padding:12px !important; }
+      .site .story-art { background:#68002C !important; }
       .site .niet-editorial-hero .hero-left-media::after,
       .site .niet-editorial-hero .hero-video-media::after,
       .site .shop-main .product-image::after,
       .site .story-art::after {
         content:'' !important;
+        display:block !important;
         position:absolute !important;
         inset:0 !important;
-        display:block !important;
         z-index:8 !important;
         pointer-events:none !important;
-        border-radius:16px !important;
         background:
-          radial-gradient(circle at 12px 0, #FFF8E8 0 11px, transparent 11.4px) 16px 0 / 24px 12px repeat-x,
-          radial-gradient(circle at 12px 100%, #FFF8E8 0 11px, transparent 11.4px) 16px 100% / 24px 12px repeat-x,
-          radial-gradient(circle at 0 12px, #FFF8E8 0 11px, transparent 11.4px) 0 16px / 12px 24px repeat-y,
-          radial-gradient(circle at 100% 12px, #FFF8E8 0 11px, transparent 11.4px) 100% 16px / 12px 24px repeat-y !important;
+          radial-gradient(circle at 9px 0, #FFF8E8 0 7.5px, transparent 8px) 0 0 / 18px 9px repeat-x,
+          radial-gradient(circle at 9px 100%, #FFF8E8 0 7.5px, transparent 8px) 0 100% / 18px 9px repeat-x,
+          radial-gradient(circle at 0 9px, #FFF8E8 0 7.5px, transparent 8px) 0 0 / 9px 18px repeat-y,
+          radial-gradient(circle at 100% 9px, #FFF8E8 0 7.5px, transparent 8px) 100% 0 / 9px 18px repeat-y !important;
       }
       .site .niet-editorial-hero .hero-left-media .niet-banner-slideshow,
-      .site .niet-editorial-hero .hero-video-media .niet-banner-slideshow,
+      .site .niet-editorial-hero .hero-video-media .niet-banner-slideshow {
+        background:#fff !important;
+        inset:16px !important;
+        overflow:hidden !important;
+      }
+      .site .niet-editorial-hero .niet-banner-slideshow img { background:#fff !important; object-fit:contain !important; }
       .site .niet-editorial-hero .hero-left-media > img,
       .site .niet-editorial-hero .hero-video-media > img,
-      .site .niet-editorial-hero .hero-video-media > video {
-        position:absolute !important;
-        inset:20px !important;
-        width:calc(100% - 40px) !important;
-        height:calc(100% - 40px) !important;
-        overflow:hidden !important;
-        z-index:2 !important;
-        object-fit:contain !important;
-      }
-      .site .niet-editorial-hero .hero-left-media .niet-banner-slideshow img,
-      .site .niet-editorial-hero .hero-video-media .niet-banner-slideshow img,
-      .site .shop-main .product-image img,
-      .site .shop-main .product-image .product-photo-carousel {
-        background:#fff !important;
-        object-fit:contain !important;
-      }
+      .site .niet-editorial-hero .hero-video-media > video { background:#fff !important; object-fit:contain !important; }
       .site .shop-main .product-image .product-photo-carousel,
-      .site .shop-main .product-image img {
-        position:relative !important;
-        z-index:2 !important;
-      }
-      .site footer { overflow:visible !important; }
-      .site footer::before {
-        content:'' !important;
-        position:absolute !important;
-        left:0 !important;
-        right:0 !important;
-        top:-12px !important;
-        height:24px !important;
-        z-index:5 !important;
-        pointer-events:none !important;
-        background:radial-gradient(circle at 12px 12px, #68002C 0 11px, transparent 11.4px) 0 0 / 24px 24px repeat-x !important;
-      }
+      .site .shop-main .product-image img { background:#fff !important; }
       @media (max-width:760px) {
         .site .niet-editorial-hero .hero-left-media,
-        .site .niet-editorial-hero .hero-video-media { padding:14px !important; }
+        .site .niet-editorial-hero .hero-video-media { padding:10px !important; }
         .site .niet-editorial-hero .hero-left-media .niet-banner-slideshow,
-        .site .niet-editorial-hero .hero-video-media .niet-banner-slideshow,
-        .site .niet-editorial-hero .hero-left-media > img,
-        .site .niet-editorial-hero .hero-video-media > img,
-        .site .niet-editorial-hero .hero-video-media > video {
-          inset:14px !important;
-          width:calc(100% - 28px) !important;
-          height:calc(100% - 28px) !important;
-        }
-        .site .shop-main .product-image { padding:14px !important; }
-        .site .story-art { padding:14px !important; }
+        .site .niet-editorial-hero .hero-video-media .niet-banner-slideshow { inset:10px !important; }
       }
-
       `}</style>
       <div className="site-topbar">
         <div className="announcement">
@@ -3128,7 +3086,7 @@ function App() {
           onClick={()=>{setMenu(false);setAdminMode('closed');setShowCustomerAccount(false);setShowCart(false);window.setTimeout(()=>document.getElementById('home')?.scrollIntoView({behavior:'smooth',block:'start'}),0)}}
         >
           <img src={NIET_LOGO} alt="Logo Niet Florist" style={{width:54,height:54,objectFit:"contain",borderRadius:0,flexShrink:0}}/>
-          <span>niet florist<small>FLOWERS WITH A STORY</small></span>
+          <span>niet florist</span>
         </a>
 
         <nav className={menu?'nav open':'nav'}>
