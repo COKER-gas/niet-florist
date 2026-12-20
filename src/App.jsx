@@ -3065,6 +3065,64 @@ function App() {
         .site .niet-editorial-hero .hero-left-media .niet-banner-slideshow,
         .site .niet-editorial-hero .hero-video-media .niet-banner-slideshow { inset:10px !important; }
       }
+
+      /* NIET FLORIST — FINAL STAMP GEOMETRY: broad, rounded scallops */
+      .site .niet-editorial-hero .hero-left-media,
+      .site .niet-editorial-hero .hero-video-media,
+      .site .shop-main .product-image,
+      .site .story-art {
+        border:0 !important; border-radius:0 !important; clip-path:none !important;
+        overflow:hidden !important; position:relative !important; isolation:isolate !important;
+      }
+      .site .niet-editorial-hero .hero-left-media,
+      .site .niet-editorial-hero .hero-video-media { background:#68002C !important; padding:24px !important; }
+      .site .shop-main .product-image { background:#B9DCEB !important; padding:20px !important; }
+      .site .story-art { background:#68002C !important; padding:20px !important; }
+      .site .niet-editorial-hero .hero-left-media::after,
+      .site .niet-editorial-hero .hero-video-media::after,
+      .site .shop-main .product-image::after,
+      .site .story-art::after {
+        content:'' !important; display:block !important; position:absolute !important;
+        inset:0 !important; z-index:8 !important; pointer-events:none !important;
+        background:
+          radial-gradient(circle at 14px 0, #FFF8E8 0 10px, transparent 10.6px) 0 0 / 28px 14px repeat-x,
+          radial-gradient(circle at 14px 100%, #FFF8E8 0 10px, transparent 10.6px) 0 100% / 28px 14px repeat-x,
+          radial-gradient(circle at 0 14px, #FFF8E8 0 10px, transparent 10.6px) 0 0 / 14px 28px repeat-y,
+          radial-gradient(circle at 100% 14px, #FFF8E8 0 10px, transparent 10.6px) 100% 0 / 14px 28px repeat-y !important;
+      }
+      .site .niet-editorial-hero .hero-left-media img,
+      .site .niet-editorial-hero .hero-video-media video,
+      .site .niet-editorial-hero .hero-video-media img {
+        position:absolute !important; inset:24px !important;
+        width:calc(100% - 48px) !important; height:calc(100% - 48px) !important;
+        object-fit:contain !important; z-index:2 !important;
+      }
+      .site .niet-editorial-hero .hero-left-media .niet-banner-slideshow,
+      .site .niet-editorial-hero .hero-video-media .niet-banner-slideshow {
+        position:absolute !important; inset:24px !important; z-index:2 !important; overflow:hidden !important;
+      }
+      .site .shop-main .product-image img,
+      .site .shop-main .product-image .product-photo-carousel { background:#fff !important; }
+      .site footer { overflow:visible !important; }
+      .site footer::before {
+        content:'' !important; position:absolute !important; left:0 !important; right:0 !important;
+        top:-14px !important; height:28px !important; z-index:5 !important; pointer-events:none !important;
+        background:radial-gradient(circle at 14px 14px, #68002C 0 13px, transparent 13.6px) 0 0 / 28px 28px repeat-x !important;
+      }
+      @media (max-width:760px) {
+        .site .niet-editorial-hero .hero-left-media,
+        .site .niet-editorial-hero .hero-video-media { padding:14px !important; }
+        .site .niet-editorial-hero .hero-left-media img,
+        .site .niet-editorial-hero .hero-video-media video,
+        .site .niet-editorial-hero .hero-video-media img {
+          inset:14px !important; width:calc(100% - 28px) !important;
+          height:calc(100% - 28px) !important;
+        }
+        .site .niet-editorial-hero .hero-left-media .niet-banner-slideshow,
+        .site .niet-editorial-hero .hero-video-media .niet-banner-slideshow { inset:14px !important; }
+        .site .shop-main .product-image { padding:14px !important; }
+      }
+
       `}</style>
       <div className="site-topbar">
         <div className="announcement">
