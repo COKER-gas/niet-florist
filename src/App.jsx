@@ -3461,6 +3461,52 @@ function App() {
         .site .shop-main .product-meta-price span { font-size:11px !important; }
         .site .shop-main .product-image { padding:9px !important; }
       }
+      /* FINAL CATALOG CARD MATCH — scoped to catalog only. */
+      .site .shop-main .product-image {
+        position:relative !important; display:block !important; width:100% !important;
+        aspect-ratio:499 / 622 !important; height:auto !important; box-sizing:border-box !important;
+        padding:0 !important; overflow:hidden !important; background:#9DD8F4 !important;
+        border:0 !important; border-radius:0 !important;
+      }
+      .site .shop-main .product-image::after {
+        content:'' !important; position:absolute !important; inset:0 !important; z-index:8 !important;
+        pointer-events:none !important;
+        background:
+          radial-gradient(circle at 9px 0, #FFF8E8 0 6px, transparent 6.5px) 0 0 / 18px 9px repeat-x,
+          radial-gradient(circle at 9px 100%, #FFF8E8 0 6px, transparent 6.5px) 0 100% / 18px 9px repeat-x,
+          radial-gradient(circle at 0 9px, #FFF8E8 0 6px, transparent 6.5px) 0 0 / 9px 18px repeat-y,
+          radial-gradient(circle at 100% 9px, #FFF8E8 0 6px, transparent 6.5px) 100% 0 / 9px 18px repeat-y !important;
+      }
+      .site .shop-main .product-image > .product-photo-carousel {
+        position:absolute !important; left:8% !important; top:6.5% !important;
+        width:84% !important; height:87% !important; z-index:2 !important;
+        overflow:hidden !important; background:transparent !important;
+      }
+      .site .shop-main .product-image > .product-photo-carousel > img {
+        display:block !important; width:100% !important; height:100% !important;
+        max-width:none !important; object-fit:cover !important; object-position:center center !important;
+      }
+      .site .shop-main .product-image .heart { z-index:12 !important; top:5% !important; right:5% !important; }
+      .site .shop-main .product-image .product-tag { display:none !important; }
+      .site .shop-main .product-meta {
+        min-height:0 !important; padding:12px 2px 0 !important; margin:0 !important;
+        align-items:flex-start !important; gap:8px !important;
+      }
+      .site .shop-main .product-meta-main p { display:none !important; }
+      .site .shop-main .product-meta h3 {
+        margin:0 !important; font-family:'Jost',Arial,sans-serif !important;
+        font-size:clamp(18px,1.65vw,26px) !important; line-height:1.08 !important; font-weight:700 !important;
+      }
+      .site .shop-main .product-meta-price { gap:3px !important; }
+      .site .shop-main .product-meta-price strong { font-size:clamp(13px,1.15vw,18px) !important; font-weight:700 !important; }
+      .site .shop-main .product-meta-price span { font-size:clamp(12px,1vw,16px) !important; font-weight:500 !important; }
+      .site .shop-main .product > .add-btn { margin-top:10px !important; }
+      .site .shop-main .product { padding:12px !important; }
+      @media (max-width:760px) {
+        .site .shop-main .product-image { aspect-ratio:499 / 622 !important; }
+        .site .shop-main .product-meta { min-height:0 !important; padding-top:10px !important; }
+        .site .shop-main .product-meta h3 { font-size:16px !important; }
+      }
       `}</style>
       <div className="site-topbar">
         <div className="announcement">
@@ -3619,12 +3665,10 @@ function App() {
                   <button className="heart" aria-label="Favorit" onClick={e=>e.stopPropagation()}>
                     <Heart size={17}/>
                   </button>
-                  {p.tag&&<span className="product-tag">{p.tag}</span>}
                 </div>
                 <div className="product-meta">
                   <div className="product-meta-main">
                     <h3>{p.name}</h3>
-                    <p>{(p.menuCatalog||[]).join(', ')}{(p.subMenuCatalog||[]).length?` · ${(p.subMenuCatalog||[]).join(', ')}`:''}</p>
                   </div>
                   <div className="product-meta-price">
                     <strong>{money(p.price)}</strong>
