@@ -2662,11 +2662,11 @@ function App() {
         position:absolute !important;
         left:0 !important;
         right:0 !important;
-        top:-10px !important;
-        height:20px !important;
+        top:0 !important;
+        height:24px !important;
         pointer-events:none !important;
-        z-index:2 !important;
-        background:radial-gradient(circle at 10px 10px, #68002C 0 9px, transparent 9.5px) 0 0 / 20px 20px repeat-x !important;
+        z-index:3 !important;
+        background:radial-gradient(circle at 22px 0, #FFF8E8 0 21px, transparent 21.6px) 0 0 / 44px 24px repeat-x !important;
       }
       .site footer:after { content:none !important; }
       .site footer a { color:#FFF8E8 !important; text-decoration:none !important; }
@@ -2955,9 +2955,9 @@ function App() {
         justify-content:center !important;
         text-align:center !important;
         width:100% !important;
-        min-height:390px !important;
+        min-height:460px !important;
         margin:0 !important;
-        padding:54px 24px 66px !important;
+        padding:76px 24px 78px !important;
         border:0 !important;
         border-radius:0 !important;
         background:#315b32 !important;
@@ -2967,12 +2967,17 @@ function App() {
       }
       .site .custom .eyebrow { color:#fff8e8 !important; }
       .site .custom h2 {
+        position:relative !important;
+        display:block !important;
+        transform:none !important;
+        overflow:visible !important;
         margin:0 0 20px !important;
+        padding:0 !important;
         color:#fff8e8 !important;
         font-family:Georgia,'Times New Roman',serif !important;
         font-size:clamp(42px,5vw,76px) !important;
         font-weight:400 !important;
-        line-height:1.02 !important;
+        line-height:1.08 !important;
       }
       .site .custom h2 i { color:#e9b3bd !important; }
       .site .custom > p:not(.eyebrow) {
@@ -3012,7 +3017,7 @@ function App() {
         position:relative !important;
         min-height:150px !important;
         margin:0 !important;
-        padding:48px clamp(24px,4.5vw,82px) 30px !important;
+        padding:54px clamp(24px,4.5vw,82px) 30px !important;
         background:#68002c !important;
         border-radius:0 !important;
         overflow:visible !important;
@@ -3024,9 +3029,9 @@ function App() {
         pointer-events:none !important;
         left:0 !important;
         right:0 !important;
-        top:-10px !important;
-        height:20px !important;
-        background:radial-gradient(circle at 10px 10px,#fff8e8 0 9px,transparent 9.5px) 0 0/20px 20px repeat-x !important;
+        top:0 !important;
+        height:24px !important;
+        background:radial-gradient(circle at 22px 0, #FFF8E8 0 21px, transparent 21.6px) 0 0 / 44px 24px repeat-x !important;
       }
       .site footer:after { content:none !important; }
 
@@ -3050,8 +3055,8 @@ function App() {
         .site .shop.section .shop-sidebar .search { flex:1 0 100% !important; }
         .site .shop.section .shop-sidebar .filters > div { flex:1 1 140px !important; }
         .site .shop.section .shop-main .product-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:10px !important; }
-        .site .custom { min-height:340px !important; padding:46px 20px 56px !important; }
-        .site .custom h2 { font-size:clamp(34px,9vw,48px) !important; }
+        .site .custom { min-height:390px !important; padding:62px 20px 60px !important; }
+        .site .custom h2 { font-size:clamp(34px,9vw,48px) !important; line-height:1.08 !important; }
         .site .custom > p:not(.eyebrow) { font-size:14px !important; }
         .site .custom .custom-flower { right:8px !important; top:12px !important; font-size:72px !important; }
         .site footer { min-height:unset !important; padding:40px 18px 24px !important; }
