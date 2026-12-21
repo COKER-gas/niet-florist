@@ -3906,6 +3906,30 @@ function App() {
         .site footer .footer-icons { padding:0 !important; border:0 !important; }
         .site footer .footer-journey { width:184px !important; min-width:184px !important; }
       }
+      /* FOOTER EDGE FIX ONLY: cream half-scallops hang down from the top edge. */
+      .site footer:before {
+        content:'' !important;
+        display:block !important;
+        position:absolute !important;
+        z-index:5 !important;
+        pointer-events:none !important;
+        left:0 !important;
+        right:0 !important;
+        top:0 !important;
+        height:16px !important;
+        background-image:radial-gradient(circle at 19px 0px,#FFF8E8 0 15px,transparent 15.7px) !important;
+        background-position:0 0 !important;
+        background-size:38px 16px !important;
+        background-repeat:repeat-x !important;
+      }
+      @media (max-width:760px) {
+        .site footer:before {
+          top:0 !important;
+          height:13px !important;
+          background-image:radial-gradient(circle at 15px 0px,#FFF8E8 0 11px,transparent 11.7px) !important;
+          background-size:30px 13px !important;
+        }
+      }
       `}</style>
       <div className="site-topbar">
         <div className="announcement">
