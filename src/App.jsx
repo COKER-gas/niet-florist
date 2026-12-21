@@ -3338,8 +3338,7 @@ function App() {
       @media (max-width:760px) {
         .site .shop-main .product-image { aspect-ratio:499 / 622 !important; }
       }
-      `}
-/* FINAL FIX — banner media sits inside one consistent frame inset; footer uses broad half-round scallops. */
+      /* FINAL FIX — banner media sits inside one consistent frame inset; footer uses broad half-round scallops. */
 .site .niet-editorial-hero .hero-left-media,
 .site .niet-editorial-hero .hero-video-media {
   position:relative !important;
@@ -3430,6 +3429,7 @@ function App() {
   }
   .site footer { padding-top:48px !important; }
 }
+      `}
 </style>
       <div className="site-topbar">
         <div className="announcement">
