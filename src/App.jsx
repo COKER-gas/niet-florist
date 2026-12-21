@@ -3331,6 +3331,49 @@ function App() {
       @media (max-width:760px) {
         .site .shop-main .product-image { aspect-ratio:499 / 622 !important; }
       }
+      /* HERO MEDIA FIT — slideshow stays inside the banner opening; video fills the frame opening. */
+      .site .niet-editorial-hero .hero-left-media .niet-banner-slideshow {
+        overflow:hidden !important;
+        box-sizing:border-box !important;
+      }
+      .site .niet-editorial-hero .hero-left-media .niet-banner-slideshow img {
+        position:absolute !important;
+        inset:0 !important;
+        width:100% !important;
+        height:100% !important;
+        min-width:0 !important;
+        min-height:0 !important;
+        max-width:none !important;
+        max-height:none !important;
+        object-fit:cover !important;
+        object-position:center center !important;
+        display:block !important;
+        box-sizing:border-box !important;
+      }
+      .site .niet-editorial-hero .hero-video-media > video,
+      .site .niet-editorial-hero .hero-video-media > img {
+        left:8.2% !important;
+        top:6.6% !important;
+        width:85.6% !important;
+        height:87.2% !important;
+        min-width:0 !important;
+        min-height:0 !important;
+        max-width:none !important;
+        max-height:none !important;
+        object-fit:cover !important;
+        object-position:center center !important;
+        display:block !important;
+        box-sizing:border-box !important;
+      }
+      @media (max-width:760px) {
+        .site .niet-editorial-hero .hero-video-media > video,
+        .site .niet-editorial-hero .hero-video-media > img {
+          left:8.2% !important;
+          top:6.6% !important;
+          width:85.6% !important;
+          height:87.2% !important;
+        }
+      }
       `}</style>
       <div className="site-topbar">
         <div className="announcement">
