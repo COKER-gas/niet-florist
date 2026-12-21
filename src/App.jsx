@@ -2375,7 +2375,7 @@ function App() {
             id:r.$id,
             name:r.nama || r.Nama,
             category:normalizeFlowerType(r.kategori ?? r.Kategori ?? r.category),
-            size:normalizeSize(r.ukuran ?? r.Ukuran ?? r.size ?? r.Size),
+            size:String(r.ukuran ?? r.Ukuran ?? r.size ?? r.Size ?? '').trim(),
             menuCatalog:splitCatalogValues(r.menu_katalog ?? r.menuKatalog),
             subMenuCatalog:splitCatalogValues(r.sub_menu ?? r.sub_menu_katalog ?? r.subMenu),
             price:r.harga ?? r.Harga ?? r.price,
@@ -3374,6 +3374,93 @@ function App() {
           height:87.2% !important;
         }
       }
+      /* CATALOG-ONLY PATCH: Jost typography, raw Excel size, blue portrait stamp frame. */
+      .site .shop-main .product-meta {
+        display:flex !important;
+        align-items:flex-start !important;
+        justify-content:space-between !important;
+        gap:8px !important;
+        min-height:76px !important;
+        padding:12px 2px 8px !important;
+        font-family:'Jost',Arial,sans-serif !important;
+      }
+      .site .shop-main .product-meta-main { min-width:0 !important; flex:1 1 auto !important; }
+      .site .shop-main .product-meta h3 {
+        font-family:'Jost',Arial,sans-serif !important;
+        font-style:normal !important;
+        font-weight:700 !important;
+        color:#68002C !important;
+        line-height:1.15 !important;
+        margin:0 0 7px !important;
+      }
+      .site .shop-main .product-meta-main p {
+        font-family:'Jost',Arial,sans-serif !important;
+        font-weight:400 !important;
+        color:#765e52 !important;
+        margin:0 !important;
+      }
+      .site .shop-main .product-meta-price {
+        flex:0 0 auto !important;
+        display:flex !important;
+        flex-direction:column !important;
+        align-items:flex-end !important;
+        gap:3px !important;
+        text-align:right !important;
+        white-space:nowrap !important;
+        font-family:'Jost',Arial,sans-serif !important;
+      }
+      .site .shop-main .product-meta-price strong {
+        display:block !important;
+        margin:0 !important;
+        color:#351c1c !important;
+        font-family:'Jost',Arial,sans-serif !important;
+        font-size:clamp(12px,1vw,16px) !important;
+        line-height:1.25 !important;
+        font-weight:700 !important;
+      }
+      .site .shop-main .product-meta-price span {
+        color:#765e52 !important;
+        font-family:'Jost',Arial,sans-serif !important;
+        font-size:13px !important;
+        line-height:1.2 !important;
+        font-weight:500 !important;
+      }
+      .site .shop-main .product-image {
+        aspect-ratio:3/4 !important;
+        height:auto !important;
+        padding:12px !important;
+        background:#9DD8F4 !important;
+        border-radius:0 !important;
+      }
+      .site .shop-main .product-image::after {
+        background:
+          radial-gradient(circle at 9px 0, #FFF8E8 0 5.5px, transparent 6px) 0 0 / 18px 9px repeat-x,
+          radial-gradient(circle at 9px 100%, #FFF8E8 0 5.5px, transparent 6px) 0 100% / 18px 9px repeat-x,
+          radial-gradient(circle at 0 9px, #FFF8E8 0 5.5px, transparent 6px) 0 0 / 9px 18px repeat-y,
+          radial-gradient(circle at 100% 9px, #FFF8E8 0 5.5px, transparent 6px) 100% 0 / 9px 18px repeat-y !important;
+      }
+      .site .shop-main .product-image .product-photo-carousel {
+        position:relative !important;
+        z-index:2 !important;
+        width:100% !important;
+        height:100% !important;
+        overflow:hidden !important;
+      }
+      .site .shop-main .product-image .product-photo-carousel img {
+        width:100% !important;
+        height:100% !important;
+        object-fit:cover !important;
+      }
+      .site .shop-main .product .add-btn {
+        font-family:'Jost',Arial,sans-serif !important;
+      }
+      @media (max-width:760px) {
+        .site .shop-main .product-meta { min-height:82px !important; gap:5px !important; }
+        .site .shop-main .product-meta h3 { font-size:15px !important; }
+        .site .shop-main .product-meta-price strong { font-size:12px !important; }
+        .site .shop-main .product-meta-price span { font-size:11px !important; }
+        .site .shop-main .product-image { padding:9px !important; }
+      }
       `}</style>
       <div className="site-topbar">
         <div className="announcement">
@@ -3535,11 +3622,14 @@ function App() {
                   {p.tag&&<span className="product-tag">{p.tag}</span>}
                 </div>
                 <div className="product-meta">
-                  <div>
+                  <div className="product-meta-main">
                     <h3>{p.name}</h3>
                     <p>{(p.menuCatalog||[]).join(', ')}{(p.subMenuCatalog||[]).length?` · ${(p.subMenuCatalog||[]).join(', ')}`:''}</p>
                   </div>
-                  <strong>{money(p.price)}</strong>
+                  <div className="product-meta-price">
+                    <strong>{money(p.price)}</strong>
+                    <span>{p.size}</span>
+                  </div>
                 </div>
                 <button className="add-btn" onClick={()=>add(p)}>
                   <Plus size={16}/> Masukkan Keranjang
