@@ -2171,13 +2171,14 @@ function PaymentOrderPage() {
     <style>{`
       .payment-page { --nf-cream:#fbf4e9; --nf-paper:#fffaf1; --nf-maroon:#86143b; --nf-green:#315b32; --nf-ink:#392a25; --nf-line:#d8c5b4; }
       body:has(.payment-page) { background:var(--nf-cream)!important; }
-      .payment-page { background:var(--nf-cream); font-family:Georgia,serif; }
+      .payment-page { background:var(--nf-cream); font-family:'Jost',Arial,sans-serif !important; }
+      .payment-page, .payment-page * { font-family:'Jost',Arial,sans-serif !important; }
       .payment-page header { padding:24px 18px 28px; border-bottom:1px solid var(--nf-line); margin-bottom:24px!important; }
       .payment-page header img { background:transparent!important; border-radius:0!important; padding:0!important; object-fit:contain; }
-      .payment-page header h1 { color:var(--nf-maroon); font-family:Georgia,serif; font-size:clamp(25px,4vw,38px); letter-spacing:.02em; }
+      .payment-page header h1 { color:var(--nf-maroon); font-family:'Jost',Arial,sans-serif !important; font-size:clamp(25px,4vw,38px); letter-spacing:.02em; }
       .payment-page header p { color:#705b4d; }
       .payment-page form > section { background:var(--nf-paper); border:1px solid var(--nf-line); border-radius:18px; padding:20px; box-shadow:0 5px 18px rgba(70,43,30,.045); }
-      .payment-page form > section h2 { color:var(--nf-maroon); font-family:Georgia,serif; font-size:20px; border-bottom:1px solid #ead8c8; padding-bottom:10px; margin:0 0 5px; }
+      .payment-page form > section h2 { color:var(--nf-maroon); font-family:'Jost',Arial,sans-serif !important; font-size:20px; border-bottom:1px solid #ead8c8; padding-bottom:10px; margin:0 0 5px; }
       .payment-page input:not([type=checkbox]):not([type=file]), .payment-page select, .payment-page textarea { background:#fffdf8!important; border:1px solid #d9c8b8!important; border-radius:10px!important; color:var(--nf-ink); box-sizing:border-box; }
       .payment-page input:focus, .payment-page select:focus, .payment-page textarea:focus { outline:2px solid rgba(134,20,59,.18); border-color:var(--nf-maroon)!important; }
       .payment-page button { border-radius:999px; border:1px solid var(--nf-maroon); color:var(--nf-maroon); background:#fffaf1; padding:9px 14px; cursor:pointer; }
@@ -2197,10 +2198,10 @@ function PaymentOrderPage() {
         {rows.map((r,i)=><div key={i} style={{border:'1px solid #e6dcd5',borderRadius:14,padding:14,display:'grid',gap:10}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><b>Produk {i+1}</b>{rows.length>1&&<button type="button" onClick={()=>removeRow(i)}>Hapus</button>}</div>
           <label>Jenis bunga<select style={inputStyle} value={r.flower} onChange={e=>updateRow(i,{flower:e.target.value})}><option>Fresh Flower</option><option>Artificial Flower</option></select></label>
-          <label>Jenis produk<select style={inputStyle} value={r.type} onChange={e=>updateRow(i,{type:e.target.value,product:'',price:0})}><option value="catalog">Produk katalog</option><option value="custom">Custom Product</option></select></label>
+          <label>Tipe produk<select style={inputStyle} value={r.type} onChange={e=>updateRow(i,{type:e.target.value,product:'',price:0})}><option value="catalog">Produk katalog</option><option value="custom">Custom Product</option></select></label>
           <label>Ukuran<select style={inputStyle} value={r.size} onChange={e=>updateRow(i,{size:e.target.value})}><option>S</option><option>M</option><option>L</option><option>XL</option><option>Custom</option></select></label>
           {r.size==='Custom'&&<label>Detail ukuran<input style={inputStyle} value={r.customSize} onChange={e=>updateRow(i,{customSize:e.target.value})}/></label>}
-          {r.type==='catalog'?<><label>Produk katalog (cari nama / keyword)<input required type="search" list={`catalog-options-${i}`} style={inputStyle} value={catalogSearches[i]??r.product} onChange={e=>{const value=e.target.value;setCatalogSearches(old=>({...old,[i]:value}));const p=products.find(x=>String(x.nama||'').toLowerCase()===value.trim().toLowerCase());if(p)updateRow(i,{product:p.nama,price:Number(p.harga||0)});else updateRow(i,{product:'',price:0})}} placeholder="Ketik untuk mencari lalu pilih produk..."/><datalist id={`catalog-options-${i}`}>{products.filter(p=>(String(p.kategori||'').toLowerCase().includes(r.flower==='Fresh Flower'?'fresh':'artificial') || !p.kategori) && String(p.nama||'').toLowerCase().includes((catalogSearches[i]||'').trim().toLowerCase())).map(p=><option key={p.$id} value={p.nama}>{moneyFmt(p.harga)}</option>)}</datalist></label>{r.product&&<small>Harga katalog: <b>{moneyFmt(r.price)}</b></small>}</>:<><label>Nama / deskripsi custom<input required style={inputStyle} value={r.customName} onChange={e=>updateRow(i,{customName:e.target.value})}/></label><label>Harga sesuai kesepakatan admin (Rp)<input required type="text" inputMode="numeric" style={inputStyle} value={r.price?Number(r.price).toLocaleString('id-ID'):''} onChange={e=>{const digits=e.target.value.replace(/\D/g,'');updateRow(i,{price:digits?Number(digits):0})}} placeholder="Contoh: 500.000"/></label></>}
+          {r.type==='catalog'?<><label>Nama Produk (cari nama / keyword)<input required type="search" list={`catalog-options-${i}`} style={inputStyle} value={catalogSearches[i]??r.product} onChange={e=>{const value=e.target.value;setCatalogSearches(old=>({...old,[i]:value}));const p=products.find(x=>String(x.nama||'').toLowerCase()===value.trim().toLowerCase());if(p)updateRow(i,{product:p.nama,price:Number(p.harga||0)});else updateRow(i,{product:'',price:0})}} placeholder="Ketik untuk mencari lalu pilih produk..."/><datalist id={`catalog-options-${i}`}>{products.filter(p=>(String(p.kategori||'').toLowerCase().includes(r.flower==='Fresh Flower'?'fresh':'artificial') || !p.kategori) && String(p.nama||'').toLowerCase().includes((catalogSearches[i]||'').trim().toLowerCase())).map(p=><option key={p.$id} value={p.nama}>{moneyFmt(p.harga)}</option>)}</datalist></label>{r.product&&<small>Harga katalog: <b>{moneyFmt(r.price)}</b></small>}</>:<><label>Nama / deskripsi custom<input required style={inputStyle} value={r.customName} onChange={e=>updateRow(i,{customName:e.target.value})}/></label><label>Harga sesuai kesepakatan admin (Rp)<input required type="text" inputMode="numeric" style={inputStyle} value={r.price?Number(r.price).toLocaleString('id-ID'):''} onChange={e=>{const digits=e.target.value.replace(/\D/g,'');updateRow(i,{price:digits?Number(digits):0})}} placeholder="Contoh: 500.000"/></label></>}
           <label>Jumlah <div style={{display:'flex',alignItems:'center',gap:12}}><button type="button" onClick={()=>updateRow(i,{qty:Math.max(1,r.qty-1)})}>−</button><b>{r.qty}</b><button type="button" onClick={()=>updateRow(i,{qty:r.qty+1})}>+</button></div></label>
           <b>Subtotal: {moneyFmt(r.price*r.qty)}</b>
         </div>)}
@@ -3587,6 +3588,149 @@ function App() {
         .site .shop-main .product-image { aspect-ratio:499 / 622 !important; }
         .site .shop-main .product-meta { min-height:0 !important; padding-top:10px !important; }
         .site .shop-main .product-meta h3 { font-size:16px !important; }
+      }
+
+      /* FINAL FOOTER-ONLY REFINEMENT — match the supplied footer reference. */
+      .site footer {
+        position:relative !important;
+        display:flex !important;
+        flex-direction:row !important;
+        flex-wrap:nowrap !important;
+        align-items:center !important;
+        justify-content:space-between !important;
+        gap:clamp(18px,2.6vw,48px) !important;
+        width:100% !important;
+        min-height:150px !important;
+        margin:0 !important;
+        padding:52px clamp(28px,4.6vw,88px) 30px !important;
+        box-sizing:border-box !important;
+        background:#68002C !important;
+        color:#FFF8E8 !important;
+        border:0 !important;
+        border-radius:0 !important;
+        overflow:visible !important;
+        box-shadow:none !important;
+      }
+      /* Cream half-round scallops dip into the maroon footer from its top edge. */
+      .site footer:before {
+        content:'' !important;
+        display:block !important;
+        position:absolute !important;
+        z-index:3 !important;
+        pointer-events:none !important;
+        left:0 !important;
+        right:0 !important;
+        top:-12px !important;
+        height:24px !important;
+        background:radial-gradient(circle at 12px 12px,#FFF8E8 0 11px,transparent 11.5px) 0 0 / 24px 24px repeat-x !important;
+      }
+      .site footer:after { content:none !important; display:none !important; }
+      .site footer .footer-care {
+        flex:0 0 auto !important;
+        width:auto !important;
+        margin:0 !important;
+        padding:0 !important;
+        color:#FFF8E8 !important;
+        font-family:'Pacifico',cursive !important;
+        font-size:clamp(26px,2.2vw,38px) !important;
+        font-weight:400 !important;
+        line-height:1.15 !important;
+        white-space:nowrap !important;
+        text-align:left !important;
+      }
+      .site footer .footer-brand-mini {
+        flex:0 0 auto !important;
+        margin:0 auto 0 0 !important;
+        padding:0 0 0 clamp(20px,2.2vw,34px) !important;
+        border:0 !important;
+        border-left:1px solid rgba(255,248,232,.65) !important;
+        color:#FFF8E8 !important;
+        font-family:'Jost',Arial,sans-serif !important;
+        font-size:10px !important;
+        font-weight:600 !important;
+        letter-spacing:.2em !important;
+        line-height:1.2 !important;
+        white-space:nowrap !important;
+      }
+      .site footer .footer-icons {
+        display:flex !important;
+        flex:0 0 auto !important;
+        align-items:center !important;
+        justify-content:center !important;
+        gap:22px !important;
+        margin:0 !important;
+        padding:0 clamp(20px,2.2vw,34px) !important;
+        border:0 !important;
+        border-left:1px solid rgba(255,248,232,.65) !important;
+        border-right:1px solid rgba(255,248,232,.65) !important;
+        background:transparent !important;
+      }
+      .site footer .footer-icons a,
+      .site footer .footer-icons a:visited,
+      .site footer .footer-icons a:hover {
+        display:inline-flex !important;
+        width:24px !important;
+        height:24px !important;
+        min-width:24px !important;
+        align-items:center !important;
+        justify-content:center !important;
+        padding:0 !important;
+        margin:0 !important;
+        color:#FFF8E8 !important;
+        background:transparent !important;
+        border:0 !important;
+        outline:0 !important;
+        box-shadow:none !important;
+        border-radius:0 !important;
+        text-decoration:none !important;
+        opacity:1 !important;
+        transform:none !important;
+      }
+      .site footer .footer-icons svg {
+        display:block !important;
+        width:23px !important;
+        height:23px !important;
+        color:#FFF8E8 !important;
+        fill:currentColor;
+        stroke:currentColor;
+      }
+      .site footer .footer-icons a:first-child svg { fill:none !important; }
+      .site footer .footer-journey {
+        display:inline-flex !important;
+        flex:0 0 auto !important;
+        align-items:center !important;
+        justify-content:center !important;
+        gap:16px !important;
+        min-width:228px !important;
+        min-height:48px !important;
+        margin:0 !important;
+        padding:10px 26px !important;
+        color:#FFF8E8 !important;
+        background:transparent !important;
+        border:1px solid rgba(255,248,232,.8) !important;
+        border-radius:999px !important;
+        box-shadow:none !important;
+        font-family:'Jost',Arial,sans-serif !important;
+        font-size:14px !important;
+        font-weight:500 !important;
+        line-height:1 !important;
+        white-space:nowrap !important;
+        text-decoration:none !important;
+      }
+      .site footer .footer-journey svg { width:16px !important; height:16px !important; }
+      @media (max-width:760px) {
+        .site footer {
+          flex-direction:column !important;
+          flex-wrap:wrap !important;
+          justify-content:center !important;
+          gap:20px !important;
+          min-height:unset !important;
+          padding:44px 20px 28px !important;
+        }
+        .site footer .footer-care { width:100% !important; text-align:center !important; font-size:30px !important; }
+        .site footer .footer-brand-mini { margin:0 !important; padding:0 !important; border:0 !important; text-align:center !important; }
+        .site footer .footer-icons { padding:0 !important; border:0 !important; }
+        .site footer .footer-journey { min-width:210px !important; }
       }
       `}</style>
       <div className="site-topbar">
