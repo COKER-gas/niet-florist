@@ -3732,6 +3732,180 @@ function App() {
         .site footer .footer-icons { padding:0 !important; border:0 !important; }
         .site footer .footer-journey { min-width:210px !important; }
       }
+      /* FINAL PASS — FOOTER ONLY: match the user's exact scallop + editorial layout reference. */
+      .site footer {
+        display:grid !important;
+        grid-template-columns: 28% 30% 25% 17% !important;
+        align-items:center !important;
+        justify-content:stretch !important;
+        column-gap:0 !important;
+        row-gap:0 !important;
+        width:100% !important;
+        min-height:148px !important;
+        height:148px !important;
+        padding:34px clamp(24px,4.6vw,88px) 18px !important;
+        margin:0 !important;
+        position:relative !important;
+        box-sizing:border-box !important;
+        overflow:visible !important;
+        background:#68002C !important;
+        color:#FFF8E8 !important;
+        border:0 !important;
+        border-radius:0 !important;
+        box-shadow:none !important;
+      }
+      /* Cream half-round cut-outs: larger, evenly spaced, dipping into the maroon footer. */
+      .site footer:before {
+        content:'' !important;
+        display:block !important;
+        position:absolute !important;
+        z-index:3 !important;
+        pointer-events:none !important;
+        left:0 !important;
+        right:0 !important;
+        top:-15px !important;
+        height:30px !important;
+        background:radial-gradient(circle at 15px 15px,#FFF8E8 0 14px,transparent 14.6px) 0 0 / 38px 30px repeat-x !important;
+      }
+      /* Three fine horizontal rules above the footer content, with the same gaps as the reference. */
+      .site footer:after {
+        content:'' !important;
+        display:block !important;
+        position:absolute !important;
+        z-index:1 !important;
+        pointer-events:none !important;
+        left:1.4% !important;
+        right:1.4% !important;
+        top:36px !important;
+        height:1px !important;
+        background:linear-gradient(to right,
+          rgba(255,248,232,.45) 0 34%, transparent 34% 35.2%,
+          rgba(255,248,232,.45) 35.2% 68.7%, transparent 68.7% 71.5%,
+          rgba(255,248,232,.45) 71.5% 100%) !important;
+      }
+      .site footer .footer-care {
+        grid-column:1 !important;
+        justify-self:start !important;
+        align-self:center !important;
+        width:auto !important;
+        margin:0 !important;
+        padding:0 !important;
+        color:#FFF8E8 !important;
+        font-family:'Pacifico',cursive !important;
+        font-size:clamp(25px,2vw,34px) !important;
+        font-weight:400 !important;
+        line-height:1.1 !important;
+        white-space:nowrap !important;
+        text-align:left !important;
+      }
+      .site footer .footer-brand-mini {
+        grid-column:2 !important;
+        justify-self:start !important;
+        align-self:center !important;
+        margin:0 !important;
+        padding:0 0 0 clamp(18px,2vw,30px) !important;
+        border:0 !important;
+        border-left:1px solid rgba(255,248,232,.62) !important;
+        color:#FFF8E8 !important;
+        font-family:'Jost',Arial,sans-serif !important;
+        font-size:9px !important;
+        font-weight:600 !important;
+        letter-spacing:.19em !important;
+        line-height:1.2 !important;
+        white-space:nowrap !important;
+      }
+      .site footer .footer-icons {
+        grid-column:3 !important;
+        justify-self:center !important;
+        align-self:center !important;
+        display:flex !important;
+        flex:0 0 auto !important;
+        align-items:center !important;
+        justify-content:center !important;
+        gap:18px !important;
+        margin:0 !important;
+        padding:0 20px !important;
+        border:0 !important;
+        border-left:1px solid rgba(255,248,232,.62) !important;
+        border-right:1px solid rgba(255,248,232,.62) !important;
+        background:transparent !important;
+      }
+      .site footer .footer-icons a,
+      .site footer .footer-icons a:visited,
+      .site footer .footer-icons a:hover {
+        display:inline-flex !important;
+        width:22px !important;
+        height:22px !important;
+        min-width:22px !important;
+        align-items:center !important;
+        justify-content:center !important;
+        padding:0 !important;
+        margin:0 !important;
+        color:#FFF8E8 !important;
+        background:transparent !important;
+        border:0 !important;
+        outline:0 !important;
+        box-shadow:none !important;
+        border-radius:0 !important;
+        text-decoration:none !important;
+        opacity:1 !important;
+        transform:none !important;
+      }
+      .site footer .footer-icons svg {
+        display:block !important;
+        width:20px !important;
+        height:20px !important;
+        color:#FFF8E8 !important;
+        fill:currentColor !important;
+        stroke:currentColor !important;
+      }
+      .site footer .footer-icons a:first-child svg { fill:none !important; }
+      .site footer .footer-journey {
+        grid-column:4 !important;
+        justify-self:end !important;
+        align-self:center !important;
+        display:inline-flex !important;
+        align-items:center !important;
+        justify-content:center !important;
+        gap:12px !important;
+        width:184px !important;
+        min-width:184px !important;
+        min-height:38px !important;
+        margin:0 !important;
+        padding:8px 16px !important;
+        color:#FFF8E8 !important;
+        background:transparent !important;
+        border:1px solid rgba(255,248,232,.72) !important;
+        border-radius:999px !important;
+        box-shadow:none !important;
+        font-family:'Jost',Arial,sans-serif !important;
+        font-size:12px !important;
+        font-weight:500 !important;
+        line-height:1 !important;
+        white-space:nowrap !important;
+        text-decoration:none !important;
+      }
+      .site footer .footer-journey svg { width:14px !important; height:14px !important; }
+      @media (max-width:760px) {
+        .site footer {
+          display:flex !important;
+          flex-direction:column !important;
+          flex-wrap:wrap !important;
+          justify-content:center !important;
+          align-items:center !important;
+          gap:16px !important;
+          width:100% !important;
+          height:auto !important;
+          min-height:unset !important;
+          padding:42px 18px 24px !important;
+        }
+        .site footer:before { top:-12px !important; height:24px !important; background-size:30px 24px !important; background-image:radial-gradient(circle at 12px 12px,#FFF8E8 0 11px,transparent 11.6px) !important; }
+        .site footer:after { top:28px !important; }
+        .site footer .footer-care { width:100% !important; text-align:center !important; font-size:28px !important; }
+        .site footer .footer-brand-mini { margin:0 !important; padding:0 !important; border:0 !important; text-align:center !important; }
+        .site footer .footer-icons { padding:0 !important; border:0 !important; }
+        .site footer .footer-journey { width:184px !important; min-width:184px !important; }
+      }
       `}</style>
       <div className="site-topbar">
         <div className="announcement">
