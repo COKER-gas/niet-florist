@@ -3782,9 +3782,9 @@ function App() {
         column-gap:0 !important;
         row-gap:0 !important;
         width:100% !important;
-        height:430px !important;
-        min-height:430px !important;
-        padding:118px clamp(24px,4.6vw,88px) 40px !important;
+        height:260px !important;
+        min-height:260px !important;
+        padding:96px clamp(24px,4.6vw,88px) 28px !important;
         margin:0 !important;
         position:relative !important;
         box-sizing:border-box !important;
@@ -3795,7 +3795,7 @@ function App() {
         border-radius:0 !important;
         box-shadow:none !important;
       }
-      /* Maroon rounded tabs rise into the green section above the footer. */
+      /* Green scallops dip DOWN from the section above into the maroon footer. */
       .site footer:before {
         content:'' !important;
         display:block !important;
@@ -3804,9 +3804,9 @@ function App() {
         pointer-events:none !important;
         left:0 !important;
         right:0 !important;
-        top:-15px !important;
+        top:0 !important;
         height:30px !important;
-        background:radial-gradient(circle at 19px 15px,#68002C 0 15px,transparent 15.7px) 0 0 / 38px 30px repeat-x !important;
+        background:radial-gradient(circle at 19px 0px,#205B3B 0 15px,transparent 15.7px) 0 0 / 38px 30px repeat-x !important;
       }
       /* Two continuous cream rules, inset slightly from both screen edges. */
       .site footer:after {
@@ -3938,14 +3938,14 @@ function App() {
           gap:20px !important;
           width:100% !important;
           height:auto !important;
-          min-height:360px !important;
-          padding:105px 18px 35px !important;
+          min-height:280px !important;
+          padding:88px 18px 28px !important;
         }
         .site footer:before {
-          top:-12px !important;
+          top:0 !important;
           height:24px !important;
           background-size:30px 24px !important;
-          background-image:radial-gradient(circle at 15px 12px,#68002C 0 11px,transparent 11.7px) !important;
+          background-image:radial-gradient(circle at 15px 0px,#205B3B 0 11px,transparent 11.7px) !important;
         }
         .site footer:after { top:30px !important; height:16px !important; }
         .site footer .footer-care { width:100% !important; text-align:center !important; font-size:30px !important; }
