@@ -3861,6 +3861,46 @@ function App() {
         .site .shop-main .product-meta-price strong { font-size:12px !important; }
         .site .shop-main .product-meta-price span { font-size:11px !important; }
       }
+
+      /* DEC 23 — requested Story spacing, green headings and header separators only. */
+      @media (min-width:761px) {
+        .site .story {
+          padding-top:clamp(38px,4vw,58px) !important;
+          padding-bottom:clamp(38px,4vw,58px) !important;
+          min-height:0 !important;
+          align-items:center !important;
+          column-gap:clamp(28px,4vw,58px) !important;
+        }
+        .site .story-copy { padding-top:0 !important; padding-bottom:0 !important; }
+        .site .story-copy .eyebrow { margin-top:0 !important; margin-bottom:14px !important; }
+        .site .story-copy h2 { margin-top:0 !important; color:#315B32 !important; }
+      }
+      .site .google-reviews-title { color:#315B32 !important; }
+      .site .header .nav a { position:relative !important; }
+      .site .header .nav a:not(:last-child)::after {
+        content:'' !important;
+        position:absolute !important;
+        top:50% !important;
+        right:0 !important;
+        width:1px !important;
+        height:18px !important;
+        background:rgba(104,0,44,.42) !important;
+        transform:translateY(-50%) !important;
+        pointer-events:none !important;
+      }
+      @media (max-width:760px) {
+        .site .header .nav.open a:not(:last-child)::after {
+          top:auto !important;
+          right:0 !important;
+          bottom:0 !important;
+          left:0 !important;
+          width:100% !important;
+          height:1px !important;
+          background:rgba(104,0,44,.22) !important;
+          transform:none !important;
+        }
+      }
+
 `}</style>
       <div className="site-topbar">
         <div className="announcement">
