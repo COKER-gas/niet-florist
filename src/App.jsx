@@ -3944,8 +3944,8 @@ function App() {
         .site footer:before {
           top:0 !important;
           height:24px !important;
-          background-size:30px 24px !important;
-          background-image:radial-gradient(circle at 15px 0px,#205B3B 0 11px,transparent 11.7px) !important;
+          background-size:31px 13px !important;
+          background-image:radial-gradient(circle at 7px 0px,#205B3B 0 7px,transparent 7.7px) !important;
         }
         .site footer:after { top:30px !important; height:16px !important; }
         .site footer .footer-care { width:100% !important; text-align:center !important; font-size:30px !important; }
