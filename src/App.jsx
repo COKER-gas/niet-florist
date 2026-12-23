@@ -3812,7 +3812,60 @@ function App() {
         background-size:20px 14px, 20px 14px, 14px 20px, 14px 20px !important;
         background-position:0 -7px, 0 calc(100% + 7px), -7px 0, calc(100% + 7px) 0 !important;
       }
-`}</style>
+`}
+      /* FINAL PRODUCT META REFINEMENT — smaller type, brand green, no name/price collision. */
+      .site .shop-main .product-meta {
+        display:flex !important;
+        flex-direction:row !important;
+        align-items:flex-start !important;
+        justify-content:space-between !important;
+        gap:6px !important;
+        width:100% !important;
+        min-width:0 !important;
+      }
+      .site .shop-main .product-meta-main {
+        flex:1 1 auto !important;
+        min-width:0 !important;
+        max-width:58% !important;
+      }
+      .site .shop-main .product-meta h3 {
+        color:#205B3B !important;
+        font-size:clamp(15px,1.25vw,19px) !important;
+        line-height:1.12 !important;
+        font-weight:700 !important;
+        overflow-wrap:anywhere !important;
+      }
+      .site .shop-main .product-meta-price {
+        flex:0 0 auto !important;
+        min-width:0 !important;
+        display:flex !important;
+        flex-direction:column !important;
+        align-items:flex-end !important;
+        gap:2px !important;
+        text-align:right !important;
+        color:#205B3B !important;
+      }
+      .site .shop-main .product-meta-price strong {
+        color:#205B3B !important;
+        font-size:clamp(12px,1vw,15px) !important;
+        line-height:1.15 !important;
+        white-space:nowrap !important;
+        font-weight:700 !important;
+      }
+      .site .shop-main .product-meta-price span {
+        color:#205B3B !important;
+        font-size:clamp(11px,.9vw,13px) !important;
+        line-height:1.15 !important;
+        font-weight:500 !important;
+      }
+      @media (max-width:760px) {
+        .site .shop-main .product-meta-main { max-width:56% !important; }
+        .site .shop-main .product-meta h3 { font-size:15px !important; }
+        .site .shop-main .product-meta-price strong { font-size:12px !important; }
+        .site .shop-main .product-meta-price span { font-size:11px !important; }
+      }
+
+      </style>
       <div className="site-topbar">
         <div className="announcement">
           {siteContent.announcement}
