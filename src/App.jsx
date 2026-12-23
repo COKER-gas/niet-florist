@@ -4118,6 +4118,10 @@ function App() {
           </div>
         </section>
 
+        <section className="intro-strip niet-marquee contact-testimonials-marquee" aria-label="Niet Florist brand messages">
+          <span>{siteContent.brandTicker1}</span><span>{siteContent.brandTicker2}</span><span>{siteContent.brandTicker3}</span><span>{siteContent.brandTicker4}</span>
+        </section>
+
         <section className="custom" id="contact">
           <p className="eyebrow">{siteContent.contactEyebrow}</p>
           <h2>{siteContent.contactTitle.split('\\n').map((line,index)=><React.Fragment key={index}>{index>0&&<br/>}{index===siteContent.contactTitle.split('\\n').length-1?<i>{line}</i>:line}</React.Fragment>)}</h2>
