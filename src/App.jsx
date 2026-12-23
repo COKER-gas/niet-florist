@@ -3791,7 +3791,7 @@ function App() {
 
 
 
-      /* FINAL STAMP CORNERS — matching rounded scallop transitions on all four product-frame corners only. */
+      /* PRODUCT FRAME CORNER REFINEMENT ONLY — keep the existing blue frame and portrait sizing. */
       .site .shop-main .product-image {
         overflow:hidden !important;
         background:#9DD8F4 !important;
@@ -3803,24 +3803,16 @@ function App() {
         z-index:8 !important;
         pointer-events:none !important;
         background-color:transparent !important;
+        /* Stamp perforations begin one half-repeat away from each corner,
+           leaving a rounded, continuous corner bridge like the supplied template. */
         background-image:
-          radial-gradient(circle at 0 0, #FFF8E8 0 10px, transparent 10.5px),
-          radial-gradient(circle at 100% 0, #FFF8E8 0 10px, transparent 10.5px),
-          radial-gradient(circle at 0 100%, #FFF8E8 0 10px, transparent 10.5px),
-          radial-gradient(circle at 100% 100%, #FFF8E8 0 10px, transparent 10.5px),
-          radial-gradient(circle, #FFF8E8 0 7px, transparent 7.35px),
-          radial-gradient(circle, #FFF8E8 0 7px, transparent 7.35px),
-          radial-gradient(circle, #FFF8E8 0 7px, transparent 7.35px),
-          radial-gradient(circle, #FFF8E8 0 7px, transparent 7.35px) !important;
-        background-repeat:
-          no-repeat, no-repeat, no-repeat, no-repeat,
-          repeat-x, repeat-x, repeat-y, repeat-y !important;
-        background-size:
-          20px 20px, 20px 20px, 20px 20px, 20px 20px,
-          20px 14px, 20px 14px, 14px 20px, 14px 20px !important;
-        background-position:
-          0 0, 100% 0, 0 100%, 100% 100%,
-          0 -7px, 0 calc(100% + 7px), -7px 0, calc(100% + 7px) 0 !important;
+          radial-gradient(circle at 32px 0, #FFF8E8 0 16px, transparent 16.5px),
+          radial-gradient(circle at 32px 100%, #FFF8E8 0 16px, transparent 16.5px),
+          radial-gradient(circle at 0 32px, #FFF8E8 0 16px, transparent 16.5px),
+          radial-gradient(circle at 100% 32px, #FFF8E8 0 16px, transparent 16.5px) !important;
+        background-repeat:repeat-x, repeat-x, repeat-y, repeat-y !important;
+        background-size:64px 18px, 64px 18px, 18px 64px, 18px 64px !important;
+        background-position:0 0, 0 100%, 0 0, 100% 0 !important;
       }
 
       /* PRODUCT TYPOGRAPHY — final scoped override; no layout or application logic changes. */
