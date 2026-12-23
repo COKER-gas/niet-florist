@@ -35,6 +35,11 @@ const DEFAULT_CONTENT = {
   navCatalog: 'Katalog',
   navStory: 'Cerita Kami',
   navContact: 'Kontak',
+  navReviews: 'Testimoni',
+  brandTicker1: '✦ FLOWERS LOUDER THAN WORDS',
+  brandTicker2: '✦ HANDMADE WITH LOVE',
+  brandTicker3: '✦ NIET FLORIST',
+  brandTicker4: '✦ FLOWERS LOUDER THAN WORDS',
   homeEyebrow: 'THE ART OF GIVING FLOWERS',
   homeTitle: 'Flowers that\nsay it all.',
   homeText: 'Setiap rangkaian punya cerita. Temukan bunga yang tepat untuk menyampaikan rasa yang sulit diucapkan.',
@@ -144,7 +149,7 @@ function normalizeSize(value) {
   return raw || '-'
 }
 
-// Storefront menampilkan satu ukuran produk persis dari kolom Excel, bukan pilihan beberapa ukuran.
+// Storefront menampilkan satu ukuran yang tercatat di Excel, bukan pilihan beberapa ukuran.
 function getSingleProductSize(value) {
   const raw = String(value ?? '').trim()
   if (!raw) return '-'
@@ -364,7 +369,12 @@ const CONTENT_SECTIONS = {
       ['navHome','Label menu Beranda','input'],
       ['navCatalog','Label menu Katalog','input'],
       ['navStory','Label menu Cerita Kami','input'],
-      ['navContact','Label menu Kontak','input']
+      ['navContact','Label menu Kontak','input'],
+      ['navReviews','Label menu Testimoni','input'],
+      ['brandTicker1','Teks ticker 1','input'],
+      ['brandTicker2','Teks ticker 2','input'],
+      ['brandTicker3','Teks ticker 3','input'],
+      ['brandTicker4','Teks ticker 4','input']
     ]
   }
 }
@@ -2293,7 +2303,6 @@ function App() {
   const [checkoutBusy,setCheckoutBusy] = useState(false)
   const [checkoutError,setCheckoutError] = useState('')
   const [checkoutForm,setCheckoutForm] = useState({nama:'',telepon:'',alamat:'',catatan:'',tanggalPengiriman:'',waktuPengiriman:'',opsiPengiriman:'Gosend Instant',greeting:'Tidak Pakai',dear:'',isiPesan:'',from:'',addItem:'Tidak Pakai'})
-  const [previewProduct,setPreviewProduct] = useState(null)
   const [quickViewProduct,setQuickViewProduct] = useState(null)
   const [quickViewQty,setQuickViewQty] = useState(1)
   const [showSizingGuide,setShowSizingGuide] = useState(false)
@@ -2387,7 +2396,7 @@ function App() {
             id:r.$id,
             name:r.nama || r.Nama,
             category:normalizeFlowerType(r.kategori ?? r.Kategori ?? r.category),
-            size:getSingleProductSize(r.ukuran ?? r.Ukuran ?? r.size ?? r.Size ?? ''),
+            size:String(r.ukuran ?? r.Ukuran ?? r.size ?? r.Size ?? '').trim(),
             menuCatalog:splitCatalogValues(r.menu_katalog ?? r.menuKatalog),
             subMenuCatalog:splitCatalogValues(r.sub_menu ?? r.sub_menu_katalog ?? r.subMenu),
             price:r.harga ?? r.Harga ?? r.price,
@@ -2666,6 +2675,32 @@ function App() {
       .custom h2,.custom .eyebrow,.custom p { color:#FFF8E8 !important; }
       .custom .light-btn { background:#fff0d5 !important; color:#68002C !important; border-radius:999px !important; }
       .custom-flower { color:#f1c64b !important; }
+      /* GOOGLE REVIEWS — inserted between contact section and footer. */
+      .google-reviews { background:#FFF8E8; color:#351c1c; padding:clamp(52px,7vw,92px) clamp(20px,5vw,76px); }
+      .google-reviews-inner { width:min(1180px,100%); margin:0 auto; }
+      .google-reviews-head { display:flex; align-items:flex-end; justify-content:space-between; gap:28px; margin-bottom:30px; }
+      .google-reviews-kicker { margin:0 0 10px; color:#315b32; font:700 11px 'Jost',Arial,sans-serif; letter-spacing:.2em; text-transform:uppercase; }
+      .google-reviews-title { margin:0; color:#68002C; font:400 clamp(30px,4vw,48px) 'Pacifico',cursive; }
+      .google-reviews-summary { display:flex; align-items:center; gap:12px; flex:0 0 auto; }
+      .google-reviews-score { color:#68002C; font:600 42px 'Jost',Arial,sans-serif; line-height:1; }
+      .google-reviews-stars { display:flex; gap:3px; color:#D6A52A; }
+      .google-reviews-count { color:#765e52; font:500 12px 'Jost',Arial,sans-serif; margin-top:4px; }
+      .google-reviews-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+      .google-review-card { min-height:190px; display:flex; flex-direction:column; justify-content:space-between; gap:24px; padding:24px; background:#fff0d5; border:1px solid #ead7bd; border-radius:3px; }
+      .google-review-quote { margin:0; color:#4d3933; font:500 17px/1.65 'Jost',Arial,sans-serif; }
+      .google-review-source { display:flex; align-items:center; justify-content:space-between; gap:12px; color:#765e52; font:600 10px 'Jost',Arial,sans-serif; letter-spacing:.12em; text-transform:uppercase; }
+      .google-review-google { display:inline-flex; align-items:center; gap:7px; color:#68002C; font:700 12px 'Jost',Arial,sans-serif; letter-spacing:0; text-transform:none; }
+      .google-review-link { display:inline-flex; align-items:center; justify-content:center; gap:10px; margin-top:26px; padding:13px 22px; border:1px solid #68002C; color:#68002C; text-decoration:none; font:600 13px 'Jost',Arial,sans-serif; transition:background .2s,color .2s; }
+      .google-review-link:hover { background:#68002C; color:#FFF8E8; }
+      @media (max-width:760px) {
+        .google-reviews { padding:44px 18px 52px; }
+        .google-reviews-head { align-items:flex-start; flex-direction:column; gap:18px; margin-bottom:22px; }
+        .google-reviews-score { font-size:36px; }
+        .google-reviews-grid { grid-template-columns:1fr; gap:10px; }
+        .google-review-card { min-height:unset; padding:19px; gap:18px; }
+        .google-review-quote { font-size:15px; }
+        .google-review-link { width:100%; box-sizing:border-box; }
+      }
       /* FOOTER — slim editorial strip matching the approved reference. */
       .site footer { position:relative !important; display:flex !important; align-items:center !important; justify-content:space-between !important; gap:clamp(16px,2.4vw,42px) !important; min-height:92px !important; padding:24px clamp(24px,4.5vw,72px) 18px !important; margin-top:0 !important; box-sizing:border-box !important; background:#68002C !important; color:#FFF8E8 !important; border:0 !important; overflow:visible !important; }
       /* Footer edge: broad, soft semicircular stamp scallops matching the supplied reference. */
@@ -3177,10 +3212,11 @@ function App() {
   )
 
   const add = (p, quantity=1) => setCart(old=>{
+    const amount=Math.max(1,Number(quantity)||1)
     const found = old.find(x=>x.name===p.name)
     return found
-      ? old.map(x=>x.name===p.name?{...x,qty:x.qty+quantity}:x)
-      : [...old,{...p,qty:quantity}]
+      ? old.map(x=>x.name===p.name?{...x,qty:x.qty+amount}:x)
+      : [...old,{...p,qty:amount}]
   })
 
   async function login(email,password) {
@@ -3270,7 +3306,7 @@ function App() {
       return
     }
 
-    const waUrl = `https://wa.me/${adminWa}?text=${encodeWhatsAppText(message)}`
+    const waUrl = `https://wa.me/${adminWa}?text=${encodeURIComponent(message)}`
     // Buka tab WhatsApp langsung dari klik pengguna agar tidak diblokir setelah proses async Appwrite.
     window.open(waUrl, '_blank', 'noopener,noreferrer')
 
@@ -3310,6 +3346,25 @@ function App() {
       // Konsultasi tetap diteruskan ke WhatsApp walaupun pencatatan dashboard gagal.
       console.error('WhatsApp sudah dibuka, tetapi pengajuan konsultasi gagal dicatat di dashboard:', err)
     }
+  }
+
+  // Header navigation: scroll to the section's top edge, accounting for the sticky announcement + header.
+  const navigateToSection = (event, sectionId) => {
+    event.preventDefault()
+    setMenu(false)
+    setAdminMode('closed')
+    setShowCustomerAccount(false)
+    if (sectionId === 'home') setShowCart(false)
+    window.history.replaceState(null, '', `#${sectionId}`)
+    // Wait for the mobile menu to close before measuring the sticky header height.
+    window.setTimeout(() => {
+      const target = document.getElementById(sectionId)
+      if (!target) return
+      const stickyHeader = document.querySelector('.site-topbar')
+      const headerHeight = stickyHeader?.getBoundingClientRect().height || 0
+      const targetTop = window.scrollY + target.getBoundingClientRect().top - headerHeight
+      window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' })
+    }, 100)
   }
 
   if (window.location.pathname === '/payment-order' || window.location.pathname === '/payment-order/') return <PaymentOrderPage />
@@ -3563,11 +3618,6 @@ function App() {
         .site .shop-main .product-meta-price span { font-size:11px !important; }
         .site .shop-main .product-image { padding:9px !important; }
       }
-      @media (max-width:680px) {
-        .site [role="dialog"][aria-label^="Detail "] { grid-template-columns:1fr !important; gap:12px !important; padding:16px !important; }
-        .site [role="dialog"][aria-label^="Detail "] > div:first-of-type { height:260px !important; min-height:220px !important; }
-        .site [role="dialog"][aria-label^="Detail "] > div:last-of-type { padding:4px 2px !important; gap:12px !important; }
-      }
       /* FINAL CATALOG CARD MATCH — scoped to catalog only. */
       .site .shop-main .product-image {
         position:relative !important; display:block !important; width:100% !important;
@@ -3757,7 +3807,125 @@ function App() {
         .site footer .footer-icons { padding:0 !important; border:0 !important; }
         .site footer .footer-journey { min-width:210px !important; }
       }
-      `}</style>
+              /* Remove footer scallop decoration on desktop and mobile; keep footer layout intact. */
+        .site footer:before { content:none !important; display:none !important; background:none !important; }
+
+
+/* Niet Florist catalog desktop refinement: narrower filter sidebar + four product columns.
+   Tablet/mobile layouts are intentionally left unchanged. */
+@media (min-width: 1200px) {
+  .site .shop.section .shop-layout {
+    grid-template-columns: 210px minmax(0, 1fr) !important;
+    gap: 26px !important;
+  }
+  .site .shop.section .shop-sidebar {
+    padding: 16px !important;
+  }
+  .site .shop.section .shop-main .product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 18px !important;
+  }
+}
+
+
+
+      /* PRODUCT FRAME CORNER REFINEMENT ONLY — blue color, portrait ratio and card layout stay unchanged. */
+      .site .shop-main .product-image {
+        overflow:hidden !important;
+        background:#9DD8F4 !important;
+      }
+      .site .shop-main .product-image::after {
+        content:'' !important;
+        position:absolute !important;
+        inset:0 !important;
+        z-index:8 !important;
+        pointer-events:none !important;
+        background-color:transparent !important;
+        /* Scallops scaled to the supplied portrait stamp: keep a clean solid bridge
+           at every corner, then start the perforations half a repeat inward. */
+        background-image:
+          radial-gradient(circle at 18px 0, #FFF8E8 0 9px, transparent 9.5px),
+          radial-gradient(circle at 18px 100%, #FFF8E8 0 9px, transparent 9.5px),
+          radial-gradient(circle at 0 18px, #FFF8E8 0 9px, transparent 9.5px),
+          radial-gradient(circle at 100% 18px, #FFF8E8 0 9px, transparent 9.5px) !important;
+        background-repeat:repeat-x, repeat-x, repeat-y, repeat-y !important;
+        background-size:36px 9px, 36px 9px, 9px 36px, 9px 36px !important;
+        background-position:18px 0, 18px 100%, 0 18px, 100% 18px !important;
+      }
+
+      /* PRODUCT TYPOGRAPHY — final scoped override; no layout or application logic changes. */
+      .site .shop-main .product-meta h3 {
+        color:#205B3B !important;
+        font-family:'Jost',Arial,sans-serif !important;
+        font-size:clamp(15px,1.2vw,18px) !important;
+        line-height:1.12 !important;
+        font-weight:700 !important;
+        overflow-wrap:anywhere !important;
+      }
+      .site .shop-main .product-meta-price strong {
+        color:#205B3B !important;
+        font-size:clamp(12px,.95vw,14px) !important;
+        line-height:1.15 !important;
+        font-weight:700 !important;
+        white-space:nowrap !important;
+      }
+      .site .shop-main .product-meta-price span {
+        color:#205B3B !important;
+        font-size:clamp(11px,.85vw,12px) !important;
+        line-height:1.15 !important;
+        font-weight:500 !important;
+      }
+      @media (max-width:760px) {
+        .site .shop-main .product-meta h3 { font-size:15px !important; }
+        .site .shop-main .product-meta-price strong { font-size:12px !important; }
+        .site .shop-main .product-meta-price span { font-size:11px !important; }
+      }
+
+      /* DEC 23 — requested Story spacing, green headings and header separators only. */
+      @media (min-width:761px) {
+        .site .story {
+          padding-top:clamp(38px,4vw,58px) !important;
+          padding-bottom:clamp(38px,4vw,58px) !important;
+          min-height:0 !important;
+          align-items:center !important;
+          column-gap:clamp(28px,4vw,58px) !important;
+        }
+        .site .story-copy { padding-top:0 !important; padding-bottom:0 !important; }
+        .site .story-copy .eyebrow { margin-top:0 !important; margin-bottom:14px !important; }
+        .site .story-copy h2 { margin-top:0 !important; color:#315B32 !important; }
+      }
+      .site .google-reviews-title { color:#315B32 !important; }
+      .site .header .nav a::after { content:none !important; display:none !important; }
+
+      /* Catalog-to-story divider and Story heading color: scoped to these two requested details. */
+
+      /* Full-width brand ticker between Contact and Google Reviews. */
+      .site .contact-testimonials-marquee {
+        width:100vw !important;
+        max-width:none !important;
+        margin:0 calc(50% - 50vw) !important;
+        box-sizing:border-box !important;
+        position:relative !important;
+        z-index:1 !important;
+      }
+
+      .site .catalog-story-marquee {
+        width:100vw !important;
+        max-width:none !important;
+        margin:0 calc(50% - 50vw) clamp(24px,3vw,38px) !important;
+        box-sizing:border-box !important;
+      }
+      .niet-quick-view-dialog { grid-template-columns:minmax(0,1.1fr) minmax(260px,.9fr); }
+      @media (max-width:700px) {
+        .niet-quick-view-dialog { grid-template-columns:minmax(0,1fr) !important; gap:12px !important; padding:16px !important; }
+        .niet-quick-view-dialog > div:first-of-type { height:36vh !important; min-height:220px !important; }
+        .niet-quick-view-dialog > div:nth-of-type(2) { padding:4px 0 0 !important; gap:14px !important; }
+      }
+
+      .site .story-copy h2,
+      .site .story-copy h2 i { color:#315B32 !important; }
+
+`}</style>
       <div className="site-topbar">
         <div className="announcement">
           {siteContent.announcement}
@@ -3775,17 +3943,18 @@ function App() {
         <a
           className="brand"
           href="#home"
-          onClick={()=>{setMenu(false);setAdminMode('closed');setShowCustomerAccount(false);setShowCart(false);window.setTimeout(()=>document.getElementById('home')?.scrollIntoView({behavior:'smooth',block:'start'}),0)}}
+          onClick={(event)=>navigateToSection(event,'home')}
         >
           <img src={NIET_LOGO} alt="Logo Niet Florist" style={{width:54,height:54,objectFit:"contain",borderRadius:0,flexShrink:0}}/>
           <span>niet florist<small>FLOWERS WITH A STORY</small></span>
         </a>
 
         <nav className={menu?'nav open':'nav'}>
-          <a href="#home" onClick={()=>{setMenu(false);setAdminMode('closed');setShowCustomerAccount(false)}}>{siteContent.navHome}</a>
-          <a href="#shop" onClick={()=>{setMenu(false);setAdminMode('closed');setShowCustomerAccount(false)}}>{siteContent.navCatalog}</a>
-          <a href="#story" onClick={()=>{setMenu(false);setAdminMode('closed');setShowCustomerAccount(false)}}>{siteContent.navStory}</a>
-          <a href="#contact" onClick={()=>{setMenu(false);setAdminMode('closed');setShowCustomerAccount(false)}}>{siteContent.navContact}</a>
+          <a href="#home" onClick={(event)=>navigateToSection(event,'home')}>{siteContent.navHome}</a>
+          <a href="#shop" onClick={(event)=>navigateToSection(event,'shop')}>{siteContent.navCatalog}</a>
+          <a href="#story" onClick={(event)=>navigateToSection(event,'story')}>{siteContent.navStory}</a>
+          <a href="#contact" onClick={(event)=>navigateToSection(event,'contact')}>{siteContent.navContact}</a>
+          <a href="#google-reviews" onClick={(event)=>navigateToSection(event,'google-reviews')}>{siteContent.navReviews || 'Testimoni'}</a>
         </nav>
 
         <div className="header-actions">
@@ -3840,7 +4009,7 @@ function App() {
           </div>
         </section>
         <section className="intro-strip niet-marquee">
-          <span>✦ FLOWERS LOUDER THAN WORDS</span><span>✦ HANDMADE WITH LOVE</span><span>✦ NIET FLORIST</span><span>✦ FLOWERS LOUDER THAN WORDS</span>
+          <span>{siteContent.brandTicker1}</span><span>{siteContent.brandTicker2}</span><span>{siteContent.brandTicker3}</span><span>{siteContent.brandTicker4}</span>
         </section>
 
         <section className="shop section" id="shop">
@@ -3901,17 +4070,21 @@ function App() {
             <div className="shop-main">
               <div className="product-grid">
                 {filtered.map(p=>(
-              <article className="product" key={p.name} onMouseEnter={()=>{setQuickViewProduct(p);setQuickViewQty(1)}}>
+              <article
+                className="product"
+                key={p.id || p.name}
+                onClick={()=>{setQuickViewProduct(p);setQuickViewQty(1);setShowSizingGuide(false)}}
+                onKeyDown={e=>{if(e.target===e.currentTarget&&(e.key==='Enter'||e.key===' ')){e.preventDefault();setQuickViewProduct(p);setQuickViewQty(1);setShowSizingGuide(false)}}}
+                tabIndex={0}
+                aria-label={`Klik untuk melihat detail ${p.name}`}
+                style={{cursor:'pointer'}}
+              >
                 <div
                   className="product-image"
-                  role={p.fotos?.length?'button':undefined}
-                  tabIndex={p.fotos?.length?0:undefined}
-                  onClick={()=>{setQuickViewProduct(p);setQuickViewQty(1)}}
-                  onKeyDown={e=>{if(p.fotos?.length&&(e.key==='Enter'||e.key===' ')){e.preventDefault();setQuickViewProduct(p);setQuickViewQty(1)}}}
-                  title="Arahkan kursor atau klik untuk melihat produk"
                   style={{cursor:'pointer',position:'relative'}}
+                  title="Klik untuk melihat detail produk"
                 >
-                  <ProductPhotoCarousel product={p} onOpen={()=>{setQuickViewProduct(p);setQuickViewQty(1)}} compact/>
+                  <ProductPhotoCarousel product={p} compact/>
                   <button className="heart" aria-label="Favorit" onClick={e=>e.stopPropagation()}>
                     <Heart size={17}/>
                   </button>
@@ -3925,7 +4098,7 @@ function App() {
                     <span>{getSingleProductSize(p.size)}</span>
                   </div>
                 </div>
-                <button className="add-btn" onClick={()=>add(p)}>
+                <button className="add-btn" onClick={e=>{e.stopPropagation();add(p)}}>
                   <Plus size={16}/> Masukkan Keranjang
                 </button>
               </article>
@@ -3940,6 +4113,10 @@ function App() {
               Produk yang sudah diatur melalui CMS akan tampil otomatis.
             </p>
           )}
+        </section>
+
+        <section className="intro-strip niet-marquee catalog-story-marquee" aria-label="Niet Florist brand messages">
+          <span>{siteContent.brandTicker1}</span><span>{siteContent.brandTicker2}</span><span>{siteContent.brandTicker3}</span><span>{siteContent.brandTicker4}</span>
         </section>
 
         <section className="story" id="story">
@@ -3963,6 +4140,10 @@ function App() {
           </div>
         </section>
 
+        <section className="intro-strip niet-marquee contact-testimonials-marquee" aria-label="Niet Florist brand messages">
+          <span>{siteContent.brandTicker1}</span><span>{siteContent.brandTicker2}</span><span>{siteContent.brandTicker3}</span><span>{siteContent.brandTicker4}</span>
+        </section>
+
         <section className="custom" id="contact">
           <p className="eyebrow">{siteContent.contactEyebrow}</p>
           <h2>{siteContent.contactTitle.split('\\n').map((line,index)=><React.Fragment key={index}>{index>0&&<br/>}{index===siteContent.contactTitle.split('\\n').length-1?<i>{line}</i>:line}</React.Fragment>)}</h2>
@@ -3977,6 +4158,63 @@ function App() {
           </a>
           <span className="contact-stamp contact-stamp-left" aria-hidden="true"><svg viewBox="0 0 220 270" focusable="false"><path d="M 12.0,12.0 L 14.0,11.5 L 16.0,10.3 L 18.0,8.7 L 20.0,7.5 L 22.0,7.0 L 24.0,7.5 L 26.0,8.7 L 28.0,10.3 L 30.0,11.5 L 32.0,12.0 L 34.0,11.5 L 36.0,10.3 L 38.0,8.7 L 40.0,7.5 L 42.0,7.0 L 44.0,7.5 L 46.0,8.7 L 48.0,10.3 L 50.0,11.5 L 52.0,12.0 L 54.0,11.5 L 56.0,10.3 L 58.0,8.7 L 60.0,7.5 L 62.0,7.0 L 64.0,7.5 L 66.0,8.7 L 68.0,10.3 L 70.0,11.5 L 72.0,12.0 L 74.0,11.5 L 76.0,10.3 L 78.0,8.7 L 80.0,7.5 L 82.0,7.0 L 84.0,7.5 L 86.0,8.7 L 88.0,10.3 L 90.0,11.5 L 92.0,12.0 L 94.0,11.5 L 96.0,10.3 L 98.0,8.7 L 100.0,7.5 L 102.0,7.0 L 104.0,7.5 L 106.0,8.7 L 108.0,10.3 L 110.0,11.5 L 112.0,12.0 L 114.0,11.5 L 116.0,10.3 L 118.0,8.7 L 120.0,7.5 L 122.0,7.0 L 124.0,7.5 L 126.0,8.7 L 128.0,10.3 L 130.0,11.5 L 132.0,12.0 L 134.0,11.5 L 136.0,10.3 L 138.0,8.7 L 140.0,7.5 L 142.0,7.0 L 144.0,7.5 L 146.0,8.7 L 148.0,10.3 L 150.0,11.5 L 152.0,12.0 L 154.0,11.5 L 156.0,10.3 L 158.0,8.7 L 160.0,7.5 L 162.0,7.0 L 164.0,7.5 L 166.0,8.7 L 168.0,10.3 L 170.0,11.5 L 172.0,12.0 L 174.0,11.5 L 176.0,10.3 L 178.0,8.7 L 180.0,7.5 L 182.0,7.0 L 184.0,7.5 L 186.0,8.7 L 188.0,10.3 L 190.0,11.5 L 192.0,12.0 L 194.0,11.5 L 196.0,10.3 L 198.0,8.7 L 200.0,7.5 L 202.0,7.0 L 204.0,7.5 L 206.0,8.7 L 208.0,10.3 L 208.5,12.0 L 208.0,14.0 L 208.5,16.0 L 209.7,18.0 L 211.3,20.0 L 212.5,22.0 L 213.0,24.0 L 212.5,26.0 L 211.3,28.0 L 209.7,30.0 L 208.5,32.0 L 208.0,34.0 L 208.5,36.0 L 209.7,38.0 L 211.3,40.0 L 212.5,42.0 L 213.0,44.0 L 212.5,46.0 L 211.3,48.0 L 209.7,50.0 L 208.5,52.0 L 208.0,54.0 L 208.5,56.0 L 209.7,58.0 L 211.3,60.0 L 212.5,62.0 L 213.0,64.0 L 212.5,66.0 L 211.3,68.0 L 209.7,70.0 L 208.5,72.0 L 208.0,74.0 L 208.5,76.0 L 209.7,78.0 L 211.3,80.0 L 212.5,82.0 L 213.0,84.0 L 212.5,86.0 L 211.3,88.0 L 209.7,90.0 L 208.5,92.0 L 208.0,94.0 L 208.5,96.0 L 209.7,98.0 L 211.3,100.0 L 212.5,102.0 L 213.0,104.0 L 212.5,106.0 L 211.3,108.0 L 209.7,110.0 L 208.5,112.0 L 208.0,114.0 L 208.5,116.0 L 209.7,118.0 L 211.3,120.0 L 212.5,122.0 L 213.0,124.0 L 212.5,126.0 L 211.3,128.0 L 209.7,130.0 L 208.5,132.0 L 208.0,134.0 L 208.5,136.0 L 209.7,138.0 L 211.3,140.0 L 212.5,142.0 L 213.0,144.0 L 212.5,146.0 L 211.3,148.0 L 209.7,150.0 L 208.5,152.0 L 208.0,154.0 L 208.5,156.0 L 209.7,158.0 L 211.3,160.0 L 212.5,162.0 L 213.0,164.0 L 212.5,166.0 L 211.3,168.0 L 209.7,170.0 L 208.5,172.0 L 208.0,174.0 L 208.5,176.0 L 209.7,178.0 L 211.3,180.0 L 212.5,182.0 L 213.0,184.0 L 212.5,186.0 L 211.3,188.0 L 209.7,190.0 L 208.5,192.0 L 208.0,194.0 L 208.5,196.0 L 209.7,198.0 L 211.3,200.0 L 212.5,202.0 L 213.0,204.0 L 212.5,206.0 L 211.3,208.0 L 209.7,210.0 L 208.5,212.0 L 208.0,214.0 L 208.5,216.0 L 209.7,218.0 L 211.3,220.0 L 212.5,222.0 L 213.0,224.0 L 212.5,226.0 L 211.3,228.0 L 209.7,230.0 L 208.5,232.0 L 208.0,234.0 L 208.5,236.0 L 209.7,238.0 L 211.3,240.0 L 212.5,242.0 L 213.0,244.0 L 212.5,246.0 L 211.3,248.0 L 209.7,250.0 L 208.5,252.0 L 208.0,254.0 L 208.5,256.0 L 209.7,258.0 L 208.0,261.3 L 206.0,262.5 L 204.0,263.0 L 202.0,262.5 L 200.0,261.3 L 198.0,259.7 L 196.0,258.5 L 194.0,258.0 L 192.0,258.5 L 190.0,259.7 L 188.0,261.3 L 186.0,262.5 L 184.0,263.0 L 182.0,262.5 L 180.0,261.3 L 178.0,259.7 L 176.0,258.5 L 174.0,258.0 L 172.0,258.5 L 170.0,259.7 L 168.0,261.3 L 166.0,262.5 L 164.0,263.0 L 162.0,262.5 L 160.0,261.3 L 158.0,259.7 L 156.0,258.5 L 154.0,258.0 L 152.0,258.5 L 150.0,259.7 L 148.0,261.3 L 146.0,262.5 L 144.0,263.0 L 142.0,262.5 L 140.0,261.3 L 138.0,259.7 L 136.0,258.5 L 134.0,258.0 L 132.0,258.5 L 130.0,259.7 L 128.0,261.3 L 126.0,262.5 L 124.0,263.0 L 122.0,262.5 L 120.0,261.3 L 118.0,259.7 L 116.0,258.5 L 114.0,258.0 L 112.0,258.5 L 110.0,259.7 L 108.0,261.3 L 106.0,262.5 L 104.0,263.0 L 102.0,262.5 L 100.0,261.3 L 98.0,259.7 L 96.0,258.5 L 94.0,258.0 L 92.0,258.5 L 90.0,259.7 L 88.0,261.3 L 86.0,262.5 L 84.0,263.0 L 82.0,262.5 L 80.0,261.3 L 78.0,259.7 L 76.0,258.5 L 74.0,258.0 L 72.0,258.5 L 70.0,259.7 L 68.0,261.3 L 66.0,262.5 L 64.0,263.0 L 62.0,262.5 L 60.0,261.3 L 58.0,259.7 L 56.0,258.5 L 54.0,258.0 L 52.0,258.5 L 50.0,259.7 L 48.0,261.3 L 46.0,262.5 L 44.0,263.0 L 42.0,262.5 L 40.0,261.3 L 38.0,259.7 L 36.0,258.5 L 34.0,258.0 L 32.0,258.5 L 30.0,259.7 L 28.0,261.3 L 26.0,262.5 L 24.0,263.0 L 22.0,262.5 L 20.0,261.3 L 18.0,259.7 L 16.0,258.5 L 14.0,258.0 L 12.0,258.5 L 10.3,258.0 L 8.7,256.0 L 7.5,254.0 L 7.0,252.0 L 7.5,250.0 L 8.7,248.0 L 10.3,246.0 L 11.5,244.0 L 12.0,242.0 L 11.5,240.0 L 10.3,238.0 L 8.7,236.0 L 7.5,234.0 L 7.0,232.0 L 7.5,230.0 L 8.7,228.0 L 10.3,226.0 L 11.5,224.0 L 12.0,222.0 L 11.5,220.0 L 10.3,218.0 L 8.7,216.0 L 7.5,214.0 L 7.0,212.0 L 7.5,210.0 L 8.7,208.0 L 10.3,206.0 L 11.5,204.0 L 12.0,202.0 L 11.5,200.0 L 10.3,198.0 L 8.7,196.0 L 7.5,194.0 L 7.0,192.0 L 7.5,190.0 L 8.7,188.0 L 10.3,186.0 L 11.5,184.0 L 12.0,182.0 L 11.5,180.0 L 10.3,178.0 L 8.7,176.0 L 7.5,174.0 L 7.0,172.0 L 7.5,170.0 L 8.7,168.0 L 10.3,166.0 L 11.5,164.0 L 12.0,162.0 L 11.5,160.0 L 10.3,158.0 L 8.7,156.0 L 7.5,154.0 L 7.0,152.0 L 7.5,150.0 L 8.7,148.0 L 10.3,146.0 L 11.5,144.0 L 12.0,142.0 L 11.5,140.0 L 10.3,138.0 L 8.7,136.0 L 7.5,134.0 L 7.0,132.0 L 7.5,130.0 L 8.7,128.0 L 10.3,126.0 L 11.5,124.0 L 12.0,122.0 L 11.5,120.0 L 10.3,118.0 L 8.7,116.0 L 7.5,114.0 L 7.0,112.0 L 7.5,110.0 L 8.7,108.0 L 10.3,106.0 L 11.5,104.0 L 12.0,102.0 L 11.5,100.0 L 10.3,98.0 L 8.7,96.0 L 7.5,94.0 L 7.0,92.0 L 7.5,90.0 L 8.7,88.0 L 10.3,86.0 L 11.5,84.0 L 12.0,82.0 L 11.5,80.0 L 10.3,78.0 L 8.7,76.0 L 7.5,74.0 L 7.0,72.0 L 7.5,70.0 L 8.7,68.0 L 10.3,66.0 L 11.5,64.0 L 12.0,62.0 L 11.5,60.0 L 10.3,58.0 L 8.7,56.0 L 7.5,54.0 L 7.0,52.0 L 7.5,50.0 L 8.7,48.0 L 10.3,46.0 L 11.5,44.0 L 12.0,42.0 L 11.5,40.0 L 10.3,38.0 L 8.7,36.0 L 7.5,34.0 L 7.0,32.0 L 7.5,30.0 L 8.7,28.0 L 10.3,26.0 L 11.5,24.0 L 12.0,22.0 L 11.5,20.0 L 10.3,18.0 L 8.7,16.0 L 7.5,14.0 L 7.0,12.0 Z" /></svg></span>
           <span className="contact-stamp contact-stamp-right" aria-hidden="true"><svg viewBox="0 0 220 270" focusable="false"><path d="M 12.0,12.0 L 14.0,11.5 L 16.0,10.3 L 18.0,8.7 L 20.0,7.5 L 22.0,7.0 L 24.0,7.5 L 26.0,8.7 L 28.0,10.3 L 30.0,11.5 L 32.0,12.0 L 34.0,11.5 L 36.0,10.3 L 38.0,8.7 L 40.0,7.5 L 42.0,7.0 L 44.0,7.5 L 46.0,8.7 L 48.0,10.3 L 50.0,11.5 L 52.0,12.0 L 54.0,11.5 L 56.0,10.3 L 58.0,8.7 L 60.0,7.5 L 62.0,7.0 L 64.0,7.5 L 66.0,8.7 L 68.0,10.3 L 70.0,11.5 L 72.0,12.0 L 74.0,11.5 L 76.0,10.3 L 78.0,8.7 L 80.0,7.5 L 82.0,7.0 L 84.0,7.5 L 86.0,8.7 L 88.0,10.3 L 90.0,11.5 L 92.0,12.0 L 94.0,11.5 L 96.0,10.3 L 98.0,8.7 L 100.0,7.5 L 102.0,7.0 L 104.0,7.5 L 106.0,8.7 L 108.0,10.3 L 110.0,11.5 L 112.0,12.0 L 114.0,11.5 L 116.0,10.3 L 118.0,8.7 L 120.0,7.5 L 122.0,7.0 L 124.0,7.5 L 126.0,8.7 L 128.0,10.3 L 130.0,11.5 L 132.0,12.0 L 134.0,11.5 L 136.0,10.3 L 138.0,8.7 L 140.0,7.5 L 142.0,7.0 L 144.0,7.5 L 146.0,8.7 L 148.0,10.3 L 150.0,11.5 L 152.0,12.0 L 154.0,11.5 L 156.0,10.3 L 158.0,8.7 L 160.0,7.5 L 162.0,7.0 L 164.0,7.5 L 166.0,8.7 L 168.0,10.3 L 170.0,11.5 L 172.0,12.0 L 174.0,11.5 L 176.0,10.3 L 178.0,8.7 L 180.0,7.5 L 182.0,7.0 L 184.0,7.5 L 186.0,8.7 L 188.0,10.3 L 190.0,11.5 L 192.0,12.0 L 194.0,11.5 L 196.0,10.3 L 198.0,8.7 L 200.0,7.5 L 202.0,7.0 L 204.0,7.5 L 206.0,8.7 L 208.0,10.3 L 208.5,12.0 L 208.0,14.0 L 208.5,16.0 L 209.7,18.0 L 211.3,20.0 L 212.5,22.0 L 213.0,24.0 L 212.5,26.0 L 211.3,28.0 L 209.7,30.0 L 208.5,32.0 L 208.0,34.0 L 208.5,36.0 L 209.7,38.0 L 211.3,40.0 L 212.5,42.0 L 213.0,44.0 L 212.5,46.0 L 211.3,48.0 L 209.7,50.0 L 208.5,52.0 L 208.0,54.0 L 208.5,56.0 L 209.7,58.0 L 211.3,60.0 L 212.5,62.0 L 213.0,64.0 L 212.5,66.0 L 211.3,68.0 L 209.7,70.0 L 208.5,72.0 L 208.0,74.0 L 208.5,76.0 L 209.7,78.0 L 211.3,80.0 L 212.5,82.0 L 213.0,84.0 L 212.5,86.0 L 211.3,88.0 L 209.7,90.0 L 208.5,92.0 L 208.0,94.0 L 208.5,96.0 L 209.7,98.0 L 211.3,100.0 L 212.5,102.0 L 213.0,104.0 L 212.5,106.0 L 211.3,108.0 L 209.7,110.0 L 208.5,112.0 L 208.0,114.0 L 208.5,116.0 L 209.7,118.0 L 211.3,120.0 L 212.5,122.0 L 213.0,124.0 L 212.5,126.0 L 211.3,128.0 L 209.7,130.0 L 208.5,132.0 L 208.0,134.0 L 208.5,136.0 L 209.7,138.0 L 211.3,140.0 L 212.5,142.0 L 213.0,144.0 L 212.5,146.0 L 211.3,148.0 L 209.7,150.0 L 208.5,152.0 L 208.0,154.0 L 208.5,156.0 L 209.7,158.0 L 211.3,160.0 L 212.5,162.0 L 213.0,164.0 L 212.5,166.0 L 211.3,168.0 L 209.7,170.0 L 208.5,172.0 L 208.0,174.0 L 208.5,176.0 L 209.7,178.0 L 211.3,180.0 L 212.5,182.0 L 213.0,184.0 L 212.5,186.0 L 211.3,188.0 L 209.7,190.0 L 208.5,192.0 L 208.0,194.0 L 208.5,196.0 L 209.7,198.0 L 211.3,200.0 L 212.5,202.0 L 213.0,204.0 L 212.5,206.0 L 211.3,208.0 L 209.7,210.0 L 208.5,212.0 L 208.0,214.0 L 208.5,216.0 L 209.7,218.0 L 211.3,220.0 L 212.5,222.0 L 213.0,224.0 L 212.5,226.0 L 211.3,228.0 L 209.7,230.0 L 208.5,232.0 L 208.0,234.0 L 208.5,236.0 L 209.7,238.0 L 211.3,240.0 L 212.5,242.0 L 213.0,244.0 L 212.5,246.0 L 211.3,248.0 L 209.7,250.0 L 208.5,252.0 L 208.0,254.0 L 208.5,256.0 L 209.7,258.0 L 208.0,261.3 L 206.0,262.5 L 204.0,263.0 L 202.0,262.5 L 200.0,261.3 L 198.0,259.7 L 196.0,258.5 L 194.0,258.0 L 192.0,258.5 L 190.0,259.7 L 188.0,261.3 L 186.0,262.5 L 184.0,263.0 L 182.0,262.5 L 180.0,261.3 L 178.0,259.7 L 176.0,258.5 L 174.0,258.0 L 172.0,258.5 L 170.0,259.7 L 168.0,261.3 L 166.0,262.5 L 164.0,263.0 L 162.0,262.5 L 160.0,261.3 L 158.0,259.7 L 156.0,258.5 L 154.0,258.0 L 152.0,258.5 L 150.0,259.7 L 148.0,261.3 L 146.0,262.5 L 144.0,263.0 L 142.0,262.5 L 140.0,261.3 L 138.0,259.7 L 136.0,258.5 L 134.0,258.0 L 132.0,258.5 L 130.0,259.7 L 128.0,261.3 L 126.0,262.5 L 124.0,263.0 L 122.0,262.5 L 120.0,261.3 L 118.0,259.7 L 116.0,258.5 L 114.0,258.0 L 112.0,258.5 L 110.0,259.7 L 108.0,261.3 L 106.0,262.5 L 104.0,263.0 L 102.0,262.5 L 100.0,261.3 L 98.0,259.7 L 96.0,258.5 L 94.0,258.0 L 92.0,258.5 L 90.0,259.7 L 88.0,261.3 L 86.0,262.5 L 84.0,263.0 L 82.0,262.5 L 80.0,261.3 L 78.0,259.7 L 76.0,258.5 L 74.0,258.0 L 72.0,258.5 L 70.0,259.7 L 68.0,261.3 L 66.0,262.5 L 64.0,263.0 L 62.0,262.5 L 60.0,261.3 L 58.0,259.7 L 56.0,258.5 L 54.0,258.0 L 52.0,258.5 L 50.0,259.7 L 48.0,261.3 L 46.0,262.5 L 44.0,263.0 L 42.0,262.5 L 40.0,261.3 L 38.0,259.7 L 36.0,258.5 L 34.0,258.0 L 32.0,258.5 L 30.0,259.7 L 28.0,261.3 L 26.0,262.5 L 24.0,263.0 L 22.0,262.5 L 20.0,261.3 L 18.0,259.7 L 16.0,258.5 L 14.0,258.0 L 12.0,258.5 L 10.3,258.0 L 8.7,256.0 L 7.5,254.0 L 7.0,252.0 L 7.5,250.0 L 8.7,248.0 L 10.3,246.0 L 11.5,244.0 L 12.0,242.0 L 11.5,240.0 L 10.3,238.0 L 8.7,236.0 L 7.5,234.0 L 7.0,232.0 L 7.5,230.0 L 8.7,228.0 L 10.3,226.0 L 11.5,224.0 L 12.0,222.0 L 11.5,220.0 L 10.3,218.0 L 8.7,216.0 L 7.5,214.0 L 7.0,212.0 L 7.5,210.0 L 8.7,208.0 L 10.3,206.0 L 11.5,204.0 L 12.0,202.0 L 11.5,200.0 L 10.3,198.0 L 8.7,196.0 L 7.5,194.0 L 7.0,192.0 L 7.5,190.0 L 8.7,188.0 L 10.3,186.0 L 11.5,184.0 L 12.0,182.0 L 11.5,180.0 L 10.3,178.0 L 8.7,176.0 L 7.5,174.0 L 7.0,172.0 L 7.5,170.0 L 8.7,168.0 L 10.3,166.0 L 11.5,164.0 L 12.0,162.0 L 11.5,160.0 L 10.3,158.0 L 8.7,156.0 L 7.5,154.0 L 7.0,152.0 L 7.5,150.0 L 8.7,148.0 L 10.3,146.0 L 11.5,144.0 L 12.0,142.0 L 11.5,140.0 L 10.3,138.0 L 8.7,136.0 L 7.5,134.0 L 7.0,132.0 L 7.5,130.0 L 8.7,128.0 L 10.3,126.0 L 11.5,124.0 L 12.0,122.0 L 11.5,120.0 L 10.3,118.0 L 8.7,116.0 L 7.5,114.0 L 7.0,112.0 L 7.5,110.0 L 8.7,108.0 L 10.3,106.0 L 11.5,104.0 L 12.0,102.0 L 11.5,100.0 L 10.3,98.0 L 8.7,96.0 L 7.5,94.0 L 7.0,92.0 L 7.5,90.0 L 8.7,88.0 L 10.3,86.0 L 11.5,84.0 L 12.0,82.0 L 11.5,80.0 L 10.3,78.0 L 8.7,76.0 L 7.5,74.0 L 7.0,72.0 L 7.5,70.0 L 8.7,68.0 L 10.3,66.0 L 11.5,64.0 L 12.0,62.0 L 11.5,60.0 L 10.3,58.0 L 8.7,56.0 L 7.5,54.0 L 7.0,52.0 L 7.5,50.0 L 8.7,48.0 L 10.3,46.0 L 11.5,44.0 L 12.0,42.0 L 11.5,40.0 L 10.3,38.0 L 8.7,36.0 L 7.5,34.0 L 7.0,32.0 L 7.5,30.0 L 8.7,28.0 L 10.3,26.0 L 11.5,24.0 L 12.0,22.0 L 11.5,20.0 L 10.3,18.0 L 8.7,16.0 L 7.5,14.0 L 7.0,12.0 Z" /></svg></span>
+        </section>
+
+        <section className="intro-strip niet-marquee contact-testimonials-marquee" aria-label="Niet Florist brand messages">
+          <span>{siteContent.brandTicker1}</span><span>{siteContent.brandTicker2}</span><span>{siteContent.brandTicker3}</span><span>{siteContent.brandTicker4}</span>
+        </section>
+
+        <section className="google-reviews" id="google-reviews" aria-labelledby="google-reviews-title">
+          <div className="google-reviews-inner">
+            <div className="google-reviews-head">
+              <div>
+                <p className="google-reviews-kicker">A little love from our customers</p>
+                <h2 className="google-reviews-title" id="google-reviews-title">Kind words, real stories.</h2>
+              </div>
+              <div className="google-reviews-summary" aria-label="Google rating 5 out of 5 from 73 reviews">
+                <strong className="google-reviews-score">5.0</strong>
+                <div>
+                  <div className="google-reviews-stars" aria-hidden="true">
+                    {[1,2,3,4,5].map(star=><svg key={star} viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="m12 2 2.9 6 6.6.9-4.8 4.7 1.1 6.6-5.8-3.1-5.8 3.1 1.1-6.6L2.5 8.9 9.1 8z"/></svg>)}
+                  </div>
+                  <div className="google-reviews-count">73 Google reviews</div>
+                </div>
+              </div>
+            </div>
+
+            <div className="google-reviews-grid">
+              <article className="google-review-card">
+                <p className="google-review-quote">“Reliable florist, fast response and nice bouquet arrangements.”</p>
+                <div className="google-review-source">
+                  <span>Customer review highlight</span>
+                  <span className="google-review-google"><span aria-hidden="true">G</span> Google</span>
+                </div>
+              </article>
+              <article className="google-review-card">
+                <p className="google-review-quote">“Good place to buy flower. 👍🏻”</p>
+                <div className="google-review-source">
+                  <span>Customer review highlight</span>
+                  <span className="google-review-google"><span aria-hidden="true">G</span> Google</span>
+                </div>
+              </article>
+              <article className="google-review-card">
+                <p className="google-review-quote">“The delivery was also prompt and timely.”</p>
+                <div className="google-review-source">
+                  <span>Customer review highlight</span>
+                  <span className="google-review-google"><span aria-hidden="true">G</span> Google</span>
+                </div>
+              </article>
+            </div>
+
+            <a
+              className="google-review-link"
+              href="https://www.google.com/maps/search/?api=1&query=Niet%20Florist&query_place_id=ChIJjw3fj1ntaS4RKr82vgjk7ec"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Lihat semua review di Google <ArrowUpRight size={16}/>
+            </a>
+          </div>
         </section>
       </main>
 
@@ -4007,21 +4245,21 @@ function App() {
             role="dialog"
             aria-modal="true"
             aria-label={`Detail ${quickViewProduct.name}`}
+            className="niet-quick-view-dialog"
             onClick={e=>e.stopPropagation()}
-            style={{position:'relative',width:'min(92vw,850px)',maxHeight:'90vh',overflow:'auto',background:'#FFF8E8',border:'1px solid #e6d5c4',borderRadius:18,padding:22,boxShadow:'0 22px 70px rgba(35,22,18,.28)',display:'grid',gridTemplateColumns:'minmax(0,1.05fr) minmax(250px,.95fr)',gap:24,alignItems:'center'}}
+            style={{position:'relative',width:'min(92vw,900px)',maxHeight:'90vh',overflow:'auto',background:'#FFF8E8',border:'1px solid #e6d5c4',borderRadius:18,padding:22,boxShadow:'0 22px 70px rgba(35,22,18,.28)',display:'grid',gridTemplateColumns:'minmax(0,1.1fr) minmax(260px,.9fr)',gap:24,alignItems:'center'}}
           >
-            <button type="button" aria-label="Tutup detail produk" onClick={()=>setQuickViewProduct(null)} style={{position:'absolute',right:14,top:12,width:34,height:34,border:0,borderRadius:'50%',background:'#f4e8d7',color:'#68002C',fontSize:22,cursor:'pointer'}}>×</button>
-            <div style={{minHeight:300,height:'min(58vh,470px)',background:'#e9f5f7',padding:12,boxSizing:'border-box',position:'relative',overflow:'hidden'}}>
-              <div style={{position:'absolute',inset:0,pointerEvents:'none',zIndex:2,background:'radial-gradient(circle at 9px 0,#FFF8E8 0 6px,transparent 6.5px) 0 0 / 18px 9px repeat-x,radial-gradient(circle at 9px 100%,#FFF8E8 0 6px,transparent 6.5px) 0 100% / 18px 9px repeat-x,radial-gradient(circle at 0 9px,#FFF8E8 0 6px,transparent 6.5px) 0 0 / 9px 18px repeat-y,radial-gradient(circle at 100% 9px,#FFF8E8 0 6px,transparent 6.5px) 100% 0 / 9px 18px repeat-y'}}/>
-              {quickViewProduct.fotos?.[0]||quickViewProduct.foto ? <img src={quickViewProduct.fotos?.[0]||quickViewProduct.foto} alt={quickViewProduct.name} style={{width:'100%',height:'100%',objectFit:'contain',position:'relative',zIndex:1}}/> : <div style={{height:'100%',display:'grid',placeItems:'center',color:'#806f66'}}>Foto belum tersedia</div>}
+            <button type="button" aria-label="Tutup detail produk" onClick={()=>{setQuickViewProduct(null);setShowSizingGuide(false)}} style={{position:'absolute',right:14,top:12,zIndex:2,width:36,height:36,border:0,borderRadius:'50%',background:'#f4e8d7',color:'#68002C',fontSize:23,cursor:'pointer'}}>×</button>
+            <div style={{minHeight:300,height:'min(58vh,500px)',background:'#FFF8E8',padding:12,boxSizing:'border-box',position:'relative',overflow:'hidden',display:'grid',placeItems:'center'}}>
+              {quickViewProduct.fotos?.length ? <ProductPhotoCarousel product={quickViewProduct} compact={false}/> : quickViewProduct.foto ? <img src={quickViewProduct.foto} alt={quickViewProduct.name} style={{width:'100%',height:'100%',objectFit:'contain',background:'#FFF8E8'}}/> : <div style={{height:'100%',display:'grid',placeItems:'center',color:'#806f66'}}>Foto belum tersedia</div>}
             </div>
-            <div style={{display:'grid',gap:18,padding:'18px 8px 18px 0',fontFamily:'Jost,Arial,sans-serif',color:'#315b37'}}>
+            <div style={{display:'grid',gap:20,padding:'18px 8px 18px 0',fontFamily:'Jost,Arial,sans-serif',color:'#315b37'}}>
               <div>
                 <h2 style={{margin:'0 0 10px',fontSize:'clamp(24px,3vw,34px)',lineHeight:1.12,color:'#315b37'}}>{quickViewProduct.name}</h2>
                 <strong style={{fontSize:26,color:'#68002C'}}>{money(quickViewProduct.price)}</strong>
               </div>
               <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,borderTop:'1px solid #e5d5c6',borderBottom:'1px solid #e5d5c6',padding:'14px 0'}}>
-                <div><small style={{display:'block',color:'#88796f',marginBottom:4}}>Ukuran</small><b style={{fontSize:17,color:'#315b37'}}>{getSingleProductSize(quickViewProduct.size)}</b></div>
+                <div><small style={{display:'block',color:'#88796f',marginBottom:4}}>Ukuran rangkaian</small><b style={{fontSize:18,color:'#315b37'}}>{getSingleProductSize(quickViewProduct.size)}</b></div>
                 <button type="button" onClick={()=>setShowSizingGuide(true)} style={{border:0,background:'transparent',color:'#68002C',textDecoration:'underline',font:'inherit',fontWeight:600,cursor:'pointer',whiteSpace:'nowrap'}}>▤ Sizing</button>
               </div>
               <div style={{display:'flex',alignItems:'center',gap:14}}>
@@ -4038,55 +4276,12 @@ function App() {
           {showSizingGuide&&(
             <div onClick={()=>setShowSizingGuide(false)} style={{position:'fixed',inset:0,zIndex:100020,background:'rgba(30,20,18,.45)',display:'grid',placeItems:'center',padding:18}}>
               <section role="dialog" aria-modal="true" aria-label="Panduan ukuran rangkaian" onClick={e=>e.stopPropagation()} style={{width:'min(92vw,760px)',maxHeight:'85vh',overflow:'auto',background:'#FFF8E8',borderRadius:18,padding:24,border:'1px solid #e3d1bf',boxShadow:'0 20px 60px rgba(0,0,0,.25)'}}>
-                <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12}}><h3 style={{margin:0,color:'#68002C',fontFamily:'Pacifico,cursive',fontSize:27,fontWeight:400}}>Panduan Ukuran Rangkaian</h3><button type="button" onClick={()=>setShowSizingGuide(false)} aria-label="Tutup panduan ukuran" style={{border:0,background:'transparent',fontSize:25,color:'#68002C',cursor:'pointer'}}>×</button></div>
-                <p style={{color:'#76685f',fontSize:13,margin:'8px 0 20px'}}>Pilih ukuran berdasarkan skala rangkaian bunga berikut.</p>
-                <img src={SIZE_GUIDE_IMAGE} alt="Perbandingan ukuran rangkaian bunga dari Mini, Small, Medium, Large, XL hingga Giant" style={{display:'block',width:'100%',height:'auto',maxHeight:'52vh',objectFit:'contain',marginTop:18,borderRadius:10}}/>
-                <p style={{fontSize:11,color:'#8a7b70',margin:'12px 0 0'}}>Ilustrasi perbandingan ukuran rangkaian bunga Niet Florist.</p>
+                <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12}}><h3 style={{margin:0,color:'#315b37',fontFamily:'Pacifico,cursive',fontSize:27,fontWeight:400}}>Panduan Ukuran Rangkaian</h3><button type="button" onClick={()=>setShowSizingGuide(false)} aria-label="Tutup panduan ukuran" style={{border:0,background:'transparent',fontSize:25,color:'#68002C',cursor:'pointer'}}>×</button></div>
+                <p style={{color:'#76685f',fontSize:13,margin:'8px 0 20px'}}>Ilustrasi berikut membantu membandingkan skala rangkaian bunga. Produk yang sedang dilihat tercatat berukuran <b style={{color:'#315b37'}}>{getSingleProductSize(quickViewProduct.size)}</b>.</p>
+                <img src={SIZE_GUIDE_IMAGE} alt="Perbandingan ukuran rangkaian bunga dari Mini, Small, Medium, Large, XL hingga Giant" style={{display:'block',width:'100%',height:'auto',maxHeight:'52vh',objectFit:'contain',marginTop:18,borderRadius:10,background:'#FFF8E8'}}/>
               </section>
             </div>
           )}
-        </div>
-      )}
-
-      {previewProduct&&(
-        <div
-          className="overlay"
-          onClick={()=>setPreviewProduct(null)}
-          style={{zIndex:100000,display:'flex',alignItems:'center',justifyContent:'center',padding:20}}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Foto ${previewProduct.name}`}
-            onClick={e=>e.stopPropagation()}
-            style={{position:'relative',width:'min(92vw,900px)',maxHeight:'92vh',background:'#fbf8f2',padding:18,borderRadius:6,boxShadow:'0 18px 60px rgba(35,22,18,.3)',display:'flex',flexDirection:'column',gap:12}}
-          >
-            <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12}}>
-              <button
-                type="button"
-                className="add-btn"
-                onClick={()=>setPreviewProduct(null)}
-                style={{display:'inline-flex',alignItems:'center',gap:8}}
-              >
-                <ArrowLeft size={15}/> Kembali ke katalog
-              </button>
-              <button type="button" className="icon-btn" onClick={()=>setPreviewProduct(null)} aria-label="Tutup preview">
-                <X/>
-              </button>
-            </div>
-            <div style={{width:'100%',height:'min(68vh,680px)',display:'flex',alignItems:'center',justifyContent:'center',overflow:'hidden',background:'#f1e9e1'}}>
-              <ProductPhotoCarousel product={previewProduct} compact={false}/>
-            </div>
-            <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
-              <div>
-                <h3 style={{margin:'0 0 5px',color:'#59483f'}}>{previewProduct.name}</h3>
-                <p style={{margin:0,color:'#8b7b72'}}>Size {previewProduct.size} · {money(previewProduct.price)}</p>
-              </div>
-              <button className="primary-btn" onClick={()=>{add(previewProduct);setPreviewProduct(null);setShowCart(true)}}>
-                <Plus size={16}/> Masukkan Keranjang
-              </button>
-            </div>
-          </section>
         </div>
       )}
 
