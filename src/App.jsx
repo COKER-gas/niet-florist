@@ -2995,18 +2995,38 @@ function App() {
         line-height:1.9 !important;
       }
       .site .custom .light-btn {
+        position:relative !important;
+        z-index:5 !important;
         display:inline-flex !important;
         align-items:center !important;
         justify-content:center !important;
         gap:14px !important;
         min-height:68px !important;
+        min-width:260px !important;
         padding:16px 34px !important;
         border:0 !important;
         border-radius:999px !important;
         background:#fff0d5 !important;
         color:#68002c !important;
         font-size:16px !important;
+        line-height:1.2 !important;
         text-decoration:none !important;
+        cursor:pointer !important;
+        pointer-events:auto !important;
+        box-sizing:border-box !important;
+        transition:transform .2s ease,background .2s ease !important;
+      }
+      .site .custom .light-btn:hover,
+      .site .custom .light-btn:focus-visible {
+        background:#fff8e8 !important;
+        color:#68002c !important;
+        transform:translateY(-2px) !important;
+        outline:2px solid rgba(255,248,232,.75) !important;
+        outline-offset:4px !important;
+      }
+      .site .custom .light-btn svg {
+        flex:0 0 auto !important;
+        pointer-events:none !important;
       }
       .site .custom .custom-flower {
         position:absolute !important;
@@ -3984,7 +4004,7 @@ function App() {
           <p>{siteContent.contactText}</p>
           <a
             className="light-btn"
-            href={`https://wa.me/${(siteContent.whatsapp || WA).replace(/\\D/g,'')}?text=${encodeURIComponent('Halo Niet Florist, saya ingin konsultasi custom bouquet.')}`}
+            href={`https://wa.me/${String(siteContent.whatsapp || WA).replace(/\D/g,'').replace(/^0/,'62')}?text=${encodeURIComponent('Halo Niet Florist, saya ingin konsultasi custom bouquet.')}`}
             target="_blank"
             rel="noreferrer"
           >
