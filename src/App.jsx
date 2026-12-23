@@ -3259,7 +3259,7 @@ function App() {
       return
     }
 
-    const waUrl = `https://wa.me/${adminWa}?text=${encodeWhatsAppText(message)}`
+    const waUrl = `https://wa.me/${adminWa}?text=${encodeURIComponent(message)}`
     // Buka tab WhatsApp langsung dari klik pengguna agar tidak diblokir setelah proses async Appwrite.
     window.open(waUrl, '_blank', 'noopener,noreferrer')
 
