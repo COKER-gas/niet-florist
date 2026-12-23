@@ -3329,6 +3329,25 @@ function App() {
     }
   }
 
+  // Header navigation: scroll to the section's top edge, accounting for the sticky announcement + header.
+  const navigateToSection = (event, sectionId) => {
+    event.preventDefault()
+    setMenu(false)
+    setAdminMode('closed')
+    setShowCustomerAccount(false)
+    if (sectionId === 'home') setShowCart(false)
+    window.history.replaceState(null, '', `#${sectionId}`)
+    // Wait for the mobile menu to close before measuring the sticky header height.
+    window.setTimeout(() => {
+      const target = document.getElementById(sectionId)
+      if (!target) return
+      const stickyHeader = document.querySelector('.site-topbar')
+      const headerHeight = stickyHeader?.getBoundingClientRect().height || 0
+      const targetTop = window.scrollY + target.getBoundingClientRect().top - headerHeight
+      window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' })
+    }, 100)
+  }
+
   if (window.location.pathname === '/payment-order' || window.location.pathname === '/payment-order/') return <PaymentOrderPage />
 
   return (
@@ -3860,18 +3879,18 @@ function App() {
         <a
           className="brand"
           href="#home"
-          onClick={()=>{setMenu(false);setAdminMode('closed');setShowCustomerAccount(false);setShowCart(false);window.setTimeout(()=>document.getElementById('home')?.scrollIntoView({behavior:'smooth',block:'start'}),0)}}
+          onClick={(event)=>navigateToSection(event,'home')}
         >
           <img src={NIET_LOGO} alt="Logo Niet Florist" style={{width:54,height:54,objectFit:"contain",borderRadius:0,flexShrink:0}}/>
           <span>niet florist<small>FLOWERS WITH A STORY</small></span>
         </a>
 
         <nav className={menu?'nav open':'nav'}>
-          <a href="#home" onClick={()=>{setMenu(false);setAdminMode('closed');setShowCustomerAccount(false)}}>{siteContent.navHome}</a>
-          <a href="#shop" onClick={()=>{setMenu(false);setAdminMode('closed');setShowCustomerAccount(false)}}>{siteContent.navCatalog}</a>
-          <a href="#story" onClick={()=>{setMenu(false);setAdminMode('closed');setShowCustomerAccount(false)}}>{siteContent.navStory}</a>
-          <a href="#contact" onClick={()=>{setMenu(false);setAdminMode('closed');setShowCustomerAccount(false)}}>{siteContent.navContact}</a>
-          <a href="#google-reviews" onClick={()=>{setMenu(false);setAdminMode('closed');setShowCustomerAccount(false)}}>{siteContent.navReviews || 'Testimoni'}</a>
+          <a href="#home" onClick={(event)=>navigateToSection(event,'home')}>{siteContent.navHome}</a>
+          <a href="#shop" onClick={(event)=>navigateToSection(event,'shop')}>{siteContent.navCatalog}</a>
+          <a href="#story" onClick={(event)=>navigateToSection(event,'story')}>{siteContent.navStory}</a>
+          <a href="#contact" onClick={(event)=>navigateToSection(event,'contact')}>{siteContent.navContact}</a>
+          <a href="#google-reviews" onClick={(event)=>navigateToSection(event,'google-reviews')}>{siteContent.navReviews || 'Testimoni'}</a>
         </nav>
 
         <div className="header-actions">
