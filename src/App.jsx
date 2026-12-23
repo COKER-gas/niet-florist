@@ -3732,18 +3732,18 @@ function App() {
         .site footer .footer-icons { padding:0 !important; border:0 !important; }
         .site footer .footer-journey { min-width:210px !important; }
       }
-      /* FINAL PASS — FOOTER ONLY: match the user's exact scallop + editorial layout reference. */
+      /* FINAL FOOTER — latest reference: maroon upward scallops, double cream rules, tall open space. */
       .site footer {
         display:grid !important;
-        grid-template-columns: 28% 30% 25% 17% !important;
-        align-items:center !important;
+        grid-template-columns:28% 30% 25% 17% !important;
+        align-items:start !important;
         justify-content:stretch !important;
         column-gap:0 !important;
         row-gap:0 !important;
         width:100% !important;
-        min-height:148px !important;
-        height:148px !important;
-        padding:34px clamp(24px,4.6vw,88px) 18px !important;
+        height:430px !important;
+        min-height:430px !important;
+        padding:118px clamp(24px,4.6vw,88px) 40px !important;
         margin:0 !important;
         position:relative !important;
         box-sizing:border-box !important;
@@ -3754,89 +3754,90 @@ function App() {
         border-radius:0 !important;
         box-shadow:none !important;
       }
-      /* Cream half-round cut-outs: larger, evenly spaced, dipping into the maroon footer. */
+      /* Maroon rounded tabs rise into the green section above the footer. */
       .site footer:before {
         content:'' !important;
         display:block !important;
         position:absolute !important;
-        z-index:3 !important;
+        z-index:5 !important;
         pointer-events:none !important;
         left:0 !important;
         right:0 !important;
         top:-15px !important;
         height:30px !important;
-        background:radial-gradient(circle at 15px 15px,#FFF8E8 0 14px,transparent 14.6px) 0 0 / 38px 30px repeat-x !important;
+        background:radial-gradient(circle at 19px 15px,#68002C 0 15px,transparent 15.7px) 0 0 / 38px 30px repeat-x !important;
       }
-      /* Three fine horizontal rules above the footer content, with the same gaps as the reference. */
+      /* Two continuous cream rules, inset slightly from both screen edges. */
       .site footer:after {
         content:'' !important;
         display:block !important;
         position:absolute !important;
         z-index:1 !important;
         pointer-events:none !important;
-        left:1.4% !important;
-        right:1.4% !important;
+        left:0.9% !important;
+        right:0.9% !important;
         top:36px !important;
-        height:1px !important;
-        background:linear-gradient(to right,
-          rgba(255,248,232,.45) 0 34%, transparent 34% 35.2%,
-          rgba(255,248,232,.45) 35.2% 68.7%, transparent 68.7% 71.5%,
-          rgba(255,248,232,.45) 71.5% 100%) !important;
+        height:18px !important;
+        background:linear-gradient(to bottom,
+          #FFF8E8 0 2px,
+          transparent 2px 14px,
+          #FFF8E8 14px 16px,
+          transparent 16px 18px) !important;
+        opacity:.96 !important;
       }
       .site footer .footer-care {
         grid-column:1 !important;
         justify-self:start !important;
-        align-self:center !important;
+        align-self:start !important;
         width:auto !important;
         margin:0 !important;
         padding:0 !important;
         color:#FFF8E8 !important;
         font-family:'Pacifico',cursive !important;
-        font-size:clamp(25px,2vw,34px) !important;
+        font-size:clamp(27px,2.3vw,40px) !important;
         font-weight:400 !important;
-        line-height:1.1 !important;
+        line-height:1.15 !important;
         white-space:nowrap !important;
         text-align:left !important;
       }
       .site footer .footer-brand-mini {
         grid-column:2 !important;
         justify-self:start !important;
-        align-self:center !important;
-        margin:0 !important;
+        align-self:start !important;
+        margin:8px 0 0 !important;
         padding:0 0 0 clamp(18px,2vw,30px) !important;
         border:0 !important;
-        border-left:1px solid rgba(255,248,232,.62) !important;
+        border-left:1px solid rgba(255,248,232,.72) !important;
         color:#FFF8E8 !important;
         font-family:'Jost',Arial,sans-serif !important;
-        font-size:9px !important;
-        font-weight:600 !important;
-        letter-spacing:.19em !important;
-        line-height:1.2 !important;
+        font-size:clamp(9px,.75vw,12px) !important;
+        font-weight:700 !important;
+        letter-spacing:.2em !important;
+        line-height:1.5 !important;
         white-space:nowrap !important;
       }
       .site footer .footer-icons {
         grid-column:3 !important;
         justify-self:center !important;
-        align-self:center !important;
+        align-self:start !important;
         display:flex !important;
-        flex:0 0 auto !important;
         align-items:center !important;
         justify-content:center !important;
-        gap:18px !important;
-        margin:0 !important;
-        padding:0 20px !important;
+        gap:clamp(18px,2vw,30px) !important;
+        margin:4px 0 0 !important;
+        padding:0 clamp(18px,2vw,30px) !important;
         border:0 !important;
-        border-left:1px solid rgba(255,248,232,.62) !important;
-        border-right:1px solid rgba(255,248,232,.62) !important;
+        border-left:1px solid rgba(255,248,232,.72) !important;
+        border-right:1px solid rgba(255,248,232,.72) !important;
         background:transparent !important;
       }
       .site footer .footer-icons a,
       .site footer .footer-icons a:visited,
       .site footer .footer-icons a:hover {
         display:inline-flex !important;
-        width:22px !important;
-        height:22px !important;
-        min-width:22px !important;
+        width:26px !important;
+        height:26px !important;
+        min-width:26px !important;
         align-items:center !important;
         justify-content:center !important;
         padding:0 !important;
@@ -3853,8 +3854,8 @@ function App() {
       }
       .site footer .footer-icons svg {
         display:block !important;
-        width:20px !important;
-        height:20px !important;
+        width:25px !important;
+        height:25px !important;
         color:#FFF8E8 !important;
         fill:currentColor !important;
         stroke:currentColor !important;
@@ -3863,72 +3864,53 @@ function App() {
       .site footer .footer-journey {
         grid-column:4 !important;
         justify-self:end !important;
-        align-self:center !important;
+        align-self:start !important;
         display:inline-flex !important;
         align-items:center !important;
         justify-content:center !important;
-        gap:12px !important;
-        width:184px !important;
+        gap:14px !important;
+        width:clamp(184px,19vw,230px) !important;
         min-width:184px !important;
-        min-height:38px !important;
+        min-height:48px !important;
         margin:0 !important;
-        padding:8px 16px !important;
+        padding:10px 20px !important;
         color:#FFF8E8 !important;
         background:transparent !important;
-        border:1px solid rgba(255,248,232,.72) !important;
+        border:1px solid rgba(255,248,232,.82) !important;
         border-radius:999px !important;
         box-shadow:none !important;
         font-family:'Jost',Arial,sans-serif !important;
-        font-size:12px !important;
-        font-weight:500 !important;
+        font-size:clamp(12px,.9vw,15px) !important;
+        font-weight:600 !important;
         line-height:1 !important;
         white-space:nowrap !important;
         text-decoration:none !important;
       }
-      .site footer .footer-journey svg { width:14px !important; height:14px !important; }
+      .site footer .footer-journey svg { width:17px !important; height:17px !important; }
       @media (max-width:760px) {
         .site footer {
           display:flex !important;
           flex-direction:column !important;
-          flex-wrap:wrap !important;
-          justify-content:center !important;
+          flex-wrap:nowrap !important;
+          justify-content:flex-start !important;
           align-items:center !important;
-          gap:16px !important;
+          gap:20px !important;
           width:100% !important;
           height:auto !important;
-          min-height:unset !important;
-          padding:42px 18px 24px !important;
+          min-height:360px !important;
+          padding:105px 18px 35px !important;
         }
-        .site footer:before { top:-12px !important; height:24px !important; background-size:30px 24px !important; background-image:radial-gradient(circle at 12px 12px,#FFF8E8 0 11px,transparent 11.6px) !important; }
-        .site footer:after { top:28px !important; }
-        .site footer .footer-care { width:100% !important; text-align:center !important; font-size:28px !important; }
-        .site footer .footer-brand-mini { margin:0 !important; padding:0 !important; border:0 !important; text-align:center !important; }
-        .site footer .footer-icons { padding:0 !important; border:0 !important; }
-        .site footer .footer-journey { width:184px !important; min-width:184px !important; }
-      }
-      /* FOOTER EDGE FIX ONLY: cream half-scallops hang down from the top edge. */
-      .site footer:before {
-        content:'' !important;
-        display:block !important;
-        position:absolute !important;
-        z-index:5 !important;
-        pointer-events:none !important;
-        left:0 !important;
-        right:0 !important;
-        top:0 !important;
-        height:16px !important;
-        background-image:radial-gradient(circle at 19px 0px,#FFF8E8 0 15px,transparent 15.7px) !important;
-        background-position:0 0 !important;
-        background-size:38px 16px !important;
-        background-repeat:repeat-x !important;
-      }
-      @media (max-width:760px) {
         .site footer:before {
-          top:0 !important;
-          height:13px !important;
-          background-image:radial-gradient(circle at 15px 0px,#FFF8E8 0 11px,transparent 11.7px) !important;
-          background-size:30px 13px !important;
+          top:-12px !important;
+          height:24px !important;
+          background-size:30px 24px !important;
+          background-image:radial-gradient(circle at 15px 12px,#68002C 0 11px,transparent 11.7px) !important;
         }
+        .site footer:after { top:30px !important; height:16px !important; }
+        .site footer .footer-care { width:100% !important; text-align:center !important; font-size:30px !important; }
+        .site footer .footer-brand-mini { margin:0 !important; padding:0 !important; border:0 !important; text-align:center !important; }
+        .site footer .footer-icons { margin:0 !important; padding:0 !important; border:0 !important; }
+        .site footer .footer-journey { width:210px !important; min-width:210px !important; }
       }
       `}</style>
       <div className="site-topbar">
