@@ -2995,38 +2995,18 @@ function App() {
         line-height:1.9 !important;
       }
       .site .custom .light-btn {
-        position:relative !important;
-        z-index:5 !important;
         display:inline-flex !important;
         align-items:center !important;
         justify-content:center !important;
         gap:14px !important;
         min-height:68px !important;
-        min-width:260px !important;
         padding:16px 34px !important;
         border:0 !important;
         border-radius:999px !important;
         background:#fff0d5 !important;
         color:#68002c !important;
         font-size:16px !important;
-        line-height:1.2 !important;
         text-decoration:none !important;
-        cursor:pointer !important;
-        pointer-events:auto !important;
-        box-sizing:border-box !important;
-        transition:transform .2s ease,background .2s ease !important;
-      }
-      .site .custom .light-btn:hover,
-      .site .custom .light-btn:focus-visible {
-        background:#fff8e8 !important;
-        color:#68002c !important;
-        transform:translateY(-2px) !important;
-        outline:2px solid rgba(255,248,232,.75) !important;
-        outline-offset:4px !important;
-      }
-      .site .custom .light-btn svg {
-        flex:0 0 auto !important;
-        pointer-events:none !important;
       }
       .site .custom .custom-flower {
         position:absolute !important;
@@ -3763,13 +3743,6 @@ function App() {
         text-decoration:none !important;
       }
       .site footer .footer-journey svg { width:16px !important; height:16px !important; }
-      /* Product photo area: plain cream, without decorative symbol or overlay */
-      .site .shop-main .product-image { background:#FFF8E8 !important; }
-      .site .shop-main .product-image::before,
-      .site .shop-main .product-image::after { content:none !important; display:none !important; background-image:none !important; }
-      .site .shop-main .product-image img,
-      .site .shop-main .product-image .product-photo-carousel,
-      .site .shop-main .product-image .product-photo-carousel img { background:#FFF8E8 !important; }
       @media (max-width:760px) {
         .site footer {
           flex-direction:column !important;
@@ -3928,22 +3901,14 @@ function App() {
             <div className="shop-main">
               <div className="product-grid">
                 {filtered.map(p=>(
-              <article
-                className="product"
-                key={p.name}
-                onClick={()=>{setQuickViewProduct(p);setQuickViewQty(1)}}
-                onKeyDown={e=>{if(e.target===e.currentTarget&&(e.key==='Enter'||e.key===' ')){e.preventDefault();setQuickViewProduct(p);setQuickViewQty(1)}}}
-                tabIndex={0}
-                aria-label={`Klik untuk melihat detail ${p.name}`}
-                style={{cursor:'pointer'}}
-              >
+              <article className="product" key={p.name} onMouseEnter={()=>{setQuickViewProduct(p);setQuickViewQty(1)}}>
                 <div
                   className="product-image"
                   role={p.fotos?.length?'button':undefined}
                   tabIndex={p.fotos?.length?0:undefined}
                   onClick={()=>{setQuickViewProduct(p);setQuickViewQty(1)}}
                   onKeyDown={e=>{if(p.fotos?.length&&(e.key==='Enter'||e.key===' ')){e.preventDefault();setQuickViewProduct(p);setQuickViewQty(1)}}}
-                  title="Klik untuk melihat detail produk"
+                  title="Arahkan kursor atau klik untuk melihat produk"
                   style={{cursor:'pointer',position:'relative'}}
                 >
                   <ProductPhotoCarousel product={p} onOpen={()=>{setQuickViewProduct(p);setQuickViewQty(1)}} compact/>
@@ -3960,7 +3925,7 @@ function App() {
                     <span>{getSingleProductSize(p.size)}</span>
                   </div>
                 </div>
-                <button className="add-btn" onClick={e=>{e.stopPropagation();add(p)}}>
+                <button className="add-btn" onClick={()=>add(p)}>
                   <Plus size={16}/> Masukkan Keranjang
                 </button>
               </article>
@@ -4004,7 +3969,7 @@ function App() {
           <p>{siteContent.contactText}</p>
           <a
             className="light-btn"
-            href={`https://wa.me/${String(siteContent.whatsapp || WA).replace(/\D/g,'').replace(/^0/,'62')}?text=${encodeURIComponent('Halo Niet Florist, saya ingin konsultasi custom bouquet.')}`}
+            href={`https://wa.me/${(siteContent.whatsapp || WA).replace(/\\D/g,'')}?text=${encodeURIComponent('Halo Niet Florist, saya ingin konsultasi custom bouquet.')}`}
             target="_blank"
             rel="noreferrer"
           >
@@ -4046,8 +4011,9 @@ function App() {
             style={{position:'relative',width:'min(92vw,850px)',maxHeight:'90vh',overflow:'auto',background:'#FFF8E8',border:'1px solid #e6d5c4',borderRadius:18,padding:22,boxShadow:'0 22px 70px rgba(35,22,18,.28)',display:'grid',gridTemplateColumns:'minmax(0,1.05fr) minmax(250px,.95fr)',gap:24,alignItems:'center'}}
           >
             <button type="button" aria-label="Tutup detail produk" onClick={()=>setQuickViewProduct(null)} style={{position:'absolute',right:14,top:12,width:34,height:34,border:0,borderRadius:'50%',background:'#f4e8d7',color:'#68002C',fontSize:22,cursor:'pointer'}}>×</button>
-            <div style={{minHeight:300,height:'min(58vh,470px)',background:'#FFF8E8',padding:12,boxSizing:'border-box',position:'relative',overflow:'hidden'}}>
-              {quickViewProduct.fotos?.[0]||quickViewProduct.foto ? <img src={quickViewProduct.fotos?.[0]||quickViewProduct.foto} alt={quickViewProduct.name} style={{width:'100%',height:'100%',objectFit:'contain',position:'relative',zIndex:1,background:'#FFF8E8'}}/> : <div style={{height:'100%',display:'grid',placeItems:'center',color:'#806f66'}}>Foto belum tersedia</div>}
+            <div style={{minHeight:300,height:'min(58vh,470px)',background:'#e9f5f7',padding:12,boxSizing:'border-box',position:'relative',overflow:'hidden'}}>
+              <div style={{position:'absolute',inset:0,pointerEvents:'none',zIndex:2,background:'radial-gradient(circle at 9px 0,#FFF8E8 0 6px,transparent 6.5px) 0 0 / 18px 9px repeat-x,radial-gradient(circle at 9px 100%,#FFF8E8 0 6px,transparent 6.5px) 0 100% / 18px 9px repeat-x,radial-gradient(circle at 0 9px,#FFF8E8 0 6px,transparent 6.5px) 0 0 / 9px 18px repeat-y,radial-gradient(circle at 100% 9px,#FFF8E8 0 6px,transparent 6.5px) 100% 0 / 9px 18px repeat-y'}}/>
+              {quickViewProduct.fotos?.[0]||quickViewProduct.foto ? <img src={quickViewProduct.fotos?.[0]||quickViewProduct.foto} alt={quickViewProduct.name} style={{width:'100%',height:'100%',objectFit:'contain',position:'relative',zIndex:1}}/> : <div style={{height:'100%',display:'grid',placeItems:'center',color:'#806f66'}}>Foto belum tersedia</div>}
             </div>
             <div style={{display:'grid',gap:18,padding:'18px 8px 18px 0',fontFamily:'Jost,Arial,sans-serif',color:'#315b37'}}>
               <div>
