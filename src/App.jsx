@@ -3771,7 +3771,49 @@ function App() {
       }
               /* Remove footer scallop decoration on desktop and mobile; keep footer layout intact. */
         .site footer:before { content:none !important; display:none !important; background:none !important; }
-`}</style>
+`}
+
+/* Niet Florist catalog desktop refinement: narrower filter sidebar + four product columns.
+   Tablet/mobile layouts are intentionally left unchanged. */
+@media (min-width: 1200px) {
+  .site .shop.section .shop-layout {
+    grid-template-columns: 210px minmax(0, 1fr) !important;
+    gap: 26px !important;
+  }
+  .site .shop.section .shop-sidebar {
+    padding: 16px !important;
+  }
+  .site .shop.section .shop-main .product-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 18px !important;
+  }
+}
+
+
+
+      /* FINAL STAMP EDGE PRECISION — even scallops with aligned corners on product photos only. */
+      .site .shop-main .product-image {
+        overflow:hidden !important;
+        background:#9DD8F4 !important;
+      }
+      .site .shop-main .product-image::after {
+        content:'' !important;
+        position:absolute !important;
+        inset:0 !important;
+        z-index:8 !important;
+        pointer-events:none !important;
+        background-color:transparent !important;
+        background-image:
+          radial-gradient(circle, #FFF8E8 0 7px, transparent 7.35px),
+          radial-gradient(circle, #FFF8E8 0 7px, transparent 7.35px),
+          radial-gradient(circle, #FFF8E8 0 7px, transparent 7.35px),
+          radial-gradient(circle, #FFF8E8 0 7px, transparent 7.35px) !important;
+        background-repeat:repeat-x, repeat-x, repeat-y, repeat-y !important;
+        background-size:20px 14px, 20px 14px, 14px 20px, 14px 20px !important;
+        background-position:0 -7px, 0 calc(100% + 7px), -7px 0, calc(100% + 7px) 0 !important;
+      }
+
+</style>
       <div className="site-topbar">
         <div className="announcement">
           {siteContent.announcement}
