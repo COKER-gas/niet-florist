@@ -34,6 +34,7 @@ const DEFAULT_CONTENT = {
   navCatalog: 'Katalog',
   navStory: 'Cerita Kami',
   navContact: 'Kontak',
+  navReviews: 'Testimoni',
   homeEyebrow: 'THE ART OF GIVING FLOWERS',
   homeTitle: 'Flowers that\nsay it all.',
   homeText: 'Setiap rangkaian punya cerita. Temukan bunga yang tepat untuk menyampaikan rasa yang sulit diucapkan.',
@@ -356,7 +357,8 @@ const CONTENT_SECTIONS = {
       ['navHome','Label menu Beranda','input'],
       ['navCatalog','Label menu Katalog','input'],
       ['navStory','Label menu Cerita Kami','input'],
-      ['navContact','Label menu Kontak','input']
+      ['navContact','Label menu Kontak','input'],
+      ['navReviews','Label menu Testimoni','input']
     ]
   }
 }
@@ -3767,7 +3769,9 @@ function App() {
         .site footer .footer-icons { padding:0 !important; border:0 !important; }
         .site footer .footer-journey { min-width:210px !important; }
       }
-      `}</style>
+              /* Remove footer scallop decoration on desktop and mobile; keep footer layout intact. */
+        .site footer:before { content:none !important; display:none !important; background:none !important; }
+`}</style>
       <div className="site-topbar">
         <div className="announcement">
           {siteContent.announcement}
@@ -3796,6 +3800,7 @@ function App() {
           <a href="#shop" onClick={()=>{setMenu(false);setAdminMode('closed');setShowCustomerAccount(false)}}>{siteContent.navCatalog}</a>
           <a href="#story" onClick={()=>{setMenu(false);setAdminMode('closed');setShowCustomerAccount(false)}}>{siteContent.navStory}</a>
           <a href="#contact" onClick={()=>{setMenu(false);setAdminMode('closed');setShowCustomerAccount(false)}}>{siteContent.navContact}</a>
+          <a href="#google-reviews" onClick={()=>{setMenu(false);setAdminMode('closed');setShowCustomerAccount(false)}}>{siteContent.navReviews || 'Testimoni'}</a>
         </nav>
 
         <div className="header-actions">
