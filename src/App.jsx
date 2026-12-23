@@ -1628,6 +1628,47 @@ function AdminPanel({user,onLogout,onClose}) {
           .admin-redesign .admin-sidebar button span { display:none!important; }
           .admin-redesign .admin-main { flex:1; overflow:auto!important; padding:18px 13px!important; }
         }
+
+      /* FOOTER CORRECTION: inward green scallops + compact footer height. */
+      .site footer {
+        height:280px !important;
+        min-height:280px !important;
+        padding:78px clamp(28px,4.6vw,88px) 28px !important;
+        grid-template-columns:28% 30% 25% 17% !important;
+        align-items:start !important;
+      }
+      .site footer:before {
+        top:0 !important;
+        height:18px !important;
+        background-image:radial-gradient(circle at 19px 0px,#205B3B 0 14px,transparent 14.7px) !important;
+        background-position:0 0 !important;
+        background-size:38px 18px !important;
+        background-repeat:repeat-x !important;
+      }
+      .site footer:after {
+        top:36px !important;
+        left:0.9% !important;
+        right:0.9% !important;
+      }
+      .site footer .footer-care,
+      .site footer .footer-brand-mini,
+      .site footer .footer-icons,
+      .site footer .footer-journey { align-self:start !important; margin-top:0 !important; }
+      @media (max-width:760px) {
+        .site footer {
+          height:auto !important;
+          min-height:290px !important;
+          padding:78px 18px 28px !important;
+          gap:18px !important;
+        }
+        .site footer:before {
+          top:0 !important;
+          height:15px !important;
+          background-image:radial-gradient(circle at 15px 0px,#205B3B 0 11px,transparent 11.7px) !important;
+          background-size:30px 15px !important;
+        }
+        .site footer:after { top:30px !important; }
+      }
       `}</style>
       <header className="admin-topbar" style={{height:92,flex:'0 0 92px',background:'#fbf8f2',borderBottom:'1px solid #e6ddd4',display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 28px',boxSizing:'border-box'}}>
         <div style={{display:'flex',alignItems:'center',gap:13}}>
