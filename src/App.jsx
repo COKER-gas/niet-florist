@@ -3901,6 +3901,16 @@ function App() {
         }
       }
 
+      /* Catalog-to-story divider and Story heading color: scoped to these two requested details. */
+      .site .catalog-story-marquee {
+        width:100vw !important;
+        max-width:none !important;
+        margin:0 calc(50% - 50vw) clamp(24px,3vw,38px) !important;
+        box-sizing:border-box !important;
+      }
+      .site .story-copy h2,
+      .site .story-copy h2 i { color:#315B32 !important; }
+
 `}</style>
       <div className="site-topbar">
         <div className="announcement">
@@ -4085,6 +4095,10 @@ function App() {
               Produk yang sudah diatur melalui CMS akan tampil otomatis.
             </p>
           )}
+        </section>
+
+        <section className="intro-strip niet-marquee catalog-story-marquee" aria-label="Niet Florist brand messages">
+          <span>✦ FLOWERS LOUDER THAN WORDS</span><span>✦ HANDMADE WITH LOVE</span><span>✦ NIET FLORIST</span><span>✦ FLOWERS LOUDER THAN WORDS</span>
         </section>
 
         <section className="story" id="story">
