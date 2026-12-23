@@ -3771,7 +3771,7 @@ function App() {
       }
               /* Remove footer scallop decoration on desktop and mobile; keep footer layout intact. */
         .site footer:before { content:none !important; display:none !important; background:none !important; }
-`}
+
 
 /* Niet Florist catalog desktop refinement: narrower filter sidebar + four product columns.
    Tablet/mobile layouts are intentionally left unchanged. */
@@ -3812,8 +3812,7 @@ function App() {
         background-size:20px 14px, 20px 14px, 14px 20px, 14px 20px !important;
         background-position:0 -7px, 0 calc(100% + 7px), -7px 0, calc(100% + 7px) 0 !important;
       }
-
-</style>
+`}</style>
       <div className="site-topbar">
         <div className="announcement">
           {siteContent.announcement}
