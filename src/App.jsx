@@ -2655,6 +2655,32 @@ function App() {
       .custom h2,.custom .eyebrow,.custom p { color:#FFF8E8 !important; }
       .custom .light-btn { background:#fff0d5 !important; color:#68002C !important; border-radius:999px !important; }
       .custom-flower { color:#f1c64b !important; }
+      /* GOOGLE REVIEWS — inserted between contact section and footer. */
+      .google-reviews { background:#FFF8E8; color:#351c1c; padding:clamp(52px,7vw,92px) clamp(20px,5vw,76px); }
+      .google-reviews-inner { width:min(1180px,100%); margin:0 auto; }
+      .google-reviews-head { display:flex; align-items:flex-end; justify-content:space-between; gap:28px; margin-bottom:30px; }
+      .google-reviews-kicker { margin:0 0 10px; color:#315b32; font:700 11px 'Jost',Arial,sans-serif; letter-spacing:.2em; text-transform:uppercase; }
+      .google-reviews-title { margin:0; color:#68002C; font:400 clamp(30px,4vw,48px) 'Pacifico',cursive; }
+      .google-reviews-summary { display:flex; align-items:center; gap:12px; flex:0 0 auto; }
+      .google-reviews-score { color:#68002C; font:600 42px 'Jost',Arial,sans-serif; line-height:1; }
+      .google-reviews-stars { display:flex; gap:3px; color:#D6A52A; }
+      .google-reviews-count { color:#765e52; font:500 12px 'Jost',Arial,sans-serif; margin-top:4px; }
+      .google-reviews-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+      .google-review-card { min-height:190px; display:flex; flex-direction:column; justify-content:space-between; gap:24px; padding:24px; background:#fff0d5; border:1px solid #ead7bd; border-radius:3px; }
+      .google-review-quote { margin:0; color:#4d3933; font:500 17px/1.65 'Jost',Arial,sans-serif; }
+      .google-review-source { display:flex; align-items:center; justify-content:space-between; gap:12px; color:#765e52; font:600 10px 'Jost',Arial,sans-serif; letter-spacing:.12em; text-transform:uppercase; }
+      .google-review-google { display:inline-flex; align-items:center; gap:7px; color:#68002C; font:700 12px 'Jost',Arial,sans-serif; letter-spacing:0; text-transform:none; }
+      .google-review-link { display:inline-flex; align-items:center; justify-content:center; gap:10px; margin-top:26px; padding:13px 22px; border:1px solid #68002C; color:#68002C; text-decoration:none; font:600 13px 'Jost',Arial,sans-serif; transition:background .2s,color .2s; }
+      .google-review-link:hover { background:#68002C; color:#FFF8E8; }
+      @media (max-width:760px) {
+        .google-reviews { padding:44px 18px 52px; }
+        .google-reviews-head { align-items:flex-start; flex-direction:column; gap:18px; margin-bottom:22px; }
+        .google-reviews-score { font-size:36px; }
+        .google-reviews-grid { grid-template-columns:1fr; gap:10px; }
+        .google-review-card { min-height:unset; padding:19px; gap:18px; }
+        .google-review-quote { font-size:15px; }
+        .google-review-link { width:100%; box-sizing:border-box; }
+      }
       /* FOOTER — slim editorial strip matching the approved reference. */
       .site footer { position:relative !important; display:flex !important; align-items:center !important; justify-content:space-between !important; gap:clamp(16px,2.4vw,42px) !important; min-height:92px !important; padding:24px clamp(24px,4.5vw,72px) 18px !important; margin-top:0 !important; box-sizing:border-box !important; background:#68002C !important; color:#FFF8E8 !important; border:0 !important; overflow:visible !important; }
       /* Footer edge: broad, soft semicircular stamp scallops matching the supplied reference. */
@@ -3961,6 +3987,59 @@ function App() {
           </a>
           <span className="contact-stamp contact-stamp-left" aria-hidden="true"><svg viewBox="0 0 220 270" focusable="false"><path d="M 12.0,12.0 L 14.0,11.5 L 16.0,10.3 L 18.0,8.7 L 20.0,7.5 L 22.0,7.0 L 24.0,7.5 L 26.0,8.7 L 28.0,10.3 L 30.0,11.5 L 32.0,12.0 L 34.0,11.5 L 36.0,10.3 L 38.0,8.7 L 40.0,7.5 L 42.0,7.0 L 44.0,7.5 L 46.0,8.7 L 48.0,10.3 L 50.0,11.5 L 52.0,12.0 L 54.0,11.5 L 56.0,10.3 L 58.0,8.7 L 60.0,7.5 L 62.0,7.0 L 64.0,7.5 L 66.0,8.7 L 68.0,10.3 L 70.0,11.5 L 72.0,12.0 L 74.0,11.5 L 76.0,10.3 L 78.0,8.7 L 80.0,7.5 L 82.0,7.0 L 84.0,7.5 L 86.0,8.7 L 88.0,10.3 L 90.0,11.5 L 92.0,12.0 L 94.0,11.5 L 96.0,10.3 L 98.0,8.7 L 100.0,7.5 L 102.0,7.0 L 104.0,7.5 L 106.0,8.7 L 108.0,10.3 L 110.0,11.5 L 112.0,12.0 L 114.0,11.5 L 116.0,10.3 L 118.0,8.7 L 120.0,7.5 L 122.0,7.0 L 124.0,7.5 L 126.0,8.7 L 128.0,10.3 L 130.0,11.5 L 132.0,12.0 L 134.0,11.5 L 136.0,10.3 L 138.0,8.7 L 140.0,7.5 L 142.0,7.0 L 144.0,7.5 L 146.0,8.7 L 148.0,10.3 L 150.0,11.5 L 152.0,12.0 L 154.0,11.5 L 156.0,10.3 L 158.0,8.7 L 160.0,7.5 L 162.0,7.0 L 164.0,7.5 L 166.0,8.7 L 168.0,10.3 L 170.0,11.5 L 172.0,12.0 L 174.0,11.5 L 176.0,10.3 L 178.0,8.7 L 180.0,7.5 L 182.0,7.0 L 184.0,7.5 L 186.0,8.7 L 188.0,10.3 L 190.0,11.5 L 192.0,12.0 L 194.0,11.5 L 196.0,10.3 L 198.0,8.7 L 200.0,7.5 L 202.0,7.0 L 204.0,7.5 L 206.0,8.7 L 208.0,10.3 L 208.5,12.0 L 208.0,14.0 L 208.5,16.0 L 209.7,18.0 L 211.3,20.0 L 212.5,22.0 L 213.0,24.0 L 212.5,26.0 L 211.3,28.0 L 209.7,30.0 L 208.5,32.0 L 208.0,34.0 L 208.5,36.0 L 209.7,38.0 L 211.3,40.0 L 212.5,42.0 L 213.0,44.0 L 212.5,46.0 L 211.3,48.0 L 209.7,50.0 L 208.5,52.0 L 208.0,54.0 L 208.5,56.0 L 209.7,58.0 L 211.3,60.0 L 212.5,62.0 L 213.0,64.0 L 212.5,66.0 L 211.3,68.0 L 209.7,70.0 L 208.5,72.0 L 208.0,74.0 L 208.5,76.0 L 209.7,78.0 L 211.3,80.0 L 212.5,82.0 L 213.0,84.0 L 212.5,86.0 L 211.3,88.0 L 209.7,90.0 L 208.5,92.0 L 208.0,94.0 L 208.5,96.0 L 209.7,98.0 L 211.3,100.0 L 212.5,102.0 L 213.0,104.0 L 212.5,106.0 L 211.3,108.0 L 209.7,110.0 L 208.5,112.0 L 208.0,114.0 L 208.5,116.0 L 209.7,118.0 L 211.3,120.0 L 212.5,122.0 L 213.0,124.0 L 212.5,126.0 L 211.3,128.0 L 209.7,130.0 L 208.5,132.0 L 208.0,134.0 L 208.5,136.0 L 209.7,138.0 L 211.3,140.0 L 212.5,142.0 L 213.0,144.0 L 212.5,146.0 L 211.3,148.0 L 209.7,150.0 L 208.5,152.0 L 208.0,154.0 L 208.5,156.0 L 209.7,158.0 L 211.3,160.0 L 212.5,162.0 L 213.0,164.0 L 212.5,166.0 L 211.3,168.0 L 209.7,170.0 L 208.5,172.0 L 208.0,174.0 L 208.5,176.0 L 209.7,178.0 L 211.3,180.0 L 212.5,182.0 L 213.0,184.0 L 212.5,186.0 L 211.3,188.0 L 209.7,190.0 L 208.5,192.0 L 208.0,194.0 L 208.5,196.0 L 209.7,198.0 L 211.3,200.0 L 212.5,202.0 L 213.0,204.0 L 212.5,206.0 L 211.3,208.0 L 209.7,210.0 L 208.5,212.0 L 208.0,214.0 L 208.5,216.0 L 209.7,218.0 L 211.3,220.0 L 212.5,222.0 L 213.0,224.0 L 212.5,226.0 L 211.3,228.0 L 209.7,230.0 L 208.5,232.0 L 208.0,234.0 L 208.5,236.0 L 209.7,238.0 L 211.3,240.0 L 212.5,242.0 L 213.0,244.0 L 212.5,246.0 L 211.3,248.0 L 209.7,250.0 L 208.5,252.0 L 208.0,254.0 L 208.5,256.0 L 209.7,258.0 L 208.0,261.3 L 206.0,262.5 L 204.0,263.0 L 202.0,262.5 L 200.0,261.3 L 198.0,259.7 L 196.0,258.5 L 194.0,258.0 L 192.0,258.5 L 190.0,259.7 L 188.0,261.3 L 186.0,262.5 L 184.0,263.0 L 182.0,262.5 L 180.0,261.3 L 178.0,259.7 L 176.0,258.5 L 174.0,258.0 L 172.0,258.5 L 170.0,259.7 L 168.0,261.3 L 166.0,262.5 L 164.0,263.0 L 162.0,262.5 L 160.0,261.3 L 158.0,259.7 L 156.0,258.5 L 154.0,258.0 L 152.0,258.5 L 150.0,259.7 L 148.0,261.3 L 146.0,262.5 L 144.0,263.0 L 142.0,262.5 L 140.0,261.3 L 138.0,259.7 L 136.0,258.5 L 134.0,258.0 L 132.0,258.5 L 130.0,259.7 L 128.0,261.3 L 126.0,262.5 L 124.0,263.0 L 122.0,262.5 L 120.0,261.3 L 118.0,259.7 L 116.0,258.5 L 114.0,258.0 L 112.0,258.5 L 110.0,259.7 L 108.0,261.3 L 106.0,262.5 L 104.0,263.0 L 102.0,262.5 L 100.0,261.3 L 98.0,259.7 L 96.0,258.5 L 94.0,258.0 L 92.0,258.5 L 90.0,259.7 L 88.0,261.3 L 86.0,262.5 L 84.0,263.0 L 82.0,262.5 L 80.0,261.3 L 78.0,259.7 L 76.0,258.5 L 74.0,258.0 L 72.0,258.5 L 70.0,259.7 L 68.0,261.3 L 66.0,262.5 L 64.0,263.0 L 62.0,262.5 L 60.0,261.3 L 58.0,259.7 L 56.0,258.5 L 54.0,258.0 L 52.0,258.5 L 50.0,259.7 L 48.0,261.3 L 46.0,262.5 L 44.0,263.0 L 42.0,262.5 L 40.0,261.3 L 38.0,259.7 L 36.0,258.5 L 34.0,258.0 L 32.0,258.5 L 30.0,259.7 L 28.0,261.3 L 26.0,262.5 L 24.0,263.0 L 22.0,262.5 L 20.0,261.3 L 18.0,259.7 L 16.0,258.5 L 14.0,258.0 L 12.0,258.5 L 10.3,258.0 L 8.7,256.0 L 7.5,254.0 L 7.0,252.0 L 7.5,250.0 L 8.7,248.0 L 10.3,246.0 L 11.5,244.0 L 12.0,242.0 L 11.5,240.0 L 10.3,238.0 L 8.7,236.0 L 7.5,234.0 L 7.0,232.0 L 7.5,230.0 L 8.7,228.0 L 10.3,226.0 L 11.5,224.0 L 12.0,222.0 L 11.5,220.0 L 10.3,218.0 L 8.7,216.0 L 7.5,214.0 L 7.0,212.0 L 7.5,210.0 L 8.7,208.0 L 10.3,206.0 L 11.5,204.0 L 12.0,202.0 L 11.5,200.0 L 10.3,198.0 L 8.7,196.0 L 7.5,194.0 L 7.0,192.0 L 7.5,190.0 L 8.7,188.0 L 10.3,186.0 L 11.5,184.0 L 12.0,182.0 L 11.5,180.0 L 10.3,178.0 L 8.7,176.0 L 7.5,174.0 L 7.0,172.0 L 7.5,170.0 L 8.7,168.0 L 10.3,166.0 L 11.5,164.0 L 12.0,162.0 L 11.5,160.0 L 10.3,158.0 L 8.7,156.0 L 7.5,154.0 L 7.0,152.0 L 7.5,150.0 L 8.7,148.0 L 10.3,146.0 L 11.5,144.0 L 12.0,142.0 L 11.5,140.0 L 10.3,138.0 L 8.7,136.0 L 7.5,134.0 L 7.0,132.0 L 7.5,130.0 L 8.7,128.0 L 10.3,126.0 L 11.5,124.0 L 12.0,122.0 L 11.5,120.0 L 10.3,118.0 L 8.7,116.0 L 7.5,114.0 L 7.0,112.0 L 7.5,110.0 L 8.7,108.0 L 10.3,106.0 L 11.5,104.0 L 12.0,102.0 L 11.5,100.0 L 10.3,98.0 L 8.7,96.0 L 7.5,94.0 L 7.0,92.0 L 7.5,90.0 L 8.7,88.0 L 10.3,86.0 L 11.5,84.0 L 12.0,82.0 L 11.5,80.0 L 10.3,78.0 L 8.7,76.0 L 7.5,74.0 L 7.0,72.0 L 7.5,70.0 L 8.7,68.0 L 10.3,66.0 L 11.5,64.0 L 12.0,62.0 L 11.5,60.0 L 10.3,58.0 L 8.7,56.0 L 7.5,54.0 L 7.0,52.0 L 7.5,50.0 L 8.7,48.0 L 10.3,46.0 L 11.5,44.0 L 12.0,42.0 L 11.5,40.0 L 10.3,38.0 L 8.7,36.0 L 7.5,34.0 L 7.0,32.0 L 7.5,30.0 L 8.7,28.0 L 10.3,26.0 L 11.5,24.0 L 12.0,22.0 L 11.5,20.0 L 10.3,18.0 L 8.7,16.0 L 7.5,14.0 L 7.0,12.0 Z" /></svg></span>
           <span className="contact-stamp contact-stamp-right" aria-hidden="true"><svg viewBox="0 0 220 270" focusable="false"><path d="M 12.0,12.0 L 14.0,11.5 L 16.0,10.3 L 18.0,8.7 L 20.0,7.5 L 22.0,7.0 L 24.0,7.5 L 26.0,8.7 L 28.0,10.3 L 30.0,11.5 L 32.0,12.0 L 34.0,11.5 L 36.0,10.3 L 38.0,8.7 L 40.0,7.5 L 42.0,7.0 L 44.0,7.5 L 46.0,8.7 L 48.0,10.3 L 50.0,11.5 L 52.0,12.0 L 54.0,11.5 L 56.0,10.3 L 58.0,8.7 L 60.0,7.5 L 62.0,7.0 L 64.0,7.5 L 66.0,8.7 L 68.0,10.3 L 70.0,11.5 L 72.0,12.0 L 74.0,11.5 L 76.0,10.3 L 78.0,8.7 L 80.0,7.5 L 82.0,7.0 L 84.0,7.5 L 86.0,8.7 L 88.0,10.3 L 90.0,11.5 L 92.0,12.0 L 94.0,11.5 L 96.0,10.3 L 98.0,8.7 L 100.0,7.5 L 102.0,7.0 L 104.0,7.5 L 106.0,8.7 L 108.0,10.3 L 110.0,11.5 L 112.0,12.0 L 114.0,11.5 L 116.0,10.3 L 118.0,8.7 L 120.0,7.5 L 122.0,7.0 L 124.0,7.5 L 126.0,8.7 L 128.0,10.3 L 130.0,11.5 L 132.0,12.0 L 134.0,11.5 L 136.0,10.3 L 138.0,8.7 L 140.0,7.5 L 142.0,7.0 L 144.0,7.5 L 146.0,8.7 L 148.0,10.3 L 150.0,11.5 L 152.0,12.0 L 154.0,11.5 L 156.0,10.3 L 158.0,8.7 L 160.0,7.5 L 162.0,7.0 L 164.0,7.5 L 166.0,8.7 L 168.0,10.3 L 170.0,11.5 L 172.0,12.0 L 174.0,11.5 L 176.0,10.3 L 178.0,8.7 L 180.0,7.5 L 182.0,7.0 L 184.0,7.5 L 186.0,8.7 L 188.0,10.3 L 190.0,11.5 L 192.0,12.0 L 194.0,11.5 L 196.0,10.3 L 198.0,8.7 L 200.0,7.5 L 202.0,7.0 L 204.0,7.5 L 206.0,8.7 L 208.0,10.3 L 208.5,12.0 L 208.0,14.0 L 208.5,16.0 L 209.7,18.0 L 211.3,20.0 L 212.5,22.0 L 213.0,24.0 L 212.5,26.0 L 211.3,28.0 L 209.7,30.0 L 208.5,32.0 L 208.0,34.0 L 208.5,36.0 L 209.7,38.0 L 211.3,40.0 L 212.5,42.0 L 213.0,44.0 L 212.5,46.0 L 211.3,48.0 L 209.7,50.0 L 208.5,52.0 L 208.0,54.0 L 208.5,56.0 L 209.7,58.0 L 211.3,60.0 L 212.5,62.0 L 213.0,64.0 L 212.5,66.0 L 211.3,68.0 L 209.7,70.0 L 208.5,72.0 L 208.0,74.0 L 208.5,76.0 L 209.7,78.0 L 211.3,80.0 L 212.5,82.0 L 213.0,84.0 L 212.5,86.0 L 211.3,88.0 L 209.7,90.0 L 208.5,92.0 L 208.0,94.0 L 208.5,96.0 L 209.7,98.0 L 211.3,100.0 L 212.5,102.0 L 213.0,104.0 L 212.5,106.0 L 211.3,108.0 L 209.7,110.0 L 208.5,112.0 L 208.0,114.0 L 208.5,116.0 L 209.7,118.0 L 211.3,120.0 L 212.5,122.0 L 213.0,124.0 L 212.5,126.0 L 211.3,128.0 L 209.7,130.0 L 208.5,132.0 L 208.0,134.0 L 208.5,136.0 L 209.7,138.0 L 211.3,140.0 L 212.5,142.0 L 213.0,144.0 L 212.5,146.0 L 211.3,148.0 L 209.7,150.0 L 208.5,152.0 L 208.0,154.0 L 208.5,156.0 L 209.7,158.0 L 211.3,160.0 L 212.5,162.0 L 213.0,164.0 L 212.5,166.0 L 211.3,168.0 L 209.7,170.0 L 208.5,172.0 L 208.0,174.0 L 208.5,176.0 L 209.7,178.0 L 211.3,180.0 L 212.5,182.0 L 213.0,184.0 L 212.5,186.0 L 211.3,188.0 L 209.7,190.0 L 208.5,192.0 L 208.0,194.0 L 208.5,196.0 L 209.7,198.0 L 211.3,200.0 L 212.5,202.0 L 213.0,204.0 L 212.5,206.0 L 211.3,208.0 L 209.7,210.0 L 208.5,212.0 L 208.0,214.0 L 208.5,216.0 L 209.7,218.0 L 211.3,220.0 L 212.5,222.0 L 213.0,224.0 L 212.5,226.0 L 211.3,228.0 L 209.7,230.0 L 208.5,232.0 L 208.0,234.0 L 208.5,236.0 L 209.7,238.0 L 211.3,240.0 L 212.5,242.0 L 213.0,244.0 L 212.5,246.0 L 211.3,248.0 L 209.7,250.0 L 208.5,252.0 L 208.0,254.0 L 208.5,256.0 L 209.7,258.0 L 208.0,261.3 L 206.0,262.5 L 204.0,263.0 L 202.0,262.5 L 200.0,261.3 L 198.0,259.7 L 196.0,258.5 L 194.0,258.0 L 192.0,258.5 L 190.0,259.7 L 188.0,261.3 L 186.0,262.5 L 184.0,263.0 L 182.0,262.5 L 180.0,261.3 L 178.0,259.7 L 176.0,258.5 L 174.0,258.0 L 172.0,258.5 L 170.0,259.7 L 168.0,261.3 L 166.0,262.5 L 164.0,263.0 L 162.0,262.5 L 160.0,261.3 L 158.0,259.7 L 156.0,258.5 L 154.0,258.0 L 152.0,258.5 L 150.0,259.7 L 148.0,261.3 L 146.0,262.5 L 144.0,263.0 L 142.0,262.5 L 140.0,261.3 L 138.0,259.7 L 136.0,258.5 L 134.0,258.0 L 132.0,258.5 L 130.0,259.7 L 128.0,261.3 L 126.0,262.5 L 124.0,263.0 L 122.0,262.5 L 120.0,261.3 L 118.0,259.7 L 116.0,258.5 L 114.0,258.0 L 112.0,258.5 L 110.0,259.7 L 108.0,261.3 L 106.0,262.5 L 104.0,263.0 L 102.0,262.5 L 100.0,261.3 L 98.0,259.7 L 96.0,258.5 L 94.0,258.0 L 92.0,258.5 L 90.0,259.7 L 88.0,261.3 L 86.0,262.5 L 84.0,263.0 L 82.0,262.5 L 80.0,261.3 L 78.0,259.7 L 76.0,258.5 L 74.0,258.0 L 72.0,258.5 L 70.0,259.7 L 68.0,261.3 L 66.0,262.5 L 64.0,263.0 L 62.0,262.5 L 60.0,261.3 L 58.0,259.7 L 56.0,258.5 L 54.0,258.0 L 52.0,258.5 L 50.0,259.7 L 48.0,261.3 L 46.0,262.5 L 44.0,263.0 L 42.0,262.5 L 40.0,261.3 L 38.0,259.7 L 36.0,258.5 L 34.0,258.0 L 32.0,258.5 L 30.0,259.7 L 28.0,261.3 L 26.0,262.5 L 24.0,263.0 L 22.0,262.5 L 20.0,261.3 L 18.0,259.7 L 16.0,258.5 L 14.0,258.0 L 12.0,258.5 L 10.3,258.0 L 8.7,256.0 L 7.5,254.0 L 7.0,252.0 L 7.5,250.0 L 8.7,248.0 L 10.3,246.0 L 11.5,244.0 L 12.0,242.0 L 11.5,240.0 L 10.3,238.0 L 8.7,236.0 L 7.5,234.0 L 7.0,232.0 L 7.5,230.0 L 8.7,228.0 L 10.3,226.0 L 11.5,224.0 L 12.0,222.0 L 11.5,220.0 L 10.3,218.0 L 8.7,216.0 L 7.5,214.0 L 7.0,212.0 L 7.5,210.0 L 8.7,208.0 L 10.3,206.0 L 11.5,204.0 L 12.0,202.0 L 11.5,200.0 L 10.3,198.0 L 8.7,196.0 L 7.5,194.0 L 7.0,192.0 L 7.5,190.0 L 8.7,188.0 L 10.3,186.0 L 11.5,184.0 L 12.0,182.0 L 11.5,180.0 L 10.3,178.0 L 8.7,176.0 L 7.5,174.0 L 7.0,172.0 L 7.5,170.0 L 8.7,168.0 L 10.3,166.0 L 11.5,164.0 L 12.0,162.0 L 11.5,160.0 L 10.3,158.0 L 8.7,156.0 L 7.5,154.0 L 7.0,152.0 L 7.5,150.0 L 8.7,148.0 L 10.3,146.0 L 11.5,144.0 L 12.0,142.0 L 11.5,140.0 L 10.3,138.0 L 8.7,136.0 L 7.5,134.0 L 7.0,132.0 L 7.5,130.0 L 8.7,128.0 L 10.3,126.0 L 11.5,124.0 L 12.0,122.0 L 11.5,120.0 L 10.3,118.0 L 8.7,116.0 L 7.5,114.0 L 7.0,112.0 L 7.5,110.0 L 8.7,108.0 L 10.3,106.0 L 11.5,104.0 L 12.0,102.0 L 11.5,100.0 L 10.3,98.0 L 8.7,96.0 L 7.5,94.0 L 7.0,92.0 L 7.5,90.0 L 8.7,88.0 L 10.3,86.0 L 11.5,84.0 L 12.0,82.0 L 11.5,80.0 L 10.3,78.0 L 8.7,76.0 L 7.5,74.0 L 7.0,72.0 L 7.5,70.0 L 8.7,68.0 L 10.3,66.0 L 11.5,64.0 L 12.0,62.0 L 11.5,60.0 L 10.3,58.0 L 8.7,56.0 L 7.5,54.0 L 7.0,52.0 L 7.5,50.0 L 8.7,48.0 L 10.3,46.0 L 11.5,44.0 L 12.0,42.0 L 11.5,40.0 L 10.3,38.0 L 8.7,36.0 L 7.5,34.0 L 7.0,32.0 L 7.5,30.0 L 8.7,28.0 L 10.3,26.0 L 11.5,24.0 L 12.0,22.0 L 11.5,20.0 L 10.3,18.0 L 8.7,16.0 L 7.5,14.0 L 7.0,12.0 Z" /></svg></span>
+        </section>
+
+        <section className="google-reviews" id="google-reviews" aria-labelledby="google-reviews-title">
+          <div className="google-reviews-inner">
+            <div className="google-reviews-head">
+              <div>
+                <p className="google-reviews-kicker">A little love from our customers</p>
+                <h2 className="google-reviews-title" id="google-reviews-title">Kind words, real stories.</h2>
+              </div>
+              <div className="google-reviews-summary" aria-label="Google rating 5 out of 5 from 73 reviews">
+                <strong className="google-reviews-score">5.0</strong>
+                <div>
+                  <div className="google-reviews-stars" aria-hidden="true">
+                    {[1,2,3,4,5].map(star=><svg key={star} viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="m12 2 2.9 6 6.6.9-4.8 4.7 1.1 6.6-5.8-3.1-5.8 3.1 1.1-6.6L2.5 8.9 9.1 8z"/></svg>)}
+                  </div>
+                  <div className="google-reviews-count">73 Google reviews</div>
+                </div>
+              </div>
+            </div>
+
+            <div className="google-reviews-grid">
+              <article className="google-review-card">
+                <p className="google-review-quote">“Reliable florist, fast response and nice bouquet arrangements.”</p>
+                <div className="google-review-source">
+                  <span>Customer review highlight</span>
+                  <span className="google-review-google"><span aria-hidden="true">G</span> Google</span>
+                </div>
+              </article>
+              <article className="google-review-card">
+                <p className="google-review-quote">“Good place to buy flower. 👍🏻”</p>
+                <div className="google-review-source">
+                  <span>Customer review highlight</span>
+                  <span className="google-review-google"><span aria-hidden="true">G</span> Google</span>
+                </div>
+              </article>
+              <article className="google-review-card">
+                <p className="google-review-quote">“The delivery was also prompt and timely.”</p>
+                <div className="google-review-source">
+                  <span>Customer review highlight</span>
+                  <span className="google-review-google"><span aria-hidden="true">G</span> Google</span>
+                </div>
+              </article>
+            </div>
+
+            <a
+              className="google-review-link"
+              href="https://www.google.com/maps/search/?api=1&query=Niet%20Florist&query_place_id=ChIJjw3fj1ntaS4RKr82vgjk7ec"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Lihat semua review di Google <ArrowUpRight size={16}/>
+            </a>
+          </div>
         </section>
       </main>
 
