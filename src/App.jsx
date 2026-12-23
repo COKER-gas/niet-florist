@@ -1628,17 +1628,7 @@ function AdminPanel({user,onLogout,onClose}) {
           .admin-redesign .admin-sidebar button span { display:none!important; }
           .admin-redesign .admin-main { flex:1; overflow:auto!important; padding:18px 13px!important; }
         }
-      /* FOOTER ONLY — revert decorative scallops to a simple straight divider. */
-      .site footer {
-        border-top:1px solid rgba(255,248,232,.72) !important;
-      }
-      .site footer:before {
-        content:none !important;
-        display:none !important;
-        background:none !important;
-      }
-      /* Keep the three subtle horizontal rules inside the footer as designed. */
-            `}</style>
+      `}</style>
       <header className="admin-topbar" style={{height:92,flex:'0 0 92px',background:'#fbf8f2',borderBottom:'1px solid #e6ddd4',display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 28px',boxSizing:'border-box'}}>
         <div style={{display:'flex',alignItems:'center',gap:13}}>
           <img src={NIET_LOGO} alt="Niet Florist" style={{width:54,height:54,objectFit:'contain',borderRadius:0}}/>
