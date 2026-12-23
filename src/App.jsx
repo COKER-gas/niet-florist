@@ -3791,7 +3791,7 @@ function App() {
 
 
 
-      /* PRODUCT FRAME CORNER REFINEMENT ONLY — keep the existing blue frame and portrait sizing. */
+      /* PRODUCT FRAME CORNER REFINEMENT ONLY — blue color, portrait ratio and card layout stay unchanged. */
       .site .shop-main .product-image {
         overflow:hidden !important;
         background:#9DD8F4 !important;
@@ -3803,16 +3803,16 @@ function App() {
         z-index:8 !important;
         pointer-events:none !important;
         background-color:transparent !important;
-        /* Stamp perforations begin one half-repeat away from each corner,
-           leaving a rounded, continuous corner bridge like the supplied template. */
+        /* Scallops scaled to the supplied portrait stamp: keep a clean solid bridge
+           at every corner, then start the perforations half a repeat inward. */
         background-image:
-          radial-gradient(circle at 32px 0, #FFF8E8 0 16px, transparent 16.5px),
-          radial-gradient(circle at 32px 100%, #FFF8E8 0 16px, transparent 16.5px),
-          radial-gradient(circle at 0 32px, #FFF8E8 0 16px, transparent 16.5px),
-          radial-gradient(circle at 100% 32px, #FFF8E8 0 16px, transparent 16.5px) !important;
+          radial-gradient(circle at 18px 0, #FFF8E8 0 9px, transparent 9.5px),
+          radial-gradient(circle at 18px 100%, #FFF8E8 0 9px, transparent 9.5px),
+          radial-gradient(circle at 0 18px, #FFF8E8 0 9px, transparent 9.5px),
+          radial-gradient(circle at 100% 18px, #FFF8E8 0 9px, transparent 9.5px) !important;
         background-repeat:repeat-x, repeat-x, repeat-y, repeat-y !important;
-        background-size:64px 18px, 64px 18px, 18px 64px, 18px 64px !important;
-        background-position:0 0, 0 100%, 0 0, 100% 0 !important;
+        background-size:36px 9px, 36px 9px, 9px 36px, 9px 36px !important;
+        background-position:18px 0, 18px 100%, 0 18px, 100% 18px !important;
       }
 
       /* PRODUCT TYPOGRAPHY — final scoped override; no layout or application logic changes. */
