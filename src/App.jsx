@@ -4025,6 +4025,18 @@ function App() {
 
       /* PRODUCT FRAME BACKDROP ONLY: cream behind the unchanged blue stamp artwork. */
       .site .shop-main .product-image { background:#FFF8E8 !important; }
+      /* PRODUCT CARD ONLY: recolor the off-white stamp perforations to match the outer cream background.
+         Keep the blue stamp artwork, its shape, and every other site section unchanged. */
+      .site .shop-main .product-image::after {
+        background-image:
+          radial-gradient(circle at 18px 0, #FFEFD5 0 9px, transparent 9.5px),
+          radial-gradient(circle at 18px 100%, #FFEFD5 0 9px, transparent 9.5px),
+          radial-gradient(circle at 0 18px, #FFEFD5 0 9px, transparent 9.5px),
+          radial-gradient(circle at 100% 18px, #FFEFD5 0 9px, transparent 9.5px) !important;
+        background-repeat:repeat-x,repeat-x,repeat-y,repeat-y !important;
+        background-size:36px 9px,36px 9px,9px 36px,9px 36px !important;
+        background-position:18px 0,18px 100%,0 18px,100% 18px !important;
+      }
 `}</style>
       <div className="site-topbar">
         <div className="announcement">
