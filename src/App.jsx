@@ -2852,7 +2852,7 @@ function App() {
       .site .niet-editorial-hero .hero-left-media img,
       .site .niet-editorial-hero .hero-video-media video,
       .site .shop-main .product-image img,
-      .site .shop-main .product-image .product-photo-carousel { background:#fff !important; }
+      .site .shop-main .product-image .product-photo-carousel { background:#FFF8E8 !important; }
       .site .niet-editorial-hero .hero-visual:before { display:none !important; }
       .site .story-art:after { display:none !important; }
       /* SAFE SCALLOPED FRAME: keep the media itself unmasked so Chrome never hides the photo/video. */
@@ -2911,7 +2911,7 @@ function App() {
       .site .shop-main .product-image .product-photo-carousel {
         position:relative !important;
         z-index:2 !important;
-        background:#fff !important;
+        background:#FFF8E8 !important;
       }
       .site .shop-main .product-image .heart { z-index:9 !important; }
       .site, .site button, .site input, .site textarea, .site select { font-family:'Jost',Arial,sans-serif !important; }
