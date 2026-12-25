@@ -4008,6 +4008,18 @@ function App() {
         .niet-quick-view-dialog > div:nth-of-type(2) { padding:4px 0 0 !important; gap:14px !important; }
       }
 
+      /* PRODUCT STAMP PERFORATIONS — use the exact cream page background, not white. */
+      .site .shop-main .product-image::after {
+        background-color:transparent !important;
+        background-image:
+          radial-gradient(circle at 18px 0, #FFF8E8 0 9px, transparent 9.5px),
+          radial-gradient(circle at 18px 100%, #FFF8E8 0 9px, transparent 9.5px),
+          radial-gradient(circle at 0 18px, #FFF8E8 0 9px, transparent 9.5px),
+          radial-gradient(circle at 100% 18px, #FFF8E8 0 9px, transparent 9.5px) !important;
+        background-repeat:repeat-x,repeat-x,repeat-y,repeat-y !important;
+        background-size:36px 9px,36px 9px,9px 36px,9px 36px !important;
+        background-position:18px 0,18px 100%,0 18px,100% 18px !important;
+      }
       .site .story-copy h2,
       .site .story-copy h2 i { color:#315B32 !important; }
 
@@ -4320,9 +4332,9 @@ function App() {
           {showSizingGuide&&(
             <div onClick={()=>setShowSizingGuide(false)} style={{position:'fixed',inset:0,zIndex:100020,background:'rgba(30,20,18,.45)',display:'grid',placeItems:'center',padding:18}}>
               <section role="dialog" aria-modal="true" aria-label="Panduan ukuran rangkaian" onClick={e=>e.stopPropagation()} style={{width:'min(92vw,760px)',maxHeight:'85vh',overflow:'auto',background:'#FFF8E8',borderRadius:18,padding:24,border:'1px solid #e3d1bf',boxShadow:'0 20px 60px rgba(0,0,0,.25)'}}>
-                <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12}}><h3 style={{margin:0,color:'#315b37',fontFamily:'Pacifico,cursive',fontSize:27,fontWeight:400}}>Panduan Ukuran Rangkaian</h3><button type="button" onClick={()=>setShowSizingGuide(false)} aria-label="Tutup panduan ukuran" style={{border:0,background:'transparent',fontSize:25,color:'#68002C',cursor:'pointer'}}>×</button></div>
-                <p style={{color:'#76685f',fontSize:13,margin:'8px 0 20px'}}>Ilustrasi berikut membantu membandingkan skala rangkaian bunga. Produk yang sedang dilihat tercatat berukuran <b style={{color:'#315b37'}}>{getSingleProductSize(quickViewProduct.size)}</b>.</p>
-                <img src={SIZE_GUIDE_IMAGE} alt="Perbandingan ukuran rangkaian bunga dari Mini, Small, Medium, Large, XL hingga Giant" style={{display:'block',width:'100%',height:'auto',maxHeight:'52vh',objectFit:'contain',marginTop:18,borderRadius:10,background:'#FFF8E8'}}/>
+                <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12}}><h3 style={{margin:0,color:'#315b37',fontFamily:'Jost,Arial,sans-serif',fontSize:27,fontWeight:700}}>Panduan Ukuran Rangkaian</h3><button type="button" onClick={()=>setShowSizingGuide(false)} aria-label="Tutup panduan ukuran" style={{border:0,background:'transparent',fontSize:25,color:'#68002C',cursor:'pointer'}}>×</button></div>
+                <p style={{color:'#76685f',fontFamily:'Jost,Arial,sans-serif',fontSize:13,lineHeight:1.55,margin:'8px 0 20px'}}>Ilustrasi berikut membantu membandingkan skala rangkaian bunga. Produk yang sedang dilihat tercatat berukuran <b style={{color:'#315b37'}}>{getSingleProductSize(quickViewProduct.size)}</b>.</p>
+                <img src={SIZE_GUIDE_IMAGE} alt="Perbandingan ukuran rangkaian bunga dari Mini, Small, Medium, Large, XL hingga Giant" style={{display:'block',width:'auto',maxWidth:'100%',height:'auto',maxHeight:'52vh',objectFit:'contain',objectPosition:'center center',margin:'18px auto 0',borderRadius:10,background:'#FFF8E8'}}/>
               </section>
             </div>
           )}
