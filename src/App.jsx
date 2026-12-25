@@ -4043,7 +4043,19 @@ function App() {
         background-size:36px 9px,36px 9px,9px 36px,9px 36px !important;
         background-position:18px 0,18px 100%,0 18px,100% 18px !important;
       }
-`}</style>
+/* FINAL HERO CLIP: this rule is intentionally last so earlier overflow:visible rules cannot override it. */
+      .site .niet-editorial-hero {
+        overflow:hidden !important;
+        position:relative !important;
+        isolation:isolate !important;
+        margin-bottom:24px !important;
+      }
+      .site .niet-marquee {
+        position:relative !important;
+        z-index:2 !important;
+        margin-top:0 !important;
+      }
+      `}</style>
       <div className="site-topbar">
         <div className="announcement">
           {siteContent.announcement}
