@@ -57,7 +57,11 @@ const DEFAULT_CONTENT = {
   contactEyebrow: 'MADE JUST FOR YOU',
   contactTitle: 'Have something\\nspecial in mind?',
   contactText: 'Ceritakan bunga impianmu. Kami bantu wujudkan rangkaian yang personal dan berkesan.',
-  whatsapp: '6287821201690'
+  whatsapp: '6287821201690',
+  testimonialEyebrow: 'A LITTLE LOVE FROM OUR CUSTOMERS',
+  testimonialTitle: 'Kind words, real stories.',
+  testimonialIntro: 'Cerita nyata dari pelanggan Niet Florist.',
+  customerTestimonials: '[]'
 }
 
 const sampleProducts = [
@@ -350,6 +354,16 @@ const CONTENT_SECTIONS = {
       ['storyTitle','Judul cerita (gunakan baris baru untuk pindah baris)','textarea'],
       ['storyBody','Isi cerita','textarea'],
       ['storyBanners','Foto banner Cerita Kami','images']
+    ]
+  },
+  testimoni: {
+    title: 'Testimoni',
+    description: 'Atur teks utama Testimoni dan unggah foto/cerita pelanggan. Google Reviews ditautkan ke halaman Google Niet Florist.',
+    fields: [
+      ['testimonialEyebrow','Teks kecil Testimoni','input'],
+      ['testimonialTitle','Judul Testimoni','input'],
+      ['testimonialIntro','Deskripsi Testimoni','textarea'],
+      ['customerTestimonials','Upload foto testimoni pelanggan (bisa banyak)','images']
     ]
   },
   kontak: {
@@ -1541,7 +1555,7 @@ function AdminPanel({user,onLogout,onClose}) {
 
   const navItems=[
     ['beranda','⌂','Beranda CMS'],['produk','▣','Kelola Produk'],['kategori','▦','Kategori & Submenu'],['pesanan','🛒','Pesanan'],
-    ['katalog','▤','Katalog'],['cerita','▧','Cerita Kami'],['kontak','✉','Kontak'],['navigasi','☷','Menu Header']
+    ['katalog','▤','Katalog'],['cerita','▧','Cerita Kami'],['testimoni','♡','Testimoni'],['kontak','✉','Kontak'],['navigasi','☷','Menu Header']
   ]
   const selectedOrder=paymentOrders.find(order=>order.$id===expandedOrderId)
   const getOrderStatus=order=>{const value=String(order?.status_pembayaran||order?.status||'').toLowerCase();if(value==='dikirim'||value.includes('ready to pickup')||value.includes('ready-to-pickup'))return 'Ready to Pickup';if(['konsultasi','pembayaran','proses','selesai','refund'].includes(value))return value[0].toUpperCase()+value.slice(1);if(value.includes('selesai'))return 'Selesai';if(value.includes('proses'))return 'Proses';return 'Pembayaran'}
@@ -1663,7 +1677,7 @@ function AdminPanel({user,onLogout,onClose}) {
             <b style={{fontSize:16}}>Halo, Admin 👋</b>
             <p style={{fontSize:12,lineHeight:1.5,color:'#705d54',margin:'7px 0 0'}}>Kelola toko Niet Florist dengan mudah.</p>
           </div>
-          {navItems.map(([key,icon,label])=><button key={key} type="button" onClick={()=>{setAdminTab(key);if(key==='pesanan')loadPaymentOrders();if(['beranda','katalog','cerita','kontak','navigasi'].includes(key)&&!contentRows.length)loadContent()}} style={{display:'flex',alignItems:'center',gap:13,width:'100%',padding:'13px 14px',border:0,borderRadius:8,textAlign:'left',font:'inherit',fontSize:14,cursor:'pointer',background:adminTab===key?'#59483f':'transparent',color:adminTab===key?'#fffaf5':'#493a34',fontWeight:adminTab===key?700:500}}><span style={{fontSize:18,width:22,textAlign:'center'}}>{icon}</span>{label}</button>)}
+          {navItems.map(([key,icon,label])=><button key={key} type="button" onClick={()=>{setAdminTab(key);if(key==='pesanan')loadPaymentOrders();if(['beranda','katalog','cerita','testimoni','kontak','navigasi'].includes(key)&&!contentRows.length)loadContent()}} style={{display:'flex',alignItems:'center',gap:13,width:'100%',padding:'13px 14px',border:0,borderRadius:8,textAlign:'left',font:'inherit',fontSize:14,cursor:'pointer',background:adminTab===key?'#59483f':'transparent',color:adminTab===key?'#fffaf5':'#493a34',fontWeight:adminTab===key?700:500}}><span style={{fontSize:18,width:22,textAlign:'center'}}>{icon}</span>{label}</button>)}
           <div style={{marginTop:'auto',display:'grid',gap:8,paddingTop:18,borderTop:'1px solid #e4d5cc'}}>
             <button type="button" onClick={closeAdminToHome} className="add-btn" style={{justifyContent:'center'}}>← Kembali ke Website</button>
             <button type="button" onClick={onLogout} className="add-btn" style={{justifyContent:'center'}}>↪ Logout</button>
@@ -1944,7 +1958,7 @@ function AdminPanel({user,onLogout,onClose}) {
                             disabled={bannerUploading}
                             onChange={e=>{uploadBannerImages(key,e.target.files);e.target.value=''}}
                           />
-                          <p className="admin-hint">Bisa pilih beberapa foto sekaligus. Foto akan berganti otomatis setiap 5 detik setelah disimpan.</p>
+                          <p className="admin-hint">Unggah beberapa foto pelanggan sekaligus. Foto akan tampil bergantian otomatis pada panel Testimoni Pelanggan setelah perubahan disimpan. Nama file digunakan sebagai identitas foto.</p>
                           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(115px,1fr))',gap:10,marginTop:12}}>
                             {parseBannerList(contentForm[key]).map(item=>(
                               <div key={item.id} style={{border:'1px solid #e5d9d0',padding:6,borderRadius:4}}>
@@ -2289,6 +2303,40 @@ function ProductPhotoCarousel({product,onOpen,compact=false}) {
       <span style={{position:'absolute',right:8,bottom:8,padding:'3px 7px',borderRadius:12,background:'rgba(40,30,25,.62)',color:'#fff',fontSize:10}}>{index+1}/{photos.length}</span>
       <div style={{position:'absolute',bottom:10,left:'50%',transform:'translateX(-50%)',display:'flex',gap:4}}>{photos.map((_,i)=><button key={i} aria-label={`Tampilkan foto ${i+1}`} onClick={e=>{e.stopPropagation();setIndex(i)}} style={{width:6,height:6,padding:0,border:0,borderRadius:'50%',background:i===index?'#fff':'rgba(255,255,255,.55)',cursor:'pointer'}}/>)}</div>
     </>}
+  </div>
+}
+
+function TestimonialShowcase({customerItems=[]}) {
+  const [customerIndex,setCustomerIndex]=useState(0)
+  const [googleIndex,setGoogleIndex]=useState(0)
+  const [customerPaused,setCustomerPaused]=useState(false)
+  const [googlePaused,setGooglePaused]=useState(false)
+  const googleUrl='https://www.google.com/maps/search/?api=1&query=Niet%20Florist&query_place_id=ChIJjw3fj1ntaS4RKr82vgjk7ec'
+  const googleItems=[
+    {name:'Google reviewer',quote:'Reliable florist, fast response and nice bouquet arrangements.',date:'Google Reviews'},
+    {name:'Google reviewer',quote:'Good place to buy flower. 👍🏻',date:'Google Reviews'},
+    {name:'Google reviewer',quote:'The delivery was also prompt and timely.',date:'Google Reviews'}
+  ]
+  useEffect(()=>{if(customerPaused||customerItems.length<2)return;const t=window.setInterval(()=>setCustomerIndex(i=>(i+1)%customerItems.length),5000);return()=>window.clearInterval(t)},[customerPaused,customerItems.length])
+  useEffect(()=>{if(googlePaused)return;const t=window.setInterval(()=>setGoogleIndex(i=>(i+1)%googleItems.length),5000);return()=>window.clearInterval(t)},[googlePaused])
+  const currentCustomer=customerItems.length?customerItems[customerIndex%customerItems.length]:null
+  const currentGoogle=googleItems[googleIndex%googleItems.length]
+  const change=(setter,index,length)=>setter(i=>(i+index+length)%length)
+  return <div className="testimonial-columns">
+    <section className="testimonial-panel" onMouseEnter={()=>setCustomerPaused(true)} onMouseLeave={()=>setCustomerPaused(false)}>
+      <div className="testimonial-panel-head"><div><h3 className="testimonial-panel-title">Testimoni Pelanggan</h3><p className="testimonial-panel-subtitle">Foto dan cerita dari pelanggan Niet Florist.</p></div></div>
+      {currentCustomer ? <div className="testimonial-slide">
+        <img className="testimonial-photo" src={storage.getFileView({bucketId:BUCKET_ID,fileId:currentCustomer.id}).toString()} alt={currentCustomer.name||'Foto pelanggan Niet Florist'}/>
+        <div className="testimonial-meta"><h4 className="testimonial-name">{currentCustomer.name||'Pelanggan Niet Florist'}</h4><div className="testimonial-stars">★★★★★</div><p className="testimonial-quote">Foto pelanggan Niet Florist.</p><span className="testimonial-date">Customer story</span></div>
+      </div> : <div className="testimonial-slide" style={{display:'flex',alignItems:'center',justifyContent:'center',textAlign:'center'}}><p className="testimonial-quote">Cerita pelanggan akan tampil di sini. Admin dapat mengunggah foto melalui CMS Testimoni.</p></div>}
+      <div className="testimonial-controls"><button className="testimonial-arrow" aria-label="Testimoni sebelumnya" onClick={()=>change(setCustomerIndex,-1,Math.max(customerItems.length,1))}>‹</button><div className="testimonial-dots">{(customerItems.length?customerItems:[0,1,2]).slice(0,5).map((item,i)=><button key={item.id||i} aria-label={`Tampilkan testimoni ${i+1}`} className={`testimonial-dot ${i===customerIndex?'active':''}`} onClick={()=>setCustomerIndex(i)}/>)}</div><button className="testimonial-arrow" aria-label="Testimoni berikutnya" onClick={()=>change(setCustomerIndex,1,Math.max(customerItems.length,1))}>›</button></div>
+    </section>
+    <section className="testimonial-panel" onMouseEnter={()=>setGooglePaused(true)} onMouseLeave={()=>setGooglePaused(false)}>
+      <div className="testimonial-panel-head"><div><h3 className="testimonial-panel-title">Ulasan di Google</h3><p className="testimonial-panel-subtitle">Klik ulasan untuk melihatnya di Google.</p></div><div className="testimonial-rating"><strong>5.0</strong><div><div className="testimonial-stars">★★★★★</div><small>Google Reviews</small></div></div></div>
+      <a className="testimonial-slide google testimonial-clickable" href={googleUrl} target="_blank" rel="noreferrer"><span className="testimonial-google-mark">G</span><h4 className="testimonial-name">{currentGoogle.name}</h4><div className="testimonial-stars">★★★★★</div><p className="testimonial-quote">“{currentGoogle.quote}”</p><span className="testimonial-date">{currentGoogle.date} · Buka di Google ↗</span></a>
+      <div className="testimonial-controls"><button className="testimonial-arrow" aria-label="Review Google sebelumnya" onClick={()=>change(setGoogleIndex,-1,googleItems.length)}>‹</button><div className="testimonial-dots">{googleItems.map((item,i)=><button key={i} aria-label={`Tampilkan review ${i+1}`} className={`testimonial-dot ${i===googleIndex?'active':''}`} onClick={()=>setGoogleIndex(i)}/>)}</div><button className="testimonial-arrow" aria-label="Review Google berikutnya" onClick={()=>change(setGoogleIndex,1,googleItems.length)}>›</button></div>
+      <p className="testimonial-hint">Klik kartu untuk melihat ulasan di Google ↗</p>
+    </section>
   </div>
 }
 
@@ -2675,31 +2723,47 @@ function App() {
       .custom h2,.custom .eyebrow,.custom p { color:#FFF8E8 !important; }
       .custom .light-btn { background:#fff0d5 !important; color:#68002C !important; border-radius:999px !important; }
       .custom-flower { color:#f1c64b !important; }
-      /* GOOGLE REVIEWS — inserted between contact section and footer. */
-      .google-reviews { background:#FFF8E8; color:#351c1c; padding:clamp(52px,7vw,92px) clamp(20px,5vw,76px); }
-      .google-reviews-inner { width:min(1180px,100%); margin:0 auto; }
-      .google-reviews-head { display:flex; align-items:flex-end; justify-content:space-between; gap:28px; margin-bottom:30px; }
-      .google-reviews-kicker { margin:0 0 10px; color:#315b32; font:700 11px 'Jost',Arial,sans-serif; letter-spacing:.2em; text-transform:uppercase; }
-      .google-reviews-title { margin:0; color:#68002C; font:400 clamp(30px,4vw,48px) 'Pacifico',cursive; }
-      .google-reviews-summary { display:flex; align-items:center; gap:12px; flex:0 0 auto; }
-      .google-reviews-score { color:#68002C; font:600 42px 'Jost',Arial,sans-serif; line-height:1; }
-      .google-reviews-stars { display:flex; gap:3px; color:#D6A52A; }
-      .google-reviews-count { color:#765e52; font:500 12px 'Jost',Arial,sans-serif; margin-top:4px; }
-      .google-reviews-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
-      .google-review-card { min-height:190px; display:flex; flex-direction:column; justify-content:space-between; gap:24px; padding:24px; background:#fff0d5; border:1px solid #ead7bd; border-radius:3px; }
-      .google-review-quote { margin:0; color:#4d3933; font:500 17px/1.65 'Jost',Arial,sans-serif; }
-      .google-review-source { display:flex; align-items:center; justify-content:space-between; gap:12px; color:#765e52; font:600 10px 'Jost',Arial,sans-serif; letter-spacing:.12em; text-transform:uppercase; }
-      .google-review-google { display:inline-flex; align-items:center; gap:7px; color:#68002C; font:700 12px 'Jost',Arial,sans-serif; letter-spacing:0; text-transform:none; }
-      .google-review-link { display:inline-flex; align-items:center; justify-content:center; gap:10px; margin-top:26px; padding:13px 22px; border:1px solid #68002C; color:#68002C; text-decoration:none; font:600 13px 'Jost',Arial,sans-serif; transition:background .2s,color .2s; }
-      .google-review-link:hover { background:#68002C; color:#FFF8E8; }
+      /* TESTIMONI — scoped only to the testimonial section. */
+      .google-reviews { background:#FFF8E8; color:#351c1c; padding:clamp(42px,5vw,68px) clamp(20px,5vw,76px); }
+      .google-reviews-inner { width:min(1240px,100%); margin:0 auto; font-family:'Jost',Arial,sans-serif; }
+      .google-reviews-head { margin:0 0 28px; }
+      .google-reviews-kicker { margin:0 0 8px; color:#315b32; font:700 11px 'Jost',Arial,sans-serif; letter-spacing:.2em; text-transform:uppercase; }
+      .google-reviews-title { margin:0; color:#315b32; font:700 clamp(30px,4vw,48px) 'Jost',Arial,sans-serif; }
+      .google-reviews-intro { margin:8px 0 0; color:#59483e; font:400 15px/1.6 'Jost',Arial,sans-serif; }
+      .testimonial-columns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; align-items:stretch; }
+      .testimonial-panel { min-width:0; border:2px solid #8B1746; border-radius:22px; padding:20px; background:rgba(255,255,255,.22); }
+      .testimonial-panel-head { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:54px; margin-bottom:16px; }
+      .testimonial-panel-title { margin:0; color:#315b32; font:700 21px 'Jost',Arial,sans-serif; }
+      .testimonial-panel-subtitle { margin:3px 0 0; color:#67564c; font:400 12px 'Jost',Arial,sans-serif; }
+      .testimonial-rating { display:flex; align-items:center; gap:8px; color:#68002C; white-space:nowrap; }
+      .testimonial-rating strong { font:700 30px 'Jost',Arial,sans-serif; }
+      .testimonial-rating small { color:#66564d; font:500 10px 'Jost',Arial,sans-serif; }
+      .testimonial-stars { color:#D6A52A; letter-spacing:1px; font-size:17px; }
+      .testimonial-slide { min-height:190px; display:grid; grid-template-columns:minmax(110px,42%) 1fr; gap:16px; padding:12px; border:1px solid #e5d6c3; border-radius:13px; background:#FFF8E8; color:#352b26; text-decoration:none; box-sizing:border-box; }
+      .testimonial-slide.google { display:block; padding:18px; }
+      .testimonial-photo { width:100%; height:190px; object-fit:cover; border-radius:8px; background:#f2e6d4; }
+      .testimonial-meta { min-width:0; display:flex; flex-direction:column; justify-content:center; }
+      .testimonial-name { margin:0 0 4px; color:#244d2b; font:700 17px 'Jost',Arial,sans-serif; }
+      .testimonial-quote { margin:9px 0; color:#3f342f; font:500 14px/1.55 'Jost',Arial,sans-serif; }
+      .testimonial-date { margin-top:auto; color:#78675d; font:400 12px 'Jost',Arial,sans-serif; }
+      .testimonial-google-mark { float:right; font:700 23px Arial,sans-serif; color:#4285F4; }
+      .testimonial-controls { display:flex; justify-content:center; align-items:center; gap:14px; margin-top:13px; }
+      .testimonial-arrow { width:32px; height:32px; display:grid; place-items:center; border:1px solid #8B1746; border-radius:50%; color:#68002C; background:transparent; cursor:pointer; }
+      .testimonial-dots { display:flex; gap:8px; align-items:center; }
+      .testimonial-dot { width:8px; height:8px; border:0; border-radius:50%; background:#dfcdb5; padding:0; cursor:pointer; }
+      .testimonial-dot.active { background:#8B1746; }
+      .testimonial-hint { text-align:center; color:#315b32; font:600 12px 'Jost',Arial,sans-serif; margin:12px 0 0; }
+      .testimonial-clickable { cursor:pointer; transition:transform .2s,box-shadow .2s; }
+      .testimonial-clickable:hover { transform:translateY(-2px); box-shadow:0 6px 18px rgba(80,35,40,.10); }
       @media (max-width:760px) {
-        .google-reviews { padding:44px 18px 52px; }
-        .google-reviews-head { align-items:flex-start; flex-direction:column; gap:18px; margin-bottom:22px; }
-        .google-reviews-score { font-size:36px; }
-        .google-reviews-grid { grid-template-columns:1fr; gap:10px; }
-        .google-review-card { min-height:unset; padding:19px; gap:18px; }
-        .google-review-quote { font-size:15px; }
-        .google-review-link { width:100%; box-sizing:border-box; }
+        .google-reviews { padding:38px 16px 46px; }
+        .testimonial-columns { grid-template-columns:1fr; gap:14px; }
+        .testimonial-panel { padding:14px; border-radius:18px; }
+        .testimonial-panel-title { font-size:18px; }
+        .testimonial-slide { min-height:160px; grid-template-columns:38% 1fr; gap:11px; padding:9px; }
+        .testimonial-photo { height:160px; }
+        .testimonial-quote { font-size:13px; }
+        .testimonial-rating strong { font-size:25px; }
       }
       /* FOOTER — slim editorial strip matching the approved reference. */
       .site footer { position:relative !important; display:flex !important; align-items:center !important; justify-content:space-between !important; gap:clamp(16px,2.4vw,42px) !important; min-height:92px !important; padding:24px clamp(24px,4.5vw,72px) 18px !important; margin-top:0 !important; box-sizing:border-box !important; background:#68002C !important; color:#FFF8E8 !important; border:0 !important; overflow:visible !important; }
@@ -4167,53 +4231,11 @@ function App() {
         <section className="google-reviews" id="google-reviews" aria-labelledby="google-reviews-title">
           <div className="google-reviews-inner">
             <div className="google-reviews-head">
-              <div>
-                <p className="google-reviews-kicker">A little love from our customers</p>
-                <h2 className="google-reviews-title" id="google-reviews-title">Kind words, real stories.</h2>
-              </div>
-              <div className="google-reviews-summary" aria-label="Google rating 5 out of 5 from 73 reviews">
-                <strong className="google-reviews-score">5.0</strong>
-                <div>
-                  <div className="google-reviews-stars" aria-hidden="true">
-                    {[1,2,3,4,5].map(star=><svg key={star} viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="m12 2 2.9 6 6.6.9-4.8 4.7 1.1 6.6-5.8-3.1-5.8 3.1 1.1-6.6L2.5 8.9 9.1 8z"/></svg>)}
-                  </div>
-                  <div className="google-reviews-count">73 Google reviews</div>
-                </div>
-              </div>
+              <p className="google-reviews-kicker">{siteContent.testimonialEyebrow || 'A LITTLE LOVE FROM OUR CUSTOMERS'}</p>
+              <h2 className="google-reviews-title" id="google-reviews-title">{siteContent.testimonialTitle || 'Kind words, real stories.'}</h2>
+              {siteContent.testimonialIntro && <p className="google-reviews-intro">{siteContent.testimonialIntro}</p>}
             </div>
-
-            <div className="google-reviews-grid">
-              <article className="google-review-card">
-                <p className="google-review-quote">“Reliable florist, fast response and nice bouquet arrangements.”</p>
-                <div className="google-review-source">
-                  <span>Customer review highlight</span>
-                  <span className="google-review-google"><span aria-hidden="true">G</span> Google</span>
-                </div>
-              </article>
-              <article className="google-review-card">
-                <p className="google-review-quote">“Good place to buy flower. 👍🏻”</p>
-                <div className="google-review-source">
-                  <span>Customer review highlight</span>
-                  <span className="google-review-google"><span aria-hidden="true">G</span> Google</span>
-                </div>
-              </article>
-              <article className="google-review-card">
-                <p className="google-review-quote">“The delivery was also prompt and timely.”</p>
-                <div className="google-review-source">
-                  <span>Customer review highlight</span>
-                  <span className="google-review-google"><span aria-hidden="true">G</span> Google</span>
-                </div>
-              </article>
-            </div>
-
-            <a
-              className="google-review-link"
-              href="https://www.google.com/maps/search/?api=1&query=Niet%20Florist&query_place_id=ChIJjw3fj1ntaS4RKr82vgjk7ec"
-              target="_blank"
-              rel="noreferrer"
-            >
-              Lihat semua review di Google <ArrowUpRight size={16}/>
-            </a>
+            <TestimonialShowcase customerItems={(()=>{try{return JSON.parse(siteContent.customerTestimonials||'[]')}catch{return []}})()} />
           </div>
         </section>
       </main>
