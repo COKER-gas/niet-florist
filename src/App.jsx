@@ -62,7 +62,7 @@ const DEFAULT_CONTENT = {
   testimonialTitle: 'Kind words, real stories.',
   testimonialIntro: 'Cerita nyata dari pelanggan Niet Florist.',
   customerTestimonials: '[]',
-  googleReviewerNames: ''
+  googleTestimonials: "[{\"id\":\"google-1\",\"name\":\"\",\"quote\":\"\",\"rating\":5,\"date\":\"Google Reviews\",\"url\":\"https://maps.app.goo.gl/oP4HWKniEfvL1DHdA?g_st=iw\",\"active\":true},{\"id\":\"google-2\",\"name\":\"\",\"quote\":\"\",\"rating\":5,\"date\":\"Google Reviews\",\"url\":\"https://maps.app.goo.gl/UWDnPi6kpXK3T8Vy9?g_st=iw\",\"active\":true},{\"id\":\"google-3\",\"name\":\"\",\"quote\":\"\",\"rating\":5,\"date\":\"Google Reviews\",\"url\":\"https://maps.app.goo.gl/x7GgFMuLzHsKvYgo7?g_st=iw\",\"active\":true},{\"id\":\"google-4\",\"name\":\"\",\"quote\":\"\",\"rating\":5,\"date\":\"Google Reviews\",\"url\":\"https://maps.app.goo.gl/YeoekFNQaMtsP5wy7?g_st=iw\",\"active\":true},{\"id\":\"google-5\",\"name\":\"\",\"quote\":\"\",\"rating\":5,\"date\":\"Google Reviews\",\"url\":\"https://maps.app.goo.gl/RDeWzC1iWcB8DUoW8?g_st=iw\",\"active\":true},{\"id\":\"google-6\",\"name\":\"\",\"quote\":\"\",\"rating\":5,\"date\":\"Google Reviews\",\"url\":\"https://maps.app.goo.gl/pL3DqkmQ7nyNP4fW7?g_st=iw\",\"active\":true},{\"id\":\"google-7\",\"name\":\"\",\"quote\":\"\",\"rating\":5,\"date\":\"Google Reviews\",\"url\":\"https://maps.app.goo.gl/cuJ9UpmDGEbHCJPm8?g_st=iw\",\"active\":true},{\"id\":\"google-8\",\"name\":\"\",\"quote\":\"\",\"rating\":5,\"date\":\"Google Reviews\",\"url\":\"https://maps.app.goo.gl/k5raqAYQq6fDp9HZ8?g_st=iw\",\"active\":true},{\"id\":\"google-9\",\"name\":\"\",\"quote\":\"\",\"rating\":5,\"date\":\"Google Reviews\",\"url\":\"https://maps.app.goo.gl/TQdVdiDnff9BH15YA?g_st=iw\",\"active\":true},{\"id\":\"google-10\",\"name\":\"\",\"quote\":\"\",\"rating\":5,\"date\":\"Google Reviews\",\"url\":\"https://maps.app.goo.gl/NKP3ZFKtZXgUhM3q8?g_st=iw\",\"active\":true}]"
 }
 
 const sampleProducts = [
@@ -359,13 +359,13 @@ const CONTENT_SECTIONS = {
   },
   testimoni: {
     title: 'Testimoni',
-    description: 'Atur teks utama Testimoni dan unggah foto/cerita pelanggan. Google Reviews ditautkan ke halaman Google Niet Florist.',
+    description: 'Kelola dua sumber testimoni secara terpisah: foto/cerita pelanggan dan Google Reviews.',
     fields: [
       ['testimonialEyebrow','Teks kecil Testimoni','input'],
       ['testimonialTitle','Judul Testimoni','input'],
       ['testimonialIntro','Deskripsi Testimoni','textarea'],
       ['customerTestimonials','Upload foto testimoni pelanggan (bisa banyak)','images'],
-      ['googleReviewerNames','Nama akun Google Reviewer (urut sesuai review, pisahkan dengan |)','input']
+      ['googleTestimonials','Google Reviews (nama, rating, ulasan, dan link Google)','googleReviews']
     ]
   },
   kontak: {
@@ -1984,6 +1984,24 @@ function AdminPanel({user,onLogout,onClose}) {
                           <p className="admin-hint">Video akan tampil di frame perangko merah sisi kanan banner utama.</p>
                           {(()=>{let item={};try{item=JSON.parse(contentForm[key]||'{}')}catch{};return item.id ? <div style={{maxWidth:360,marginTop:12}}><video controls src={storage.getFileView({bucketId:BUCKET_ID,fileId:item.id}).toString()} style={{width:'100%',maxHeight:180,objectFit:'cover',background:'#68002C',padding:8,borderRadius:6}}/><button type="button" className="add-btn" style={{width:'100%',marginTop:6}} onClick={()=>removeBannerVideo(key)}>Hapus video</button></div> : <p className="admin-hint">Belum ada video diunggah.</p>})()}
                         </div>
+                      ) : type==='googleReviews' ? (
+                        <div style={{border:'1px solid #d9cec7',padding:14,borderRadius:8,background:'#fffdf9'}}>
+                          <p className="admin-hint">Isi nama reviewer, rating, dan teks ulasan secara manual dari Google. Link masing-masing review sudah disiapkan; kartu di website akan membuka link tersebut. Tidak menggunakan Google API.</p>
+                          {(()=>{let items=[];try{items=JSON.parse(contentForm[key]||'[]')}catch{};return <>
+                            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(250px,1fr))',gap:12}}>
+                              {items.map((item,index)=><div key={item.id||index} style={{border:'1px solid #e5d9d0',padding:12,borderRadius:8,background:'#fffdf9'}}>
+                                <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}}><strong style={{color:'#68002C'}}>Google Review #{index+1}</strong><button type="button" className="add-btn" onClick={()=>setContentForm(old=>({...old,[key]:JSON.stringify(items.filter((_,i)=>i!==index))}))}>Hapus</button></div>
+                                <label style={{display:'block',fontSize:12,marginTop:6}}>Nama akun Google</label><input value={item.name||''} placeholder="Nama reviewer" onChange={e=>{const next=items.map((x,i)=>i===index?{...x,name:e.target.value}:x);setContentForm(old=>({...old,[key]:JSON.stringify(next)}))}} style={{width:'100%',padding:8,border:'1px solid #d9cec7',borderRadius:4}}/>
+                                <label style={{display:'block',fontSize:12,marginTop:8}}>Isi ulasan</label><textarea rows={3} value={item.quote||''} placeholder="Salin isi review dari Google" onChange={e=>{const next=items.map((x,i)=>i===index?{...x,quote:e.target.value}:x);setContentForm(old=>({...old,[key]:JSON.stringify(next)}))}} style={{width:'100%',padding:8,border:'1px solid #d9cec7',borderRadius:4,resize:'vertical'}}/>
+                                <label style={{display:'block',fontSize:12,marginTop:8}}>Rating (1–5)</label><input type="number" min="1" max="5" value={item.rating||5} onChange={e=>{const next=items.map((x,i)=>i===index?{...x,rating:Math.max(1,Math.min(5,Number(e.target.value)||5))}:x);setContentForm(old=>({...old,[key]:JSON.stringify(next)}))}} style={{width:'100%',padding:8,border:'1px solid #d9cec7',borderRadius:4}}/>
+                                <label style={{display:'block',fontSize:12,marginTop:8}}>Tanggal / keterangan</label><input value={item.date||''} placeholder="Contoh: Desember 2026" onChange={e=>{const next=items.map((x,i)=>i===index?{...x,date:e.target.value}:x);setContentForm(old=>({...old,[key]:JSON.stringify(next)}))}} style={{width:'100%',padding:8,border:'1px solid #d9cec7',borderRadius:4}}/>
+                                <label style={{display:'block',fontSize:12,marginTop:8}}>Link review Google</label><input value={item.url||''} placeholder="https://maps.app.goo.gl/..." onChange={e=>{const next=items.map((x,i)=>i===index?{...x,url:e.target.value}:x);setContentForm(old=>({...old,[key]:JSON.stringify(next)}))}} style={{width:'100%',padding:8,border:'1px solid #d9cec7',borderRadius:4}}/>
+                                <label style={{display:'flex',alignItems:'center',gap:7,fontSize:12,marginTop:9}}><input type="checkbox" checked={item.active!==false} onChange={e=>{const next=items.map((x,i)=>i===index?{...x,active:e.target.checked}:x);setContentForm(old=>({...old,[key]:JSON.stringify(next)}))}}/>Tampilkan di website</label>
+                              </div>)}
+                            </div>
+                            <button type="button" className="add-btn" style={{marginTop:12}} onClick={()=>setContentForm(old=>({...old,[key]:JSON.stringify([...items,{id:`google-${Date.now()}`,name:'',quote:'',rating:5,date:'Google Reviews',url:'',active:true}])}))}>+ Tambah Google Review</button>
+                          </>})()}
+                        </div>
                       ) : type==='textarea' ? (
                         <textarea
                           value={contentForm[key] ?? ''}
@@ -2316,22 +2334,16 @@ function ProductPhotoCarousel({product,onOpen,compact=false}) {
   </div>
 }
 
-function TestimonialShowcase({customerItems=[],googleReviewerNames=""}) {
+function TestimonialShowcase({customerItems=[],googleItems=[]}) {
   const [customerIndex,setCustomerIndex]=useState(0)
   const [googleIndex,setGoogleIndex]=useState(0)
   const [customerPaused,setCustomerPaused]=useState(false)
   const [googlePaused,setGooglePaused]=useState(false)
-  const googleUrl='https://www.google.com/maps/search/?api=1&query=Niet%20Florist&query_place_id=ChIJjw3fj1ntaS4RKr82vgjk7ec'
-  const reviewerNames=String(googleReviewerNames||'').split('|').map(x=>x.trim())
-  const googleItems=[
-    {name:'',quote:'Reliable florist, fast response and nice bouquet arrangements.',date:'Google Reviews'},
-    {name:'',quote:'Good place to buy flower. 👍🏻',date:'Google Reviews'},
-    {name:'',quote:'The delivery was also prompt and timely.',date:'Google Reviews'}
-  ].map((item,i)=>({...item,name:reviewerNames[i]||'Nama akun belum diatur'}))
+  const visibleGoogleItems=(Array.isArray(googleItems)?googleItems:[]).filter(item=>item&&item.active!==false&&item.url)
   useEffect(()=>{if(customerPaused||customerItems.length<2)return;const t=window.setInterval(()=>setCustomerIndex(i=>(i+1)%customerItems.length),5000);return()=>window.clearInterval(t)},[customerPaused,customerItems.length])
-  useEffect(()=>{if(googlePaused)return;const t=window.setInterval(()=>setGoogleIndex(i=>(i+1)%googleItems.length),5000);return()=>window.clearInterval(t)},[googlePaused])
+  useEffect(()=>{if(googlePaused||visibleGoogleItems.length<2)return;const t=window.setInterval(()=>setGoogleIndex(i=>(i+1)%visibleGoogleItems.length),5000);return()=>window.clearInterval(t)},[googlePaused,visibleGoogleItems.length])
   const currentCustomer=customerItems.length?customerItems[customerIndex%customerItems.length]:null
-  const currentGoogle=googleItems[googleIndex%googleItems.length]
+  const currentGoogle=visibleGoogleItems.length?visibleGoogleItems[googleIndex%visibleGoogleItems.length]:null
   const change=(setter,index,length)=>setter(i=>(i+index+length)%length)
   return <div className="testimonial-columns">
     <section className="testimonial-panel" onMouseEnter={()=>setCustomerPaused(true)} onMouseLeave={()=>setCustomerPaused(false)}>
@@ -2343,9 +2355,9 @@ function TestimonialShowcase({customerItems=[],googleReviewerNames=""}) {
       <div className="testimonial-controls"><button className="testimonial-arrow" aria-label="Testimoni sebelumnya" onClick={()=>change(setCustomerIndex,-1,Math.max(customerItems.length,1))}>‹</button><div className="testimonial-dots">{(customerItems.length?customerItems:[0,1,2]).slice(0,5).map((item,i)=><button key={item.id||i} aria-label={`Tampilkan testimoni ${i+1}`} className={`testimonial-dot ${i===customerIndex?'active':''}`} onClick={()=>setCustomerIndex(i)}/>)}</div><button className="testimonial-arrow" aria-label="Testimoni berikutnya" onClick={()=>change(setCustomerIndex,1,Math.max(customerItems.length,1))}>›</button></div>
     </section>
     <section className="testimonial-panel" onMouseEnter={()=>setGooglePaused(true)} onMouseLeave={()=>setGooglePaused(false)}>
-      <div className="testimonial-panel-head"><div><h3 className="testimonial-panel-title">Ulasan di Google</h3><p className="testimonial-panel-subtitle">Klik ulasan untuk melihatnya di Google.</p></div><div className="testimonial-rating"><strong>5.0</strong><div><div className="testimonial-stars">★★★★★</div><small>Google Reviews</small></div></div></div>
-      <a className="testimonial-slide google testimonial-clickable" href={googleUrl} target="_blank" rel="noreferrer"><span className="testimonial-google-mark">G</span><h4 className="testimonial-name">{currentGoogle.name}</h4><div className="testimonial-stars">★★★★★</div><p className="testimonial-quote">“{currentGoogle.quote}”</p><span className="testimonial-date">{currentGoogle.date} · Buka di Google ↗</span></a>
-      <div className="testimonial-controls"><button className="testimonial-arrow" aria-label="Review Google sebelumnya" onClick={()=>change(setGoogleIndex,-1,googleItems.length)}>‹</button><div className="testimonial-dots">{googleItems.map((item,i)=><button key={i} aria-label={`Tampilkan review ${i+1}`} className={`testimonial-dot ${i===googleIndex?'active':''}`} onClick={()=>setGoogleIndex(i)}/>)}</div><button className="testimonial-arrow" aria-label="Review Google berikutnya" onClick={()=>change(setGoogleIndex,1,googleItems.length)}>›</button></div>
+      <div className="testimonial-panel-head"><div><h3 className="testimonial-panel-title">Google Reviews</h3><p className="testimonial-panel-subtitle">Ulasan pelanggan di Google.</p></div><div className="testimonial-rating"><strong>Google</strong><div><div className="testimonial-stars">★★★★★</div><small>Google Reviews</small></div></div></div>
+      {currentGoogle ? <a className="testimonial-slide google testimonial-clickable" href={currentGoogle.url} target="_blank" rel="noreferrer"><span className="testimonial-google-mark">G</span><h4 className="testimonial-name">{currentGoogle.name||'Nama reviewer belum diisi'}</h4><div className="testimonial-stars">{'★'.repeat(Math.max(1,Math.min(5,Number(currentGoogle.rating)||5)))}</div><p className="testimonial-quote">“{currentGoogle.quote||'Ulasan Google belum diisi oleh admin.'}”</p><span className="testimonial-date">{currentGoogle.date||'Google Reviews'}</span></a> : <div className="testimonial-slide google"><p className="testimonial-quote">Google Reviews belum diatur. Admin dapat menambahkan ulasan melalui CMS.</p></div>}
+      <div className="testimonial-controls"><button className="testimonial-arrow" aria-label="Review Google sebelumnya" onClick={()=>change(setGoogleIndex,-1,Math.max(visibleGoogleItems.length,1))}>‹</button><div className="testimonial-dots">{visibleGoogleItems.slice(0,10).map((item,i)=><button key={item.id||i} aria-label={`Tampilkan review ${i+1}`} className={`testimonial-dot ${i===googleIndex?'active':''}`} onClick={()=>setGoogleIndex(i)}/>)}</div><button className="testimonial-arrow" aria-label="Review Google berikutnya" onClick={()=>change(setGoogleIndex,1,Math.max(visibleGoogleItems.length,1))}>›</button></div>
     </section>
   </div>
 }
@@ -4245,7 +4257,7 @@ function App() {
               <h2 className="google-reviews-title" id="google-reviews-title">{siteContent.testimonialTitle || 'Kind words, real stories.'}</h2>
               {siteContent.testimonialIntro && <p className="google-reviews-intro">{siteContent.testimonialIntro}</p>}
             </div>
-            <TestimonialShowcase customerItems={(()=>{try{return JSON.parse(siteContent.customerTestimonials||'[]')}catch{return []}})()} googleReviewerNames={siteContent.googleReviewerNames||''} />
+            <TestimonialShowcase customerItems={(()=>{try{return JSON.parse(siteContent.customerTestimonials||'[]')}catch{return []}})()} googleItems={(()=>{try{return JSON.parse(siteContent.googleTestimonials||'[]')}catch{return []}})()} />
           </div>
         </section>
       </main>
