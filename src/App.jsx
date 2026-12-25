@@ -4043,12 +4043,13 @@ function App() {
         background-size:36px 9px,36px 9px,9px 36px,9px 36px !important;
         background-position:18px 0,18px 100%,0 18px,100% 18px !important;
       }
-/* FINAL HERO CLIP: this rule is intentionally last so earlier overflow:visible rules cannot override it. */
+/* FINAL HERO SPACING FIX: keep the full stamp frame visible and reserve
+         enough space before the marquee; never clip the decorative scallops. */
       .site .niet-editorial-hero {
-        overflow:hidden !important;
+        overflow:visible !important;
         position:relative !important;
         isolation:isolate !important;
-        margin-bottom:24px !important;
+        margin-bottom:48px !important;
       }
       .site .niet-marquee {
         position:relative !important;
