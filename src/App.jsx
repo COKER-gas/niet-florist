@@ -1662,7 +1662,13 @@ function AdminPanel({user,onLogout,onClose}) {
           .admin-redesign .admin-sidebar button span { display:none!important; }
           .admin-redesign .admin-main { flex:1; overflow:auto!important; padding:18px 13px!important; }
         }
-      `}</style>
+      
+      /* BANNER FRAME OVERFLOW FIX ONLY: clip stamp artwork to the hero bounds
+         so the lower perforated edge cannot spill into the marquee below. */
+      .site .niet-editorial-hero {
+        overflow:hidden !important;
+      }
+`}</style>
       <header className="admin-topbar" style={{height:92,flex:'0 0 92px',background:'#fbf8f2',borderBottom:'1px solid #e6ddd4',display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 28px',boxSizing:'border-box'}}>
         <div style={{display:'flex',alignItems:'center',gap:13}}>
           <img src={NIET_LOGO} alt="Niet Florist" style={{width:54,height:54,objectFit:'contain',borderRadius:0}}/>
