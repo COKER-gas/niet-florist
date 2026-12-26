@@ -2281,7 +2281,7 @@ function PaymentOrderPage() {
         {greeting&&<>
           <input style={inputStyle} placeholder="Dear" value={form.dear} onChange={e=>setField('dear',e.target.value)}/>
           <textarea maxLength={250} style={inputStyle} placeholder="Isi pesan (maksimal 250 karakter)" value={form.isi} onChange={e=>setField('isi',e.target.value.slice(0,250))}/>
-          <small>Pesan kartu ucapan maksimal 250 karakter. {form.isi.length}/250 karakter.</small>
+          <small>Greeting Card di tulis manual dengan tangan & perubahan isian Greeting Card dikenakan denda 5k/card jadi pastikan nama dan isi pesan sudah betul</small>
           <input style={inputStyle} placeholder="From" value={form.from} onChange={e=>setField('from',e.target.value)}/>
           <label style={{display:'flex',alignItems:'center',gap:8}}><input type="checkbox" checked={holderBesi} onChange={e=>setHolderBesi(e.target.checked)}/> Tambahkan Holder Besi (+Rp5.000) <small>(opsional)</small></label>
         </>}
@@ -4077,7 +4077,7 @@ function App() {
           onClick={(event)=>navigateToSection(event,'home')}
         >
           <img src={NIET_LOGO} alt="Logo Niet Florist" style={{width:54,height:54,objectFit:"contain",borderRadius:0,flexShrink:0}}/>
-          <span>niet florist<small>FLOWERS WITH A STORY</small></span>
+          <span>niet florist</span>
         </a>
 
         <nav className={menu?'nav open':'nav'}>
